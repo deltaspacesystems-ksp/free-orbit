@@ -1,0 +1,41 @@
+{
+  "name": "Nova",
+  "radius": 800000,
+  "surfaceGravity": 9.81,
+  "launchSites": [            // skąd można startować
+    { "name": "Port Nova", "latitude": 0, "longitude": 0 }
+  ],
+  "orbit": {                  // tylko położenie startowe, dalej liczy grawitacja wszystkich ciał
+    "around": "slonce",
+    "distance": 2e11,         // półoś wielka, metry
+    "eccentricity": 0.01,
+    "inclination": 0,         // stopnie
+    "phase": 215              // stopnie, gdzie na orbicie zaczyna
+  },
+  "atmosphere": {
+    "height": 60000,          // powyżej tej wysokości nie ma oporu
+    "scaleHeight": 6000,      // co tyle metrów gęstość spada e razy
+    "density": 1.225,         // kg/m³ przy gruncie
+    "scatter": [5.8, 13.5, 33.1], // rozpraszanie R, G, B: decyduje o kolorze nieba
+    "haze": 3,
+    "ozone": 1,               // 1 = jak na Ziemi; barwi zmierzch na granatowo
+    "wind": 8                 // m/s na równiku, na wschód; niesie chmury i działa na statki
+  },
+  "clouds": {
+    "bottom": 1500,           // metry
+    "top": 5500,
+    "coverage": 0.45,         // średni ułamek zakrytego nieba
+    "extinction": 0.05,       // 1/m; co tyle metrów (1/0.05 = 20) światło słabnie e razy
+    "cirrus": 0.5             // ile nieba zajmują cienkie chmury lodowe wysoko nad resztą
+  },
+  "look": {
+    "lowland": "#4B6534",
+    "highland": "#998665",
+    "shallowWater": "#1D5565",
+    "deepWater": "#122C4B",
+    "ice": "#E1E7ED",
+    "landBias": 0,            // -0.3 = prawie sam ocean, 0.5 = brak wody
+    "iceFrom": 0.83,          // sinus szerokości, od której jest lód; 2 = brak lodu
+    "seed": 1                 // inna liczba = inne kontynenty
+  }
+}

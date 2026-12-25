@@ -1,0 +1,342 @@
+namespace Kosmos;
+
+/// <summary>
+/// API silnika: cały stan gry bez grafiki. Gra i testy, a w przyszłości
+/// serwer i skrypty, używają tylko tego. Ten sam stan i te same wejścia dają
+/// ten sam wynik, bo czas płynie stałymi taktami.
+/// </summary>
+/// <example>
+/// <code>
+/// var world = new World(Content.Load("mods"));
+/// Craft ship = world.Spawn("pionier", body: 1);
+/// world.Apply(ship.Id, new CraftInput(Steer: default, Throttle: 1));
+/// world.Advance();
+/// </code>
+/// </example>
+public sealed class World
+{
+    /// <summary>
+    /// Długość taktu w sekundach czasu rzeczywistego. W czasie gry to tyle
+    /// razy <see cref="Warp"/>.
+    /// </summary>
+    public const double Tick = 0.02;
+
+    /// <summary>Największe przyspieszenie czasu.</summary>
+    public const int MaxWarp = 100_000;
+
+    /// <summary>
+    /// Największe przyspieszenie, przy którym statek może pracować silnikiem
+    /// albo lecieć w powietrzu.
+    /// </summary>
+    public const int MaxPreciseWarp = 4;
+
+    /// <summary>Limit statków w jednym świecie.</summary>
+    public const int MaxCrafts = 256;
+
+    const byte SaveFormat = 2;
+
+    // Statki bez platformy stają co tyle metrów na wschód od niej.
+    const double ParkingStep = 60;
+
+    // Krótszy krok bez ciągu oznacza uszkodzone dane; bez tej granicy takt
+    // nigdy by się nie skończył. Sekundy.
+    const double ShortestStep = 1e-3;
+
+    readonly List<Craft> crafts = [];
+    int nextId = 1;
+    int warp = 1;
+
+    /// <summary>Świat z ciałami z plików, jeszcze bez statków.</summary>
+    public World(Content content)
+    {
+        Content = content;
+        System = new(content.Bodies);
+    }
+
+    /// <summary>Zawartość gry, z której powstał świat.</summary>
+    public Content Content { get; }
+
+    /// <summary>Ciała oraz ich i statków położenia.</summary>
+    public StarSystem System { get; }
+
+    /// <summary>Statki w kolejności dodania.</summary>
+    public IReadOnlyList<Craft> Crafts => crafts;
+
+    /// <summary>Liczba taktów od początku.</summary>
+    public long Ticks { get; private set; }
+
+    /// <summary>Czas gry w sekundach.</summary>
+    public double Time => System.State.Time;
+
+    /// <summary>
+    /// Przyspieszenie czasu, 1 do <see cref="MaxWarp"/>, wspólne dla
+    /// wszystkich. Świat sam wraca do 1, gdy któryś statek wymaga dokładności.
+    /// </summary>
+    public int Warp
+    {
+        get => warp;
+        set => warp = Math.Clamp(value, 1, MaxWarp);
+    }
+
+    /// <summary>
+    /// Statek dotknął gruntu; <see cref="Craft.Crashed"/> mówi, czy przeżył.
+    /// </summary>
+    public event Action<Craft>? Touchdown;
+
+    internal void RaiseTouchdown(Craft craft) => Touchdown?.Invoke(craft);
+
+    /// <summary>
+    /// Stawia nowy statek na miejscu startu, brzuchem na południe, a gdy jest
+    /// zajęte, obok niego.
+    /// </summary>
+    /// <param name="rocketId">Nazwa pliku rakiety bez ".json".</param>
+    /// <param name="body">Numer w <see cref="StarSystem.Bodies"/>.</param>
+    /// <param name="site">
+    /// Numer w <see cref="Body.LaunchSites"/>. Ciało bez miejsc startu
+    /// dostaje statek na równiku, na południku 0.
+    /// </param>
+    public Craft Spawn(string rocketId, int body, int site = 0) =>
+        Spawn(nextId, rocketId, body, site);
+
+    /// <summary>
+    /// To samo z numerem statku, który w grze w sieci nadaje gospodarz.
+    /// </summary>
+    internal Craft Spawn(int id, string rocketId, int body, int site)
+    {
+        Body ground = System.Bodies[body];
+        Vector3D position = FreePlace(body, ground.LaunchSites.Length > 0
+            ? ground.LaunchSites[site].Direction
+            : new(0, 1, 0));
+        Vector3D up = position.Unit;
+        Vector3D east = ground.EastAt(up);
+
+        Craft craft = Add(id, rocketId);
+        craft.Place(body, position, ground.GroundVelocityAt(position));
+        craft.Rotation =
+            Turning.FromAxes(east, up, Vector3D.Cross(east, up));
+        craft.Landed = true;
+        return craft;
+    }
+
+    // Najbliższe wolne miejsce na gruncie, względem środka ciała. Każdy
+    // statek zajmuje najwyżej jedno, więc pętla się kończy.
+    Vector3D FreePlace(int body, Vector3D spot)
+    {
+        Body ground = System.Bodies[body];
+        BodyAxes axes = ground.AxesAt(Time);
+        Vector3D north = new(0, 0, -1);
+        Vector3D aside =
+            Vector3D.Cross(north, spot).Unit * (ParkingStep / ground.Radius);
+        while (true)
+        {
+            Vector3D place = axes.ToWorld(spot).Unit
+                * (ground.Radius + ground.GroundAt(spot));
+            bool taken = crafts.Exists(craft => craft.Reference == body
+                && (craft.Position - place).Length < ParkingStep / 2);
+            if (!taken) return place;
+            spot = (spot + aside).Unit;
+        }
+    }
+
+    /// <summary>Usuwa statek razem z jego numerem.</summary>
+    /// <returns>False, gdy nie ma statku o tym numerze.</returns>
+    public bool Remove(int craftId)
+    {
+        int removed = crafts.FindIndex(craft => craft.Id == craftId);
+        if (removed < 0) return false;
+        crafts.RemoveAt(removed);
+        System.RemoveCraft(removed);
+        for (int i = removed; i < crafts.Count; i++) crafts[i].Index = i;
+        return true;
+    }
+
+    /// <summary>Statek o podanym numerze albo null.</summary>
+    public Craft? Find(int craftId) =>
+        crafts.Find(craft => craft.Id == craftId);
+
+    /// <summary>
+    /// Przesuwa czas do najbliższego poranka na miejscu startu. Wołać przed
+    /// dodaniem statków. Gdy ciało się nie obraca, nie robi nic.
+    /// </summary>
+    /// <param name="body">Numer w <see cref="StarSystem.Bodies"/>.</param>
+    /// <param name="site">Numer w <see cref="Body.LaunchSites"/>.</param>
+    public void WaitForMorning(int body, int site)
+    {
+        const double morning = 0.38;        // sinus wysokości gwiazdy
+        const int stepsPerDay = 240;
+        Body ground = System.Bodies[body];
+        if (ground.Spin is not { } spin) return;
+        int star = Array.FindIndex(System.Bodies, b => b.Light != null);
+        Vector3D spot = ground.LaunchSites[site].Direction;
+        NBody state = System.State;
+        double StarHeight() => Vector3D.Dot(
+            ground.AxesAt(Time).ToWorld(spot),
+            (state.Positions[star] - state.Positions[body]).Unit);
+
+        // Trochę ponad dobę, bo za kołem polarnym poranka może nie być.
+        double before = StarHeight();
+        for (int i = 0; i < stepsPerDay * 1.2; i++)
+        {
+            double left = Math.Abs(spin.Day) / stepsPerDay;
+            while (left > 0)
+            {
+                double step = Math.Min(left, state.SafeStep());
+                Step(step);
+                left -= step;
+            }
+            double now = StarHeight();
+            if (now > before && before < morning && now >= morning) return;
+            before = now;
+        }
+    }
+
+    Craft Add(int id, string rocketId)
+    {
+        if (crafts.Count == MaxCrafts)
+            throw new InvalidOperationException(
+                $"Limit statków to {MaxCrafts}.");
+        var craft = new Craft(this, crafts.Count, id, rocketId);
+        System.AddCraft();
+        crafts.Add(craft);
+        nextId = Math.Max(nextId, id + 1);
+        return craft;
+    }
+
+    /// <summary>
+    /// Ustawia sterowanie statku. Dane mogą pochodzić z sieci, więc wartości
+    /// spoza zakresu są przycinane, a bezsensowne zerowane.
+    /// </summary>
+    /// <returns>False, gdy nie ma statku o tym numerze.</returns>
+    public bool Apply(int craftId, CraftInput input)
+    {
+        if (Find(craftId) is not { } craft) return false;
+        craft.Input = input.Sanitized();
+        return true;
+    }
+
+    /// <summary>Przesuwa świat o jeden takt.</summary>
+    public void Advance()
+    {
+        foreach (Craft craft in crafts) craft.Turn(Tick);
+
+        double left = Tick * Warp;
+        while (left > 0)
+        {
+            bool precise = crafts.Exists(craft => craft.NeedsPrecision);
+            if (precise && Warp > MaxPreciseWarp)
+            {
+                Warp = 1;
+                break;
+            }
+            double seconds = precise ? Math.Min(left, Tick) : CoastStep(left);
+            Step(seconds);
+            left -= seconds;
+        }
+        Ticks++;
+    }
+
+    double CoastStep(double left)
+    {
+        double step = Math.Min(left, System.State.SafeStep());
+        foreach (Craft craft in crafts)
+            step = Math.Min(step, craft.CoastLimit);
+        return Math.Max(step, Math.Min(left, ShortestStep));
+    }
+
+    void Step(double seconds)
+    {
+        foreach (Craft craft in crafts) craft.BeforeStep(seconds);
+        System.State.Step(seconds, AddCraftForces);
+        foreach (Craft craft in crafts) craft.AfterStep(seconds);
+    }
+
+    void AddCraftForces(
+        Vector3D[] positions, Vector3D[] velocities, Vector3D[] accelerations)
+    {
+        foreach (Craft craft in crafts)
+            accelerations[craft.Slot] +=
+                craft.Acceleration(positions, velocities);
+    }
+
+    /// <summary>
+    /// Pełny stan w bajtach: zapis gry i migawka dla klienta sieciowego.
+    /// </summary>
+    public byte[] Save()
+    {
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+        writer.Write(SaveFormat);
+        writer.Write(Content.Fingerprint);
+        writer.Write(Ticks);
+        writer.Write(Warp);
+        writer.Write(Time);
+        writer.Write(crafts.Count);
+        foreach (Craft craft in crafts) craft.Write(writer);
+
+        NBody state = System.State;
+        for (int i = 0; i < state.Positions.Length; i++)
+        {
+            writer.Write(state.Positions[i]);
+            writer.Write(state.Velocities[i]);
+        }
+        writer.Flush();
+        return stream.ToArray();
+    }
+
+    /// <summary>
+    /// Odtwarza świat z <see cref="Save"/>. Wymaga tych samych modów.
+    /// </summary>
+    /// <exception cref="InvalidDataException">
+    /// Dane są uszkodzone albo pochodzą z innej wersji lub innych modów.
+    /// </exception>
+    public static World Load(Content content, byte[] data)
+    {
+        try
+        {
+            return Read(content, new BinaryReader(new MemoryStream(data)));
+        }
+        catch (Exception e) when (e is EndOfStreamException
+            or FormatException or InvalidOperationException)
+        {
+            throw new InvalidDataException("zapis jest uszkodzony", e);
+        }
+    }
+
+    static World Read(Content content, BinaryReader reader)
+    {
+        if (reader.ReadByte() != SaveFormat)
+            throw new InvalidDataException("zapis z innej wersji gry");
+        if (reader.ReadString() != content.Fingerprint)
+            throw new InvalidDataException(
+                "zapis zrobiono z innym zestawem modów");
+
+        var world = new World(content)
+        {
+            Ticks = reader.ReadInt64(),
+            Warp  = reader.ReadInt32(),
+        };
+        double time = reader.ReadFinite();
+        int craftCount = reader.ReadInt32();
+        for (int i = 0; i < craftCount; i++) world.ReadCraft(reader);
+
+        NBody state = world.System.State;
+        for (int i = 0; i < state.Positions.Length; i++)
+        {
+            state.Positions[i]  = reader.ReadVector3D();
+            state.Velocities[i] = reader.ReadVector3D();
+        }
+        state.Time = time;
+        return world;
+    }
+
+    void ReadCraft(BinaryReader reader)
+    {
+        int id = reader.ReadInt32();
+        string rocketId = reader.ReadString();
+        if (!Content.Rockets.ContainsKey(rocketId))
+            throw new InvalidDataException("nieznana rakieta");
+        if (id <= 0 || id == int.MaxValue || Find(id) != null)
+            throw new InvalidDataException("zły numer statku");
+        Add(id, rocketId).Read(reader);
+    }
+}

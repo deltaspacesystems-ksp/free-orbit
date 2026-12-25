@@ -1,0 +1,16 @@
+{
+  "name": "Pionier",
+  "dryMass": 4000,            // kg bez paliwa
+  "fuelMass": 26000,          // kg
+  "thrust": 450000,           // niutony
+  "isp": 320,                 // sekundy
+  "dragArea": 0.94,           // Cd razy pole przekroju, m²
+  "look": {
+    "radius": 1,
+    "tankLength": 8.2,
+    "noseLength": 3,
+    "finSpan": 1.1,           // 0 = bez stateczników
+    "body": "#E1E1E1",
+    "accent": "#E16F30"
+  }
+}

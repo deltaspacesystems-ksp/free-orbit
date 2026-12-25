@@ -1,0 +1,16 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <!-- NativeAOT nie ma refleksji w JSON. Wyłączona też w Debug, żeby oba
+       warianty działały tak samo. -->
+  <PropertyGroup>
+    <JsonSerializerIsReflectionEnabledByDefault
+      >false</JsonSerializerIsReflectionEnabledByDefault>
+  </PropertyGroup>
+</Project>

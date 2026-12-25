@@ -1,0 +1,41 @@
+{
+  "name": "Ziemia",
+  "radius": 6371000,
+  "surfaceGravity": 9.8203,   // średnia dla kuli, bez siły odśrodkowej
+  "orbit": {                  // gra zaczyna się w przesilenie letnie, bo mapa kolorów jest z lipca
+    "around": "slonce",
+    "distance": 1.49598e11,
+    "eccentricity": 0.0167,
+    "phase": 167
+  },
+  "spin": {
+    "day": 86164.1,           // sekundy na obrót względem gwiazd
+    "tilt": 23.44,            // stopnie
+    "winterAt": 347,          // miejsce na orbicie, gdzie na północy zaczyna się zima
+    "phase": 22.6             // stopnie, dokąd patrzy południk 0 na starcie
+  },
+  "maps": "ziemia",           // maps/ziemia.color, ziemia.height i ziemia.lights
+  "launchSites": [
+    { "name": "Canaveral", "latitude": 28.608, "longitude": -80.604 },
+    { "name": "Kourou", "latitude": 5.236, "longitude": -52.769 },
+    { "name": "Bajkonur", "latitude": 45.92, "longitude": 63.342 },
+    { "name": "Łeba", "latitude": 54.755, "longitude": 17.593 }
+  ],
+  "atmosphere": {
+    "height": 120000,         // wyżej opór jest pomijalny
+    "scaleHeight": 7200,      // najlepiej pasuje do prawdziwej gęstości od 0 do 90 km
+    "density": 1.225,
+    "scatter": [5.8, 13.5, 33.1],
+    "haze": 3,
+    "ozone": 1,
+    "wind": 10
+  },
+  "clouds": {
+    "bottom": 1300,
+    "top": 10500,             // tu kończą się burze; zwykłe chmury są dużo niższe
+    "coverage": 0.42,
+    "extinction": 0.035,
+    "cirrus": 0.3,
+    "bands": 0.6              // chmurny równik, pogodne pustynie, sztormy około 60 stopni
+  }
+}

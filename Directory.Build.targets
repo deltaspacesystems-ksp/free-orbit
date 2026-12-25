@@ -1,0 +1,36 @@
+<Project>
+  <!-- NativeAOT 10.0.12 z SDK 10.0.401 ma lukę CVE-2026-111497, naprawioną
+       w 10.0.14.
+       shortcut: ręcznie podana wersja, usunąć ten plik po przejściu na SDK
+       10.0.405 albo nowsze. -->
+  <PropertyGroup>
+    <NativeAotVersion Condition="'$(NativeAotVersion)' == ''"
+      >10.0.16</NativeAotVersion>
+  </PropertyGroup>
+  <Target Name="UsePatchedNativeAot"
+          BeforeTargets="ProcessFrameworkReferences">
+    <ItemGroup>
+      <KnownILCompilerPack
+        Condition="'%(TargetFramework)' == '$(TargetFramework)'"
+        ILCompilerPackVersion="$(NativeAotVersion)" />
+      <KnownRuntimePack
+        Condition="'%(TargetFramework)' == '$(TargetFramework)'"
+        LatestRuntimeFrameworkVersion="$(NativeAotVersion)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- SDK żąda też zwykłego środowiska z JIT i ASP.NET (ponad 50 MB), choć
+       NativeAOT ma własny pakiet i ich nie używa. -->
+  <Target Name="SkipUnusedRuntimePacks"
+          AfterTargets="ProcessFrameworkReferences"
+          Condition="'$(PublishAot)' == 'true'">
+    <ItemGroup>
+      <UnusedPack Include="
+        Microsoft.NETCore.App.Runtime.$(RuntimeIdentifier);
+        Microsoft.AspNetCore.App.Runtime.$(RuntimeIdentifier);
+        Microsoft.WindowsDesktop.App.Runtime.$(RuntimeIdentifier)" />
+      <PackageDownload Remove="@(UnusedPack)" />
+      <RuntimePack Remove="@(UnusedPack)" />
+    </ItemGroup>
+  </Target>
+</Project>

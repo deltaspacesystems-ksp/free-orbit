@@ -1,0 +1,20 @@
+{
+  "name": "Księżyc",
+  "radius": 1737400,
+  "surfaceGravity": 1.6242,
+  "orbit": {
+    "around": "ziemia",
+    "distance": 3.844e8,
+    "eccentricity": 0.0549,
+    "inclination": 5.145,
+    "phase": 257
+  },
+  "spin": {
+    "day": 2360591.5,         // tyle samo co obieg, więc zawsze ta sama strona patrzy na Ziemię
+    "phase": 83.2
+  },
+  "maps": "ksiezyc",
+  "launchSites": [
+    { "name": "Morze Spokoju", "latitude": 0.674, "longitude": 23.473 }
+  ]
+}

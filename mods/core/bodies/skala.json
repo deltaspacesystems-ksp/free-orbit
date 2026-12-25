@@ -1,0 +1,26 @@
+{
+  "name": "Skała",
+  "radius": 220000,
+  "surfaceGravity": 1.7,
+  "launchSites": [
+    { "name": "Baza Skała", "latitude": 0, "longitude": 0 }
+  ],
+  "orbit": {
+    "around": "nova",
+    "distance": 1.5e7,
+    "eccentricity": 0.02,
+    "inclination": 3,
+    "phase": 60
+  },
+  // brak "atmosphere" = próżnia aż do gruntu
+  "look": {
+    "lowland": "#47443F",
+    "highland": "#6A645B",
+    "shallowWater": "#000000",
+    "deepWater": "#000000",
+    "ice": "#FFFFFF",
+    "landBias": 0.5,
+    "iceFrom": 2,
+    "seed": 7
+  }
+}

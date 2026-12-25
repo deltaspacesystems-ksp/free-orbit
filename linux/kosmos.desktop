@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Free Orbit
+Comment=Symulator lotów kosmicznych
+Exec=FreeOrbit
+Icon=kosmos
+Categories=Game;Simulation;
+Terminal=false

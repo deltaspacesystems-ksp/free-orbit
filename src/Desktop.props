@@ -1,0 +1,21 @@
+<Project>
+  <!-- Wspólne dla Kosmos.Windows i Kosmos.Linux. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>FreeOrbit</AssemblyName>
+    <RootNamespace>Kosmos</RootNamespace>
+  </PropertyGroup>
+  <!-- Release = natywny program bez JIT: dotnet publish -c Release -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <PublishAot>true</PublishAot>
+    <StripSymbols>true</StripSymbols>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference
+      Include="$(MSBuildThisFileDirectory)Kosmos.Core\Kosmos.Core.csproj" />
+    <Content
+      Include="$(MSBuildThisFileDirectory)..\mods\**"
+      LinkBase="mods"
+      CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

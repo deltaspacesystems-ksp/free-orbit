@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\Desktop.props" />
+
+  <!-- Dzięki glibc.c program działa też na starszych dystrybucjach. -->
+  <Target Name="CompileGlibcShim" BeforeTargets="LinkNative">
+    <PropertyGroup>
+      <GlibcShim>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)</GlibcShim>
+      <GlibcShim Condition="$([System.IO.Path]::IsPathRooted(
+        '$(IntermediateOutputPath)'))">$(IntermediateOutputPath)</GlibcShim>
+      <GlibcShim>$(GlibcShim)glibc.o</GlibcShim>
+    </PropertyGroup>
+    <Exec Command="cc -O2 -c glibc.c -o &quot;$(GlibcShim)&quot;"
+          WorkingDirectory="$(MSBuildProjectDirectory)" />
+    <ItemGroup>
+      <LinkerArg Include="&quot;$(GlibcShim)&quot;" />
+      <LinkerArg Include="-Wl,--wrap=acosf,--wrap=fmodf,--wrap=fmod" />
+    </ItemGroup>
+  </Target>
+</Project>

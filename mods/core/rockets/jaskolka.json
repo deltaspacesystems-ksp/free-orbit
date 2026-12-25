@@ -1,0 +1,19 @@
+{
+  "name": "Jaskółka",         // samolot rakietowy: startuje pionowo, wraca lotem ślizgowym
+  "dryMass": 3000,
+  "fuelMass": 15000,
+  "thrust": 270000,
+  "isp": 315,
+  "dragArea": 0.5,
+  "wingArea": 28,             // m²; siła nośna rośnie z kątem natarcia, powyżej ok. 15° przeciągnięcie
+  "look": {
+    "radius": 0.85,
+    "tankLength": 7.5,
+    "noseLength": 2.6,
+    "finSpan": 0.9,
+    "wingSpan": 9,            // metry od końca do końca, 0 = bez skrzydeł
+    "wingChord": 3.4,
+    "body": "#E8E8E4",
+    "accent": "#B3202A"
+  }
+}

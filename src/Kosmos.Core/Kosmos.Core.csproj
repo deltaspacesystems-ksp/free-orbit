@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Cała gra i renderer. Nic stąd nie zależy od systemu operacyjnego. -->
+  <PropertyGroup>
+    <RootNamespace>Kosmos</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource
+      Include="..\..\shaders\*.spv"
+      LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource
+      Include="..\..\shaders\jetbrains-mono.*"
+      LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

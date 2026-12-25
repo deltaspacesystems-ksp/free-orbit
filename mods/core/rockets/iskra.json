@@ -1,0 +1,16 @@
+{
+  "name": "Iskra",
+  "dryMass": 700,
+  "fuelMass": 4300,
+  "thrust": 90000,
+  "isp": 300,
+  "dragArea": 0.3,
+  "look": {
+    "radius": 0.55,
+    "tankLength": 4.6,
+    "noseLength": 1.6,
+    "finSpan": 0.8,
+    "body": "#C8D2DC",
+    "accent": "#2E7DD1"
+  }
+}
