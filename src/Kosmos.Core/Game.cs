@@ -413,7 +413,7 @@ public sealed class Game
         if (track == announced) return;
         announced = track;
         if (track != null && music.Volume > 0)
-            Notify($"Gra „{track.Title}”, {track.Author}");
+            Notify($"Gra {track.Title}, {track.Author}");
     }
 
     void OpenSettings() =>

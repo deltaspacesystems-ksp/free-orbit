@@ -19,6 +19,15 @@ vec2 sampleOffset() {
 
 // Miejsce w używanej części obrazu; ndc to -1..1, y w górę. Z dala od jej
 // krawędzi, bo dalej leżą śmieci.
+// Zero zamiast nieskończoności i nie-liczby, które rozlałyby się na ekranie
+// jako biel. Sprawdza bity, bo karty Apple zakładają, że takich wartości nie
+// ma, i pomijają zwykłe isnan.
+vec3 finite(vec3 light) {
+    const uint EXPONENT = 0x7f800000u;
+    bvec3 broken = equal(floatBitsToUint(light) & EXPONENT, uvec3(EXPONENT));
+    return any(broken) ? vec3(0.0) : light;
+}
+
 vec2 placeIn(vec2 ndc, vec2 used, vec2 size) {
     vec2 place = vec2(ndc.x, -ndc.y) * 0.5 + 0.5;
     vec2 margin = 0.5 / size;

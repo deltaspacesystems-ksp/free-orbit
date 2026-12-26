@@ -176,6 +176,7 @@ public sealed unsafe partial class Renderer : IDisposable
     public bool Begin(int width, int height)
     {
         if (!PrepareSwapchain(width, height) || !AcquireImage()) return false;
+        ResizeModelShadows();
         ReadTimer();
         boundPipeline = null;
         linePoints = 0;

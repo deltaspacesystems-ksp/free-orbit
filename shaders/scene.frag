@@ -229,5 +229,5 @@ void main() {
     vec3 drops = skyLight(nearest, dot(nearest.up, nearest.toStar)) * 1.6
         + 0.3 * flashLight(ray * 10.0);
     color = mix(color, drops, rainStreaks(ray));
-    outColor = vec4(min(color, vec3(30000.0)), 1.0);
+    outColor = vec4(min(finite(color), vec3(30000.0)), 1.0);
 }

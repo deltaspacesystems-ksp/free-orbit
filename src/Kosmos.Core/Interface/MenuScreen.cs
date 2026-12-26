@@ -201,6 +201,9 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
     {
         const float left = SheetWidth + 200, line = 15;
         float y = ui.Height - 60 - line * (tracks.Count + 4);
+        ui.Shade(
+            new(left - 12, y - 10, 412, ui.Height - y - 20),
+            Palette.Shade with { W = 0.75f }, Vector4.One);
         void Line(string text, Vector4 color)
         {
             ui.Text(text, left, y, SmallText, color, shadow: 0.7f);
@@ -214,7 +217,7 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
         y += line;
         Line("Muzyka", Palette.Light);
         foreach (Track track in tracks)
-            Line($"„{track.Title}”, {track.Author}, {track.Licence}",
+            Line($"{track.Title}, {track.Author}, {track.Licence}",
                 Palette.Muted);
     }
 

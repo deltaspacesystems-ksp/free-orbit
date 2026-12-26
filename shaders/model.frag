@@ -76,7 +76,7 @@ void main() {
     float night = 1.0 - smoothstep(-0.12, 0.08, dot(up, toStar));
 
     Material m = materialAt(
-        inKind.x, inColor.rgb, inLocal, inPlace, vec2(inKind.yz) * 0.1,
+        inKind.x, max(inColor.rgb, 0.0), inLocal, inPlace, vec2(inKind.yz) * 0.1,
         pixel, inExtra.z, night);
     // Karby blachy biegną w górę ściany, więc przechylają ją w bok.
     vec3 bend = inKind.x == CORRUGATED
@@ -94,13 +94,15 @@ void main() {
     float lit = facing > 0.0 ? modelLight(inPoint, plain, toStar) : 0.0;
     float nl = max(dot(normal, toStar), 0.0) * smoothstep(0.0, 0.1, facing);
     vec3 star = inStar * lit * nl;
-    float open = inColor.a;
+    // Przy krawędzi trójkąta wartości bywają wyliczone spoza niego, więc
+    // zacienienie wychodzi poza 0..1, a z ujemnego nie ma potęgi.
+    float open = clamp(inColor.a, 0.0, 1.0);
 
     vec3 f0 = mix(vec3(0.04), m.color, m.metal);
     vec3 matte = m.color * (1.0 - m.metal);
     vec3 halfway = normalize(toStar - ray);
     vec3 fresnel = f0 + (1.0 - f0)
-        * pow(1.0 - max(dot(halfway, toStar), 0.0), 5.0);
+        * pow(1.0 - clamp(dot(halfway, toStar), 0.0, 1.0), 5.0);
     float nh = max(dot(normal, halfway), 0.0);
     vec3 light = matte / PI * star
         + min(
@@ -136,6 +138,6 @@ void main() {
         light += min(scene.plasma, 1.5) * vec3(1.0, 0.40, 0.16)
             * (0.10 + 1.2 * front * front) * open;
     }
-    outColor = vec4(light, 1.0);
+    outColor = vec4(finite(light), 1.0);
     outInfo = vec2(min(at, 6e4), inExtra.y);
 }

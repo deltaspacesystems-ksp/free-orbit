@@ -32,18 +32,21 @@ public sealed unsafe partial class Renderer
     Target[] modelShadows;
     int shadowSize = 2048;
 
-    /// <summary>Bok mapy cienia rakiet i budynków, punkty.</summary>
-    public int ModelShadowSize
+    /// <summary>
+    /// Bok mapy cienia rakiet i budynków, punkty. Działa od następnej
+    /// klatki.
+    /// </summary>
+    public int ModelShadowSize { get; set; } = 2048;
+
+    // Tylko między klatkami: używa tego samego bufora poleceń co klatka,
+    // więc w trakcie jej nagrywania by ją skasowało.
+    void ResizeModelShadows()
     {
-        get => shadowSize;
-        set
-        {
-            if (value == shadowSize) return;
-            shadowSize = value;
-            Check(vkDeviceWaitIdle(device));
-            Destroy(modelShadows);
-            modelShadows = CreateModelShadows();
-        }
+        if (ModelShadowSize == shadowSize) return;
+        shadowSize = ModelShadowSize;
+        Check(vkDeviceWaitIdle(device));
+        Destroy(modelShadows);
+        modelShadows = CreateModelShadows();
     }
 
     /// <summary>
