@@ -205,9 +205,8 @@ World copy = World.Load(world.Content, snapshot);
 - `Load` wymaga tych samych modów, z którymi powstał zapis.
 - Te same wejścia dają co do bitu ten sam świat. Sprawdzone w Windows
   i Linuksie na jednym komputerze, z JIT i bez, także bez rozkazów AVX.
-  Innych procesorów i iPhone'a nie sprawdzono, a `Math.Sin` i podobne zależą
-  od systemu, więc gra w sieci powinna mieć jeden serwer, który rozsyła
-  migawki. Do porównania służy odcisk, który wypisują testy.
+  Na iPhonie `Math.Sin` i podobne różnią się na ostatnich bitach, więc odcisk
+  jest inny, a zgodność w sieci trzymają migawki gospodarza. Do porównania służy odcisk, który wypisują testy.
 
 ## Mody
 

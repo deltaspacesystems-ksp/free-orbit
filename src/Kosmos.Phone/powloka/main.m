@@ -3,6 +3,7 @@
 #import <AVFAudio/AVFAudio.h>
 #import <QuartzCore/CAMetalLayer.h>
 #import <UIKit/UIKit.h>
+#include <sys/resource.h>
 
 void fo_start(
     void* layer, int width, int height, const char* documents,
@@ -175,7 +176,17 @@ static void Ended(const char* problem) {
 }
 @end
 
+// iOS daje na start 256 otwartych plików, a gra trzyma otwartą każdą mapę
+// ze wszystkich modów.
+static void AllowManyFiles(void) {
+    struct rlimit limit;
+    getrlimit(RLIMIT_NOFILE, &limit);
+    limit.rlim_cur = MIN(limit.rlim_max, OPEN_MAX);
+    setrlimit(RLIMIT_NOFILE, &limit);
+}
+
 int main(int count, char** arguments) {
+    AllowManyFiles();
     if (count > 1 && strcmp(arguments[1], "--test") == 0)
         return fo_test(count, arguments);
     argumentCount = count;
