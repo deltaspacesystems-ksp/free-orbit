@@ -9,5 +9,6 @@
   "fuel": 12000,
   "thrust": 560000,
   "isp": 275,
-  "exit": 0.42
+  "exit": 0.43,
+  "flame": "Solid"
 }

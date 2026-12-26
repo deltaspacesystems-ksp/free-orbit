@@ -26,6 +26,14 @@ def czesc(nazwa, name, kind, about, **dane):
     return add
 
 
+def kolo_dysz(promien, ile, obrot=0):
+    """Środki dysz: jedna na osi i reszta w kręgu, obrót w stopniach."""
+    katy = np.radians(obrot + 360 * np.arange(ile) / ile)
+    return [[0, 0, 0]] + [
+        [round(promien * float(np.sin(k)), 3), 0,
+         round(promien * float(np.cos(k)), 3)] for k in katy]
+
+
 def obwod(r, y, h, material, color, wystaje=0.004):
     """Namalowany pas."""
     return tocz([(r + wystaje, y), (r + wystaje, y + h)],
@@ -260,7 +268,8 @@ def rdzen_sondy():
 @czesc("modul-serwisowy", "Moduł serwisowy", "Tank",
        "Paliwo, tlen i chłodnice dla kapsuły, razem z silnikiem.",
        length=4.0, radius=1.85, mass=6200, fuel=18400, thrust=91000,
-       isp=314, exit=0.75, charge=80000, power=900)
+       isp=314, exit=0.75, charge=80000, power=900, flame="Hypergolic",
+       nozzles=[[0, -0.32, 0]])
 def modul_serwisowy():
     r = 1.85
     result = tocz([(0, 0.9), (r - 0.05, 0.9), (r, 0.95), (r, 3.94),
@@ -560,7 +569,8 @@ def silnik_jaskolka():
 
 @czesc("wiazka-orlik", "Wiązka dziewięciu Orlików", "Engine",
        "Osiem silników w kręgu i jeden na środku, w stalowej ramie.",
-       length=2.6, radius=1.85, mass=6800, thrust=7600000, isp=300, exit=1.6)
+       length=2.6, radius=1.85, mass=6800, thrust=7600000, isp=300, exit=0.46,
+       nozzles=kolo_dysz(1.28, 8))
 def wiazka_orlik():
     with uproszczone(0.42):
         one = silnik(0.46, 1.75, seed=5)
@@ -595,7 +605,8 @@ def silnik_orlik_prozniowy():
 @czesc("silnik-wodorowy", "Silnik Bielik", "Engine",
        "Wodór i tlen, spalanie w dwóch stopniach. Gazy są prawie "
        "niewidoczne.",
-       length=4.6, radius=1.3, mass=3500, thrust=2180000, isp=445, exit=1.2)
+       length=4.6, radius=1.3, mass=3500, thrust=2180000, isp=445, exit=1.2,
+       flame="Hydrogen")
 def silnik_wodorowy():
     result = silnik(1.2, 4.4, dzwon=0.66, kolor_dyszy="#8C8781", seed=7)
     for y in np.linspace(0.35, 2.5, 8):
@@ -613,7 +624,9 @@ def silnik_wodorowy():
 
 @czesc("wiazka-husarz", "Rama pięciu Bielików", "Engine",
        "Pięć silników wodorowych pod ciężką rakietą.",
-       length=4.6, radius=3.5, mass=9000, thrust=7400000, isp=445, exit=2.7)
+       length=4.6, radius=3.5, mass=9000, thrust=7400000, isp=445, exit=1.0,
+       flame="Hydrogen",
+       nozzles=kolo_dysz(2.2, 4, 45))
 def wiazka_husarz():
     with uproszczone(0.6):
         one = silnik(1.0, 3.7, dzwon=0.66, kolor_dyszy="#8C8781", seed=8)
@@ -634,7 +647,8 @@ def wiazka_husarz():
 
 @czesc("silnik-ladownika", "Silnik Kos", "Engine",
        "Zapala się sam po zetknięciu paliw i dławi do dziesiątej części.",
-       length=1.1, radius=0.7, mass=180, thrust=45000, isp=311, exit=0.68)
+       length=1.1, radius=0.7, mass=180, thrust=45000, isp=311, exit=0.7,
+       flame="Hypergolic")
 def silnik_ladownika():
     return silnik(0.7, 1.1, gardlo_udzial=0.13, dzwon=0.66,
                   kolor_dyszy="#57514B", seed=9) \
@@ -645,7 +659,7 @@ def silnik_ladownika():
 @czesc("silnik-jonowy", "Silnik jonowy Świetlik", "Engine",
        "Ciąg jak ciężar kartki, za to przez lata. Pije ksenon i prąd.",
        length=0.5, radius=0.45, mass=33, thrust=236, isp=4100, exit=0.2,
-       power=-6900)
+       power=-6900, flame="Ion")
 def silnik_jonowy():
     result = tocz([(0.2, 0.0), (0.24, 0.0), (0.28, 0.03), (0.3, 0.1),
                    (0.3, 0.3), (0.26, 0.36), (0, 0.36)], ALUMINIUM,
@@ -675,7 +689,7 @@ def silniczki():
 @czesc("rakieta-stala-duza", "Silnik na paliwo stałe Dzik", "Booster",
        "Pięć stalowych segmentów. Raz zapalony, gaśnie dopiero pusty.",
        length=38, radius=1.85, mass=68000, fuel=420000, thrust=11500000,
-       isp=268, exit=1.9)
+       isp=268, exit=1.85, flame="Solid")
 def rakieta_stala_duza():
     r = 1.85
     result = tocz([(1.75, 2.6), (2.35, 2.62), (2.4, 2.7), (2.1, 5.0),
@@ -701,7 +715,7 @@ def rakieta_stala_duza():
 @czesc("rakieta-stala-mala", "Silnik pomocniczy Szpak", "Booster",
        "Smukły silnik z włókna węglowego do przyczepienia z boku.",
        length=13, radius=0.55, mass=1700, fuel=12000, thrust=560000,
-       isp=275, exit=0.42)
+       isp=275, exit=0.43, flame="Solid")
 def rakieta_stala_mala():
     r = 0.55
     result = tocz([(0.5, 0.9), (r, 1.0), (r, 11.2), (0.5, 11.8),

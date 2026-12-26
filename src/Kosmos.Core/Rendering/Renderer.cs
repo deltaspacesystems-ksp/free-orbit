@@ -56,7 +56,7 @@ public sealed unsafe partial class Renderer : IDisposable
     const int MaxLinePoints = 32768;
     const int LinesSize = MaxLinePoints * 16;
     const int SmokeSize = 8960;
-    const int FleetSize = 1024;
+    const int FleetSize = 3328;
     // Każda część zaczyna się od wielokrotności 256 B, tyle wolno wymagać
     // karcie.
     const int VerticesSize = 40_960 * Gui.VertexSize;

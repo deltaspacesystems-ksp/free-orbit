@@ -502,7 +502,8 @@ public sealed class Game
     /// <param name="open">Czy wszystkie części są rozłożone.</param>
     internal void Rehearse(
         double height, double speed, double lean, Forecast weather, int site,
-        double star, string? name, int dropped, bool open)
+        double star, string? name, int dropped, bool open,
+        bool burn)
     {
         rocket = Math.Max(Array.IndexOf(rockets, name), 0);
         launchSite = Math.Clamp(site, 0, launchSites.Length - 1);
@@ -516,9 +517,10 @@ public sealed class Game
             Steer(0, default);
             AdvanceWorld(2 * (float)World.Tick);
         }
+        throttle = burn ? 1 : 0;
         if (height <= 0) return;
         Vector3D up = ship.Position.Unit, east = ship.Body.EastAt(up);
-        ship.Fuel = 0;
+        if (!burn) ship.Fuel = 0;
         ship.Place(
             ship.Reference, up * (ship.Body.Radius + height),
             ship.Body.GroundVelocityAt(ship.Position) + east * speed);
@@ -526,6 +528,7 @@ public sealed class Game
             ship.Rotation, ship.Nose,
             east * Math.Cos(lean) + up * Math.Sin(lean));
         Enter(world.Time);
+        throttle = burn ? 1 : 0;
     }
 
     /// <summary>Ustawia kamerę lotu, kąty w radianach.</summary>
@@ -800,11 +803,11 @@ public sealed class Game
     {
         BodyAxes shipAxes = ship.Body.AxesAt(state.Time);
         Vector3D center = state.Positions[ship.Reference];
-        Plume plume = Plume.From(ship.Rocket, ship.Body, ship.Altitude);
+        Flames.Fire fire = Flames.Sum(ship);
         var reentry = Reentry.From(ship, state.RotationOf(ship), crashAge);
         FlowWake(reentry);
         smoke.Update(
-            ship, state.Positions[ship.Slot] - center, shipAxes, plume.Exit,
+            ship, state.Positions[ship.Slot] - center, shipAxes, fire,
             world.Time);
 
         // Poprzedni obraz przesuwa się razem z tym ciałem, które zajmuje
@@ -820,7 +823,10 @@ public sealed class Game
             (int)(CloudSteps * renderer.Detail),
             (axes.ToWorld(pastRight), axes.ToWorld(pastUp)),
             (camera - axes.ToWorld(pastCamera)).ToSingle(),
-            plume,
+            fire,
+            Math.Min(
+                Math.Max(ship.Rocket.Engines.Length, 1),
+                Flames.MostPerShip),
             reentry,
             ChangingWeather.At(
                 session.Forecast, world.Time - session.WeatherSince),

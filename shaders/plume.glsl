@@ -1,50 +1,79 @@
-// Płomień silnika. Wymiary strumienia liczy z fizyki Plume.cs, a tu jest
-// świecenie gazu. Wszystko w układzie rakiety: gaz leci w stronę -Y, aż
-// uderzy w grunt i rozleje się po nim na boki.
+// Płomienie silników. Wymiary strumienia liczy z ciśnień Plume.cs, a tu gaz
+// świeci i zasłania. Każda dysza ma swój strumień; dalej zlewają się w jeden.
+// Wszystko w układzie rakiety: gaz leci w stronę -Y, aż uderzy w grunt
+// i rozleje się po nim na boki.
 
-const int PLUME_STEPS = 40;
-const int WALL_STEPS = 24;
-const int VACUUM_STEPS = 12;        // w próżni gaz jest gładki
-const float PLUME_TAIL = 3.0;       // długość całości w długościach rdzenia
+const int FIRE_STEPS = 36;
+const int WALL_STEPS = 16;
+const int VACUUM_STEPS = 14;        // w próżni gaz jest gładki
 const float WALL_SPREAD = 0.11;     // jak szybko grubieje strumień na gruncie
+
+const int KEROSENE = 0;
+const int HYDROGEN = 1;
+const int SOLID = 2;
+const int HYPERGOLIC = 3;
+const int ION = 4;
+
+// Ile żaru niesie sadza albo pył i jak bardzo zasłania, według paliwa.
+const float SOOT[5] = float[](1.6, 0.03, 3.0, 0.02, 0.0);
+
+// Światło samego gazu tuż za dyszą.
+const vec3 GAS_LIGHT[5] = vec3[](
+    vec3(1.6, 0.75, 0.38), vec3(0.75, 0.95, 2.4), vec3(6.0, 3.6, 1.7),
+    vec3(1.1, 0.62, 0.42), vec3(0.8, 2.6, 6.0));
+
+// W próżni zostaje blade, chłodne światło wzbudzonej pary i CO.
+const vec3 THIN_LIGHT = vec3(0.75, 0.85, 1.25);
+
+// Dopalanie na brzegu, gdzie gaz miesza się z tlenem.
+const vec3 EDGE_LIGHT[5] = vec3[](
+    vec3(9.0, 2.5, 0.35), vec3(2.2, 0.8, 0.40), vec3(14.0, 5.5, 1.3),
+    vec3(1.4, 0.55, 0.22), vec3(0.0));
+
+Flow flow;
 
 // Gaz w jednym punkcie strumienia.
 struct Gas {
     float way;          // m przebyte od dyszy
     float across;       // 0 na osi, 1 na brzegu
     float dense;        // gęstość, 1 u wylotu dyszy
+    float knot;         // 0..1, jak blisko osi którejś dyszy
     vec3 swirl;         // miejsce we wzorze zawirowań, płynącym z gazem
 };
 
 // Grunt pod dyszą, w układzie rakiety.
 struct Wall {
     vec3 up;
-    float way;          // m od dyszy do gruntu wzdłuż osi
+    float height;       // m od dyszy pionowo do gruntu
+    float way;          // to samo wzdłuż osi
     vec3 center;        // miejsce uderzenia
     float radius;       // promień strumienia tuż nad gruntem
     vec3 along;         // dokąd spycha gaz przechylenie rakiety
 };
 
-// Strumień rozpręża się do ciśnienia otoczenia, pulsuje w rytmie fal
-// uderzeniowych i rozszerza, mieszając się z powietrzem.
-float plumeRadiusAt(float way) {
-    float settled = 1.0 - exp(-2.5 * way / ship.plumeCell);
-    float wave = sin(PI * way / ship.plumeCell);
-    float swell = 0.12 * ship.plumeShock * wave * wave
-        * exp(-0.25 * way / ship.plumeCell);
-    return mix(ship.plumeExit, ship.plumeRadius, settled) * (1.0 + swell)
-        + way * ship.plumeSpread;
+// Strumień jednej dyszy rozpręża się do ciśnienia otoczenia, pulsuje
+// w rytmie fal uderzeniowych i rozszerza, mieszając się z powietrzem.
+float jetRadius(float way) {
+    float settled = 1.0 - exp(-2.5 * way / flow.cell);
+    float wave = sin(PI * way / flow.cell);
+    float swell = 0.10 * flow.shock * wave * wave
+        * exp(-0.25 * way / flow.cell);
+    return mix(flow.exit, flow.radius, settled) * (1.0 + swell)
+        + max(way, 0.0) * flow.spread;
 }
+
+// Promień wszystkich strumieni razem.
+float fireRadius(float way) { return flow.widest + jetRadius(way); }
 
 // Droga gazu od początku gry, m. Prawdziwy leci 3 km/s i zlałby się w oku
 // w jednolitą smugę, więc ten jest wolniejszy.
-float gasFlow() { return scene.clock * 110.0 * ship.plumeExit; }
+float gasFlow() { return scene.clock * (55.0 + 45.0 * flow.together); }
 
-// Kolor rozżarzonej sadzy: 1 najgorętsza, 0 gasnąca.
-vec3 sootColor(float heat) {
-    vec3 cool = vec3(0.80, 0.09, 0.005);
-    vec3 warm = vec3(1.0, 0.30, 0.035);
-    vec3 hot = vec3(1.0, 0.56, 0.17);
+// Kolor rozżarzonej sadzy: 1 to 2300 K, 0 to gasnące 1300 K.
+vec3 sootLight(float heat) {
+    vec3 cool = vec3(1.1, 0.12, 0.008);
+    vec3 warm = vec3(8.0, 1.9, 0.16);
+    vec3 hot = vec3(24.0, 11.5, 3.0);
     return heat < 0.5
         ? mix(cool, warm, heat * 2.0)
         : mix(warm, hot, heat * 2.0 - 1.0);
@@ -53,188 +82,226 @@ vec3 sootColor(float heat) {
 // Diamenty uderzeniowe: skośne fale zbiegają się na osi w jasny dysk Macha.
 // Stoją w miejscu, choć gaz przez nie pędzi.
 float shockLight(float way, float across) {
-    float cell = way / ship.plumeCell;
+    float cell = way / flow.cell;
     float phase = fract(cell);
     float line = abs(1.0 - phase / 0.82) * 0.8;
-    float along = (phase - 0.82) / (phase < 0.82 ? 0.05 : 0.16);
-    float side = across / 0.3;
-    float knot = exp(-along * along - side * side * side * side);
-    float off = (across - line) / 0.07;
-    return ship.plumeShock * exp(-cell * 0.22)
-        * (4.5 * knot + 0.9 * exp(-off * off));
+    float along = (phase - 0.82) / (phase < 0.82 ? 0.04 : 0.20);
+    float side = across / 0.32;
+    float disk = exp(-along * along - side * side * side * side);
+    float off = (across - line) / 0.08;
+    return flow.shock * exp(-cell * 0.35)
+        * (4.0 * disk + 0.7 * exp(-off * off));
+}
+
+// Odległość od strumieni w promieniach jednego. Pola wszystkich dysz sumują
+// się, więc sąsiednie zlewają się dokładnie tam, gdzie się zetkną.
+float acrossJets(vec2 p, float radius, out float knot) {
+    const float reach = 2.6;        // promienie w kwadracie, dalej nic
+    float sum = 0.0, nearest = 1e9;
+    int count = int(flow.nozzles);
+    for (int i = 0; i < count; i++) {
+        vec4 pair = flow.pairs[i / 2];
+        vec2 from = p - (i % 2 == 0 ? pair.xy : pair.zw);
+        float far = dot(from, from) / (radius * radius);
+        float field = max(1.0 - far / reach, 0.0);
+        nearest = min(nearest, far);
+        sum += field * field;
+    }
+    knot = exp(-nearest * 2.0);
+    if (sum <= 0.0) return 9.0;
+    return sqrt(reach * (1.0 - sqrt(min(sum, 1.0))));
 }
 
 // Zawirowania rozciągnięte wzdłuż lotu gazu: duże jęzory i cienkie włókna.
 // Robi je mieszanie z powietrzem; w próżni ich nie ma.
 vec4 gasSwirl(vec3 place) {
-    if (ship.plumeBurning <= 0.0) return vec4(0.5);
-    vec3 q = place / ship.plumeExit;
+    if (flow.burning <= 0.0) return vec4(0.5);
+    vec3 q = place / flow.together + flow.seed * vec3(0.37, 0.0, 0.61);
     return vec4(
-        textureLod(noiseVolume, q / 8.0, 0.0).rg,
-        textureLod(noiseVolume, q / 2.3, 0.0).rg);
+        textureLod(noiseVolume, q / 11.0, 0.0).rg,
+        textureLod(noiseVolume, q / 3.1 + 0.31, 0.0).rg);
 }
 
-// Światło z metra gazu, w jednostkach na promień dyszy. shocked to siła fal
+// Światło z metra gazu i jego krycie na metr. shocked to siła fal
 // uderzeniowych, a heated dodatkowe ciepło z wyhamowania o grunt.
-vec3 gasLight(Gas gas, float shocked, float heated) {
-    float age = gas.way / ship.plumeCore;
+vec4 gasLight(Gas gas, float shocked, float heated) {
+    int kind = int(flow.kind);
+    float age = gas.way / flow.reach;
     vec4 swirl = gasSwirl(gas.swirl);
-    float torn = (swirl.g - 0.5) * 2.2 + (swirl.a - 0.5) * 0.9;
-    float across = max(
-        gas.across + torn * smoothstep(0.02, 1.1, age), 0.0);
-    float cooled = max(age - heated, 0.0);
-    float strands = mix(0.15, 1.9, smoothstep(0.25, 0.8, swirl.b));
-    strands = mix(1.0, strands, ship.plumeBurning * smoothstep(0.0, 0.3, age));
+    // Brzeg najpierw jest gładki, a dalej rwą go coraz większe jęzory.
+    float torn = (swirl.g - 0.5) * 2.6 * smoothstep(0.03, 0.55, age)
+        + (swirl.a - 0.5) * 1.3 * smoothstep(0.0, 0.12, age);
+    float across = max(gas.across + torn, 0.0);
+    float fill = 1.0 - smoothstep(0.62, 1.0, across);
+    float ending = 1.0 - smoothstep(0.42, 1.0, age + 0.5 * (swirl.r - 0.5));
+    float strands = smoothstep(0.22, 0.78, swirl.b);
 
-    // Przy dyszy gaz jest prawie przezroczysty; sadza rozżarza się dalej.
-    // Brzeg jest ostry, a im dalej od osi, tym gaz chłodniejszy.
-    float core = (1.0 - smoothstep(0.35, 0.95, across)) * exp(-cooled * 0.7)
-        * mix(0.16, 1.0, smoothstep(0.0, 0.4, age));
-    float heat = 1.05 - cooled * 0.40 - 0.60 * across * across
-        + 0.9 * (swirl.b - 0.5);
-    vec3 light = sootColor(clamp(heat, 0.0, 1.0)) * core * strands * 1.0;
+    // Tuż za dyszą osłona z chłodnych spalin zasłania ogień; dalej sadza
+    // dopala się i żar jest największy.
+    float lit = smoothstep(0.2, 3.0, gas.way / flow.exit);
+    float heat = 1.0 - 0.50 * across * across - 0.75 * age
+        + 0.9 * (strands - 0.55) * smoothstep(0.0, 0.12, age)
+        - 0.38 * (1.0 - lit) * float(kind == KEROSENE) + heated;
+    float dense = mix(gas.dense, sqrt(gas.dense), flow.burning);
+    // Bez powietrza sadza się nie dopala i gaz jest prawie przezroczysty.
+    float soot = SOOT[kind] * mix(0.02, 1.0, flow.burning)
+        * dense * fill * ending
+        * mix(0.55, 1.5, strands) * mix(0.6, 1.0, lit);
+    float cover = 1.15 * soot / flow.together;
+    vec3 light = sootLight(clamp(heat, 0.0, 1.0)) * cover;
+
+    // Cienki pas na brzegu, gdzie paliwo dostaje tlen.
+    float edge = (across - 0.80) / 0.17;
+    light += EDGE_LIGHT[kind] * exp(-edge * edge) * dense * ending
+        * flow.burning * (0.15 + 1.1 * strands)
+        * smoothstep(0.0, 0.10, age) * 0.5 / flow.together;
+
+    // Sam gaz; bez sadzy to jedyne światło, a w próżni gaśnie do mgiełki.
+    float smoothEdge = exp(-gas.across * gas.across * 2.2);
+    vec3 own = kind == ION
+        ? GAS_LIGHT[kind]
+        : mix(THIN_LIGHT, GAS_LIGHT[kind], 0.25 + 0.75 * flow.burning);
+    light += own * smoothEdge * gas.dense * (0.25 + gas.knot)
+        * mix(0.35, 1.0, flow.burning)
+        * (1.0 - smoothstep(0.2, 1.0, age)) / flow.together;
     if (shocked > 0.0)
-        light += vec3(1.0, 0.84, 0.62) * shocked
-            * shockLight(gas.way, gas.across) * 1.1;
-
-    // Na brzegu sadza dopala się w tlenie z powietrza.
-    float edge = (across - 0.78) / 0.30;
-    float burning = ship.plumeBurning * exp(-edge * edge)
-        * smoothstep(0.02, 0.35, age) * strands * (0.3 + 1.2 * swirl.r);
-    light +=
-        sootColor(clamp(0.52 - cooled * 0.18, 0.0, 1.0)) * burning * 1.5;
-
-    // Sam gaz świeci słabo na niebiesko; widać to dopiero w próżni.
-    light += vec3(0.16, 0.24, 0.5) * exp(-across * across * 1.6)
-        * (1.0 - ship.plumeBurning) * 4.0;
-    return light * gas.dense * smoothstep(PLUME_TAIL, 0.4, age);
+        light += (kind == ION ? vec3(0.0) : vec3(9.0, 6.3, 4.6))
+            * shocked * shockLight(gas.way, gas.across)
+            * min(gas.dense, 1.0) / flow.together;
+    return vec4(light, cover);
 }
 
 Wall wallBelow(vec3 up) {
     float sinking = max(up.y, 0.02);
-    float way = max(ship.plumeHeight, 0.0) / sinking;
+    float height = max(ship.plumeHeight + dot(flow.place, up), 0.0);
+    float way = height / sinking;
     return Wall(
-        up, way, vec3(0.0, -way, 0.0), plumeRadiusAt(way),
+        up, height, way, vec3(0.0, -way, 0.0), fireRadius(way),
         vec3(0.0, -1.0, 0.0) + up * up.y);
 }
 
-// Wiązka z rocket.glsl w promieniach wspólnego wylotu: dysza na środku
-// i cztery wokół.
-const float CLUSTER_NOZZLE = 0.4;
-const float CLUSTER_ASIDE = 0.6;
-
-// Osobny strumień z każdej dyszy wiązki, zanim się zleją. To ten sam
-// strumień, tylko mniejszy, więc ma też gęstsze diamenty.
-vec3 clusterJets(vec3 p, float way, float shocked, float heated) {
-    float small = way / CLUSTER_NOZZLE;
-    float radius = plumeRadiusAt(small) * CLUSTER_NOZZLE;
-    float outer = length(abs(p.xz) - CLUSTER_ASIDE * ship.plumeExit);
-    float across = min(outer, length(p.xz)) / radius;
-    if (across > 1.6) return vec3(0.0);
-    float dilution = ship.plumeExit * CLUSTER_NOZZLE / radius;
-    vec3 swirl = vec3(p.x, (p.y + gasFlow()) * 0.35, p.z);
-    return gasLight(
-        Gas(small, across, dilution * dilution, swirl), shocked, heated)
-        / CLUSTER_NOZZLE;
-}
-
 // Strumień od dyszy do gruntu; nad samym gruntem skręca i zanika.
-vec3 freeJet(vec3 p, Wall wall) {
-    float way = max(-p.y, 0.0);
-    float radius = plumeRadiusAt(way);
-    float across = length(p.xz) / radius;
-    float height = ship.plumeHeight + dot(p, wall.up);
-    if (across > 1.6 || height < 0.0) return vec3(0.0);
-    float merged = hasCluster()
-        ? smoothstep(2.0, 7.0, way / ship.plumeExit) : 1.0;
-    float dilution = ship.plumeExit / radius;
+vec4 freeJet(vec3 p, Wall wall) {
+    float way = -p.y;
+    // Wewnątrz dzwonu gaz zwęża się ku gardzieli.
+    float radius = way < 0.0
+        ? flow.exit * (1.0 + 0.45 * way / flow.exit)
+        : jetRadius(way);
+    float height = wall.height + dot(p, wall.up);
+    if (height < 0.0 || radius <= 0.0) return vec4(0.0);
+    float knot;
+    float across = acrossJets(p.xz, radius, knot);
+    if (across > 1.6) return vec4(0.0);
+    float dilution = flow.exit / radius;
     float straight = smoothstep(0.0, 0.9, height / wall.radius);
     float heated = 0.35 * exp(-height / wall.radius);
-    float started = smoothstep(-0.3, 0.1, -p.y / ship.plumeExit);
     Gas gas = Gas(
-        way, across, dilution * dilution,
-        vec3(p.x, (p.y + gasFlow()) * 0.35, p.z));
-    vec3 light = vec3(0.0);
-    if (merged > 0.0) light += gasLight(gas, straight, heated) * merged;
-    if (merged < 1.0)
-        light += clusterJets(p, way, straight, heated) * (1.0 - merged);
-    return light * started * mix(0.35, 1.0, straight);
+        max(way, 0.0), across, dilution * dilution, knot,
+        vec3(p.x, (p.y + gasFlow()) * 0.27, p.z));
+    return gasLight(gas, straight, heated) * mix(0.35, 1.0, straight);
 }
 
 // Strumień płynący po gruncie: grubieje i rzednie z odległością od miejsca
 // uderzenia, a tuż nad nim jest najgorętszy, bo gaz tam wyhamował.
-vec3 wallJet(vec3 p, Wall wall) {
-    float height = ship.plumeHeight + dot(p, wall.up);
+vec4 wallJet(vec3 p, Wall wall) {
+    float height = wall.height + dot(p, wall.up);
     vec3 aside = p - wall.center - wall.up * height;
     float reach = length(aside);
     vec3 direction = aside / max(reach, 1e-3);
     // Przy przechylonej rakiecie w jedną stronę gaz leci dalej.
     float pushed = max(1.0 + 1.3 * dot(direction, wall.along), 0.25);
-    float way = wall.way + reach / pushed;
-    float thickness = 0.42 * wall.radius + WALL_SPREAD * reach;
+    float way = wall.way + 1.6 * reach / pushed;
+    float thickness = 0.30 * wall.radius + WALL_SPREAD * reach;
     float across = height / thickness;
-    if (height < 0.0 || across > 1.6) return vec3(0.0);
+    if (height < 0.0 || across > 1.6) return vec4(0.0);
 
-    float dilution = ship.plumeExit / wall.radius;
+    float dilution = flow.together / wall.radius;
     float spread = min(
         wall.radius * wall.radius
             / (2.0 * max(reach, 0.5 * wall.radius) * thickness), 1.0);
     float near = reach / wall.radius;
-    float heated = 0.55 * exp(-near * near * 0.5);
+    float heated = 0.35 * exp(-near * near * 0.5);
     Gas gas = Gas(
-        way, across, dilution * dilution * spread * pushed,
-        vec3(0.0, height, (reach - gasFlow()) * 0.35)
-            + direction * 4.0 * ship.plumeExit);
-    return gasLight(gas, 0.0, heated) * (1.0 + 1.2 * heated);
+        way, across, dilution * dilution * spread * pushed, 0.0,
+        vec3(0.0, height, (reach - gasFlow()) * 0.27)
+            + direction * 5.0 * flow.together);
+    return gasLight(gas, 0.0, heated);
 }
 
-// Światło płomienia na promieniu, najdalej do limit. up to góra w układzie
-// rakiety, a shift przesunięcie próbek 0..1.
-vec3 plumeLight(vec3 origin, vec3 ray, vec3 up, float limit, float shift) {
-    if (ship.flame <= 0.0) return vec3(0.0);
-    const vec3 axis = vec3(0.0, 1.0, 0.0);
-    float tail = ship.plumeCore * PLUME_TAIL;
-    Wall wall = wallBelow(up);
-    float end = min(tail, wall.way + wall.radius);
-    bool smoothGas = ship.plumeBurning <= 0.0;
-    int freeSteps = smoothGas ? VACUUM_STEPS : PLUME_STEPS;
-    int wallSteps = smoothGas ? VACUUM_STEPS : WALL_STEPS;
-    vec3 sum = vec3(0.0);
+// Dokłada metry gazu za to, co już jest na promieniu.
+void addGas(inout vec4 sum, vec4 gas, float stride) {
+    float through = exp(-gas.a * stride);
+    // Gdy gaz kryje, świeci tylko to, co widać przez bliższą warstwę.
+    float seen = gas.a * stride > 1e-3
+        ? (1.0 - through) / gas.a : stride;
+    sum.rgb += sum.a * gas.rgb * seen;
+    sum.a *= through;
+}
 
+void marchFree(
+    vec3 origin, vec3 ray, Wall wall, float limit, float shift,
+    inout vec4 sum
+) {
+    const vec3 axis = vec3(0.0, 1.0, 0.0);
+    float end = min(flow.reach * 1.2, wall.way + wall.radius);
     vec2 span = cylinderSpan(
         origin, ray, vec3(0.0), axis,
-        -end, 0.3 * ship.plumeExit, plumeRadiusAt(end) * 1.5);
+        -end, 0.8 * flow.exit, flow.widest + jetRadius(end) * 1.4);
     span.y = min(span.y, limit);
-    if (span.y > span.x) {
-        // Najwięcej dzieje się przy osi, więc tam próbki są najgęstsze.
-        float nearest = clamp(
-            -dot(origin.xz, ray.xz) / (dot(ray.xz, ray.xz) + 1e-7),
-            span.x, span.y);
-        // Równe kąty widziane z odległości promienia strumienia: przy wąskiej
-        // dyszy próbki leżą gęsto, a w szerokim ogonie rzadko.
-        float core = plumeRadiusAt(
-            max(-(origin.y + ray.y * nearest), 0.0));
-        float first = atan((span.x - nearest) / core);
-        float turn = (atan((span.y - nearest) / core) - first) / freeSteps;
-        for (int i = 0; i < freeSteps; i++) {
-            float side = tan(first + (float(i) + shift) * turn);
-            float stride = core * (1.0 + side * side) * turn;
-            sum += freeJet(origin + ray * (nearest + core * side), wall)
-                * stride;
-        }
+    if (span.y <= span.x) return;
+    int steps = flow.burning <= 0.0 ? VACUUM_STEPS : FIRE_STEPS;
+    // Najwięcej dzieje się przy osi, więc tam próbki są najgęstsze.
+    float nearest = clamp(
+        -dot(origin.xz, ray.xz) / (dot(ray.xz, ray.xz) + 1e-7),
+        span.x, span.y);
+    // Równe kąty widziane z odległości promienia strumienia: przy wąskiej
+    // dyszy próbki leżą gęsto, a w szerokim ogonie rzadko.
+    float core = fireRadius(max(-(origin.y + ray.y * nearest), 0.0));
+    float first = atan((span.x - nearest) / core);
+    float turn = (atan((span.y - nearest) / core) - first) / steps;
+    for (int i = 0; i < steps && sum.a > 0.02; i++) {
+        float side = tan(first + (float(i) + shift) * turn);
+        float stride = core * (1.0 + side * side) * turn;
+        addGas(
+            sum, freeJet(origin + ray * (nearest + core * side), wall),
+            stride);
     }
+}
 
-    if (wall.way < tail) {
-        float reach = (tail - wall.way) * (1.0 + length(wall.along));
-        float thickest = 0.42 * wall.radius + WALL_SPREAD * reach;
-        span = cylinderSpan(
-            origin, ray, wall.center, up, 0.0, thickest * 1.3, reach);
-        span.y = min(span.y, limit);
-        float stride = max(span.y - span.x, 0.0) / wallSteps;
-        for (int i = 0; i < wallSteps && stride > 0.0; i++) {
-            float at = span.x + (float(i) + shift) * stride;
-            sum += wallJet(origin + ray * at, wall) * stride;
-        }
+void marchWall(
+    vec3 origin, vec3 ray, Wall wall, float limit, float shift,
+    inout vec4 sum
+) {
+    if (wall.way >= flow.reach) return;
+    float reach = (flow.reach - wall.way) * 0.75
+        * (1.0 + length(wall.along));
+    float thickest = 0.30 * wall.radius + WALL_SPREAD * reach;
+    vec2 span = cylinderSpan(
+        origin, ray, wall.center, wall.up, 0.0, thickest * 1.3, reach);
+    span.y = min(span.y, limit);
+    float stride = max(span.y - span.x, 0.0) / WALL_STEPS;
+    for (int i = 0; i < WALL_STEPS && stride > 0.0 && sum.a > 0.02; i++) {
+        float at = span.x + (float(i) + shift) * stride;
+        addGas(sum, wallJet(origin + ray * at, wall), stride);
     }
-    return sum * ship.flame * flicker() / ship.plumeExit * 1.6;
+}
+
+// Światło wszystkich płomieni na promieniu, najdalej do limit, i ile widać
+// przez nie w a. up to góra w układzie rakiety, a shift przesunięcie próbek
+// 0..1.
+vec4 plumeLight(vec3 origin, vec3 ray, vec3 up, float limit, float shift) {
+    vec4 sum = vec4(0.0, 0.0, 0.0, 1.0);
+    if (ship.flame <= 0.0) return sum;
+    int first = int(ship.firstFlow);
+    for (int i = first; i < first + int(ship.flowCount); i++) {
+        flow = fleet.flows[i];
+        // Zdławiony silnik ma krótszy i rzadszy płomień.
+        flow.reach *= mix(0.35, 1.0, ship.flame);
+        Wall wall = wallBelow(up);
+        vec3 from = origin - flow.place;
+        marchFree(from, ray, wall, limit, shift, sum);
+        marchWall(from, ray, wall, limit, shift, sum);
+    }
+    return vec4(
+        sum.rgb * mix(0.3, 1.0, ship.flame) * flicker(), sum.a);
 }

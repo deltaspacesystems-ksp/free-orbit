@@ -24,6 +24,12 @@ struct SmokePad {
     float nearest;      // m od środka
     vec3 up;
     float farthest;     // ujemne = nie ma obłoku
+    // Nasyp, z którego dym spływa: wysokość i promień, m.
+    float deck;
+    float deckRadius;
+    float unused0;
+    float unused1;
+    vec4 trench;        // XYZ oś kanału płomieni, W jak mocno niesie dym
     vec4 rings[PAD_RINGS];
 };
 
@@ -46,6 +52,7 @@ struct Puff {
     float density;
     vec3 fromAxis;
     vec3 flow;          // m/s, dokąd płyną kłęby
+    float old;          // 0 = świeży, 1 = rozmyty przez wiatr
     float weight;
 };
 
@@ -100,11 +107,16 @@ bool hitGroup(int group, vec3 ray) {
 vec2 padLobe(int i, vec3 direction) {
     vec3 place = direction * 0.21 + vec3(0.37 * float(i));
     vec2 lobe = textureLod(noiseVolume, place, 0.0).rg;
-    return vec2(0.70, 0.75) + vec2(0.55, 0.60) * lobe;
+    float fine = textureLod(noiseVolume, place * 3.3 + 0.5, 0.0).r;
+    float along = dot(direction, smoke.pads[i].trench.xyz);
+    float carried = smoke.pads[i].trench.w * (1.3 * along * along - 0.35);
+    return vec2(0.62, 0.70)
+        + vec2(0.45, 0.55) * lobe + vec2(0.18, 0.15) * fine
+        + vec2(0.45, 0.15) * carried;
 }
 
-const float WIDEST_LOBE = 1.25;
-const float TALLEST_LOBE = 1.35;
+const float WIDEST_LOBE = 1.7;
+const float TALLEST_LOBE = 1.55;
 
 vec2 hitPad(SmokePad pad, vec3 ray) {
     if (pad.farthest < 0.0) return vec2(0.0);
@@ -114,7 +126,7 @@ vec2 hitPad(SmokePad pad, vec3 ray) {
         top = max(top, pad.rings[i].x + pad.rings[i].y);
     }
     return cylinderSpan(
-        vec3(0.0), ray, pad.center, pad.up, -thickest, top * TALLEST_LOBE,
+        vec3(0.0), ray, pad.center, pad.up, -thickest - pad.deck, top * TALLEST_LOBE,
         (pad.farthest + thickest) * WIDEST_LOBE);
 }
 
@@ -145,7 +157,7 @@ vec2 findSmoke(vec3 ray) {
 
 void addShape(
     inout Puff sum, float gap, float radius, float density,
-    vec3 fromAxis, vec3 flow
+    vec3 fromAxis, vec3 flow, float old
 ) {
     if (gap < sum.gap) {
         sum.gap = gap;
@@ -161,6 +173,7 @@ void addShape(
     sum.density += density * weight;
     sum.fromAxis += fromAxis * weight;
     sum.flow += flow * weight;
+    sum.old += old * weight;
     sum.weight += weight;
 }
 
@@ -173,6 +186,9 @@ void addPad(int i, vec3 p, inout Puff sum) {
     float reach = length(flat0);
     vec3 outward = flat0 / max(reach, 1e-3);
     vec2 lobe = padLobe(i, outward);
+    // Za krawędzią nasypu dym spływa i układa się na niższym gruncie.
+    height += pad.deck
+        * smoothstep(0.35, 1.25, reach / max(pad.deckRadius, 1.0));
     reach /= lobe.x;
 
     float size = max(pad.farthest - pad.nearest, 1e-3);
@@ -186,11 +202,11 @@ void addPad(int i, vec3 p, inout Puff sum) {
         reach - pad.nearest - place * size, height - ring.y * lobe.y);
     addShape(
         sum, length(off) - radius, radius, ring.z,
-        outward * off.x + pad.up * off.y, outward * ring.w);
+        outward * off.x + pad.up * off.y, outward * ring.w, 0.25);
 }
 
 Puff smokeAt(vec3 p) {
-    Puff sum = Puff(NEVER, 0.0, 0.0, 0.0, vec3(0.0), vec3(0.0), 0.0);
+    Puff sum = Puff(NEVER, 0.0, 0.0, 0.0, vec3(0.0), vec3(0.0), 0.0, 0.0);
     for (int hit = 0; hit < hitCount; hit++) {
         int i = hitNodes[hit];
         SmokeNode node = smoke.nodes[i];
@@ -207,7 +223,7 @@ Puff smokeAt(vec3 p) {
         vec3 fromAxis = fromStart - axis * u;
         addShape(
             sum, length(fromAxis) - radius, radius, density, fromAxis,
-            vec3(0.0));
+            vec3(0.0), 1.0 - exp(-node.age / 14.0));
     }
     for (int i = 0; i < SMOKE_PADS; i++)
         if (hitPads[i]) addPad(i, p, sum);
@@ -216,6 +232,7 @@ Puff smokeAt(vec3 p) {
         sum.density /= sum.weight;
         sum.fromAxis /= sum.weight;
         sum.flow /= sum.weight;
+        sum.old /= sum.weight;
     }
     return sum;
 }
@@ -224,13 +241,18 @@ Puff smokeAt(vec3 p) {
 // płynne, więc wzór rośnie razem ze smugą i nie przeskakuje.
 float smokeLumps(vec3 p, float radius) {
     float scale = log2(max(radius, 0.25));
-    float wave = exp2(floor(scale)) * 3.2;
+    float wave = exp2(floor(scale)) * 2.3;
     vec3 q = scene.smokeAnchor + p;
+    // Duże wiry wykręcają mniejsze, stąd kosmyki zamiast kulek.
+    vec3 bend = textureLod(noiseVolume, q / (wave * 3.7), 0.0).rgb - 0.5;
+    q += bend * wave * 0.55;
     vec2 small = textureLod(noiseVolume, q / wave, 0.0).rg;
     vec2 large = textureLod(noiseVolume, q / (wave * 2.0), 0.0).rg;
     vec2 lumps = mix(small, large, fract(scale));
-    float fine = textureLod(noiseVolume, q / (wave * 0.27), 0.0).g;
-    return lumps.r * 0.45 + lumps.g * 0.40 + fine * 0.15;
+    vec2 fine = textureLod(noiseVolume, q / (wave * 0.31), 0.0).rg;
+    float tiny = textureLod(noiseVolume, q / (wave * 0.105), 0.0).g;
+    return lumps.r * 0.42 + lumps.g * 0.24
+        + fine.r * 0.12 + fine.g * 0.13 + tiny * 0.09;
 }
 
 // Kłęby niesione przez płynący dym. Wzór jedzie z nim przez chwilę i wraca,
@@ -248,10 +270,14 @@ float flowingLumps(vec3 p, Puff puff) {
         abs(2.0 * phase - 1.0));
 }
 
-// Wypełnienie dymem 0..1.
+// Wypełnienie dymem 0..1. Świeży kłąb ma wyraźny brzeg, a stary przechodzi
+// w mgłę. Najgęściej jest zawsze przy osi.
 float smokeFill(vec3 p, Puff puff) {
-    float eaten = (1.0 - flowingLumps(p, puff)) * 0.95 - 0.12;
-    return smoothstep(0.0, 0.16, puff.inside - eaten);
+    float eaten = (1.0 - flowingLumps(p, puff))
+        * mix(1.05, 0.85, puff.old) - 0.20;
+    float edge = mix(0.26, 0.65, puff.old);
+    return smoothstep(0.0, edge, puff.inside - eaten)
+        * (0.45 + 0.55 * puff.inside);
 }
 
 // Grubość optyczna w stronę gwiazdy: cała kapsuła i najbliższy kłąb.
@@ -309,7 +335,7 @@ Medium marchSmoke(
             float upward = dot(puff.fromAxis, up) / puff.radius;
             vec3 light = star * mediumGlow(depth, turn) * 0.95
                 + sky * (0.55 + 0.45 * upward) * (1.1 - 0.5 * puff.inside)
-                + engineLight(toRocket(ship.rocket + p)) * 0.12;
+                + engineLight(toRocket(ship.rocket + p)) * 0.25;
             add(medium, light, exp(-amount * stride), at, split);
             if (medium.through < OPAQUE) break;
         }

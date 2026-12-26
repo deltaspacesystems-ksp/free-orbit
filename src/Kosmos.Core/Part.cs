@@ -87,8 +87,21 @@ public sealed record PartType
     /// <summary>Impuls właściwy, s.</summary>
     public double Isp { get; init; }
 
-    /// <summary>Promień wylotu dyszy.</summary>
+    /// <summary>Promień wylotu jednej dyszy.</summary>
     public double Exit { get; init; }
+
+    /// <summary>
+    /// Środki wylotów dysz w układzie części, każdy jako [x, y, z]; bez tego
+    /// pola jedna dysza u podstawy.
+    /// </summary>
+    public double[][] Nozzles
+    {
+        get => field is { Length: > 0 } ? field : [[0, 0, 0]];
+        init;
+    }
+
+    /// <summary>Paliwo, od którego zależy wygląd płomienia.</summary>
+    public FlameKind Flame { get; init; }
 
     /// <summary>Pojemność akumulatora, kJ.</summary>
     public double Charge { get; init; }

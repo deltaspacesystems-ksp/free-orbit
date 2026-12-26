@@ -67,6 +67,11 @@ public sealed record Rocket
     [JsonIgnore]
     public PlacedPart[] Placed { get; init; } = [];
 
+    /// <summary>Silniki, które pracują w tym członie, od najmocniejszego.
+    /// </summary>
+    [JsonIgnore]
+    public PlacedPart[] Engines { get; init; } = [];
+
     /// <summary>Dane z pliku, z których policzono resztę.</summary>
     [JsonIgnore]
     internal Rocket? Source { get; init; }

@@ -96,11 +96,8 @@ vec3 drawFire(vec3 worldRay, vec3 behind, vec4 near, float limit) {
     if (ship.crashAge >= 0.0) return addExplosion(behind, origin, ray);
     float shift = jitter(pass.frameNumber);
     vec3 up = toRocket(scene.bodies[scene.bodyCount - 1].up);
-    vec3 fire = plumeLight(origin, ray, up, limit, shift);
-    // Świecąca sadza jest gęsta, więc na tle jasnych chmur płomień zostaje
-    // pomarańczowy. Czysty gaz w próżni niczego nie zasłania.
-    float soot = 1.0 - exp(-0.7 * fire.r * ship.plumeBurning);
-    return behind * (1.0 - soot * near.a) + near.a * fire;
+    vec4 fire = plumeLight(origin, ray, up, limit, shift);
+    return behind * mix(1.0, fire.a, near.a) + near.a * fire.rgb;
 }
 
 // Części i budynki z ich siatek: krycie i odległość.

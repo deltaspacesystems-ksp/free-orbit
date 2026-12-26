@@ -6,9 +6,6 @@ float rocketLength() {
     return NOZZLE * ship.hullRadius + ship.tankLength + ship.noseLength;
 }
 
-// Duża rakieta ma pięć silników, mała jeden.
-bool hasCluster() { return false; }
-
 // Ile z piksela (m) zajmuje linia o połowie szerokości halfWidth, odległa
 // o gap.
 float drawnLine(float gap, float halfWidth, float pixel) {

@@ -119,14 +119,14 @@ layout(set = 0, binding = 0) uniform Scene {
     vec3 pastUp;
     int smokeCount;         // węzły smugi dymu
     vec3 moved;             // przesunięcie kamery od poprzedniej klatki, m
-    float plumeExit;        // promień wylotu dyszy, m
+    float plumeExit;        // promień dyszy o polu wszystkich razem, m
     vec3 smokeAnchor;       // kamera względem początku smugi, m
-    float plumeRadius;      // promień strumienia po rozprężeniu, m
-    float plumeCell;        // odstęp diamentów uderzeniowych, m
-    float plumeCore;        // długość gorącego rdzenia, m
-    float plumeSpread;      // tangens kąta rozchodzenia się gazu
-    float plumeShock;       // siła diamentów 0..1
-    float plumeBurning;     // dopalanie w tlenie z powietrza 0..1
+    float fireRed;          // kolor światła płomienia
+    float fireGreen;
+    float plumeLength;      // długość najdłuższego płomienia, m
+    float fireBlue;
+    float firstFlow;        // numer pierwszego silnika w bloku Fleet
+    float flowCount;        // ile silników pracuje
     float plumeHeight;      // wysokość dyszy nad gruntem, m
     float skin;             // temperatura poszycia, K
     float plasma;           // jasność rozżarzonego powietrza, 0 = brak

@@ -18,20 +18,43 @@ struct Ship {
     float crashAge;
     float skin;
     float plumeExit;
-    float plumeRadius;
-    float plumeCell;
-    float plumeCore;
-    float plumeSpread;
-    float plumeShock;
-    float plumeBurning;
+    float fireRed;
+    float fireGreen;
+    float plumeLength;
+    float fireBlue;
+    float firstFlow;
+    float flowCount;
     float plumeHeight;
     float unused0;
     float unused1;
 };
 
+const int MAX_FLOWS = 16;               // jak Most w Flames.cs
+const int FLOW_NOZZLES = 10;            // jak MostNozzles
+
+// Płomień jednego silnika. Bajty układa Flames.cs.
+struct Flow {
+    vec3 place;         // wylot w układzie rakiety, m
+    float nozzles;      // ile dysz
+    float exit;         // promień wylotu jednej dyszy, m
+    float radius;       // promień strumienia po rozprężeniu, m
+    float cell;         // odstęp diamentów uderzeniowych, m
+    float reach;        // długość całego płomienia, m
+    float spread;       // tangens kąta rozchodzenia się gazu
+    float shock;        // siła diamentów 0..1
+    float burning;      // dopalanie w tlenie z powietrza 0..1
+    float kind;         // paliwo, FlameKind z Plume.cs
+    float together;     // promień dyszy o polu wszystkich razem, m
+    float widest;       // odległość najdalszej dyszy od osi, m
+    float seed;
+    float unused;
+    vec4 pairs[FLOW_NOZZLES / 2];   // x i z dwóch dysz
+};
+
 layout(set = 0, binding = 15, std430) readonly buffer Fleet {
     vec4 count;         // X rakiet innych graczy, Y dalszych niż własna
     Ship ships[MAX_SHIPS];
+    Flow flows[MAX_FLOWS];
 } fleet;
 
 Ship ownShip() {
@@ -39,9 +62,9 @@ Ship ownShip() {
         scene.rocket, scene.flame, scene.rotation, scene.paint,
         scene.hullRadius, scene.accent, scene.finSpan, scene.tankLength,
         scene.noseLength, scene.wingSpan, scene.wingChord, scene.crashAge,
-        scene.skin, scene.plumeExit, scene.plumeRadius, scene.plumeCell,
-        scene.plumeCore, scene.plumeSpread, scene.plumeShock,
-        scene.plumeBurning, scene.plumeHeight, 0.0, 0.0);
+        scene.skin, scene.plumeExit, scene.fireRed, scene.fireGreen,
+        scene.plumeLength, scene.fireBlue, scene.firstFlow,
+        scene.flowCount, scene.plumeHeight, 0.0, 0.0);
 }
 
 // Rakieta, którą opisują wszystkie funkcje poniżej. Kto rysuje cudzą, ten
@@ -87,10 +110,10 @@ float flicker() {
 // Światło płomienia padające na punkt p w układzie rakiety. Świeci cały
 // gorący rdzeń, a gdy dosięga gruntu, także miejsce uderzenia.
 vec3 engineLight(vec3 p) {
-    float reach = min(ship.plumeCore, max(ship.plumeHeight, 0.0));
+    float reach = min(ship.plumeLength * 0.4, max(ship.plumeHeight, 0.0));
     p.y += clamp(-p.y, 0.0, reach);
     float size = ship.plumeExit * ship.plumeExit;
-    return vec3(1.0, 0.45, 0.15) * ship.flame * flicker()
-        * 260.0 * size
-        / (6.0 * size + dot(p, p));
+    return vec3(ship.fireRed, ship.fireGreen, ship.fireBlue) * ship.flame * flicker()
+        * 1000.0 * size
+        / (40.0 * size + dot(p, p));
 }

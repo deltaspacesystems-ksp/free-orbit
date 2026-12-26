@@ -8,5 +8,6 @@
   "mass": 180,
   "thrust": 45000,
   "isp": 311,
-  "exit": 0.68
+  "exit": 0.7,
+  "flame": "Hypergolic"
 }

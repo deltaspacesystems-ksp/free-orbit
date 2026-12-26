@@ -49,7 +49,12 @@ static class Assembly
             !own || stages == 1, rocket,
             "\"look\" nie łączy się z członami, wystarczą \"parts\"");
         if (own)
-            return rocket with { Placed = parts, Source = rocket };
+            return rocket with
+            {
+                Placed  = parts,
+                Engines = EnginesAmong(parts),
+                Source  = rocket,
+            };
 
         // Od ostatniego, bo każdy człon wskazuje ten po nim.
         Rocket? next = null;
@@ -143,6 +148,7 @@ static class Assembly
             About      = rocket.About,
             Parts      = rocket.Parts,
             Placed     = parts,
+            Engines    = EnginesAmong(working),
             Next       = next,
             Source     = rocket,
             Floor      = floor,
@@ -172,6 +178,12 @@ static class Assembly
             },
         };
     }
+
+    static PlacedPart[] EnginesAmong(PlacedPart[] parts) =>
+    [
+        .. parts.Where(part => part.Type is { Thrust: > 0, Exit: > 0 })
+            .OrderByDescending(part => part.Type.Thrust),
+    ];
 
     static void Require(bool condition, Rocket rocket, string message)
     {

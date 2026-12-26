@@ -36,18 +36,25 @@ sealed class Fleet
         public float CrashAge;
         public float Skin;
         public float PlumeExit;
-        public float PlumeRadius;
-        public float PlumeCell;
-        public float PlumeCore;
-        public float PlumeSpread;
-        public float PlumeShock;
-        public float PlumeBurning;
+        public float FireRed;
+        public float FireGreen;
+        public float PlumeLength;
+        public float FireBlue;
+        public float FirstFlow;
+        public float FlowCount;
         public float PlumeHeight;
         float unused0, unused1;
     }
 
-    // Nagłówek z liczbą rakiet, a potem rakiety po dziewięć wektorów.
-    readonly Vector4[] packed = new Vector4[1 + Most * 9];
+    const int FlowsStart = 1 + Most * 8;
+
+    // Liczba rakiet, rakiety po osiem wektorów i silniki z Flames.cs,
+    // zaczynając od własnych.
+    readonly Vector4[] packed =
+        new Vector4[FlowsStart + Flames.Most * Flames.Size];
+
+    /// <summary>Ile silników własnej rakiety opisano ostatnio.</summary>
+    public int OwnFlows { get; private set; }
 
     // Sekundy od rozbicia według numeru statku.
     readonly Dictionary<int, float> wrecks = [];
@@ -73,7 +80,9 @@ sealed class Fleet
         World world, Craft own, InterpolatedState state, in View view)
     {
         packed[0] = default;
-        if (world.Crafts.Count < 2) return packed.AsSpan(0, 1);
+        int flows = OwnFlows = Flames.Describe(
+            own, packed.AsSpan(FlowsStart));
+        if (world.Crafts.Count < 2) return packed;
 
         Vector3D camera = view.Position;
         double DistanceTo(Craft craft) =>
@@ -92,7 +101,13 @@ sealed class Fleet
         Span<ShipData> ships =
             MemoryMarshal.Cast<Vector4, ShipData>(packed.AsSpan(1));
         for (int i = 0; i < shown.Length; i++)
+            {
             ships[i] = Describe(shown[i], state, camera);
+            int added = Flames.Describe(
+                shown[i], packed.AsSpan(FlowsStart + flows * Flames.Size));
+            (ships[i].FirstFlow, ships[i].FlowCount) = (flows, added);
+            flows += added;
+        }
         return packed;
     }
 
@@ -102,7 +117,7 @@ sealed class Fleet
     ShipData Describe(Craft craft, InterpolatedState state, Vector3D camera)
     {
         RocketLook look = craft.Rocket.Look;
-        Plume plume = Plume.From(craft.Rocket, craft.Body, craft.Altitude);
+        Flames.Fire fire = Flames.Sum(craft);
         return new()
         {
             Rocket       = (camera - state.Positions[craft.Slot]).ToSingle(),
@@ -121,13 +136,11 @@ sealed class Fleet
                 : -1,
             // Żar i plazmę przy wejściu w atmosferę widać tylko u siebie.
             Skin         = (float)Heating.Ambient,
-            PlumeExit    = plume.Exit,
-            PlumeRadius  = plume.Radius,
-            PlumeCell    = plume.Cell,
-            PlumeCore    = plume.Core,
-            PlumeSpread  = plume.Spread,
-            PlumeShock   = plume.Shock,
-            PlumeBurning = plume.Burning,
+            PlumeExit    = fire.Exit,
+            PlumeLength  = fire.Length,
+            FireRed      = fire.Color.X,
+            FireGreen    = fire.Color.Y,
+            FireBlue     = fire.Color.Z,
             PlumeHeight  = (float)craft.Height,
         };
     }

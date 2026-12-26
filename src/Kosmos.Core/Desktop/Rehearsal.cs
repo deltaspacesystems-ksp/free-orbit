@@ -25,6 +25,9 @@ namespace Kosmos.Desktop;
 /// </param>
 /// <param name="Dropped">Ile członów już odpadło, z --czlon.</param>
 /// <param name="Open">Czy wszystko jest rozłożone, z --rozloz.</param>
+/// <param name="Burn">
+/// Czy lecieć na pełnym ciągu, z --ciag; inaczej bez paliwa.
+/// </param>
 /// <param name="Shots">Kolejne obrazy.</param>
 /// <param name="Folder">Folder, do którego trafią 1.bmp, 2.bmp...</param>
 sealed record Rehearsal(
@@ -37,6 +40,7 @@ sealed record Rehearsal(
     string? Rocket,
     int Dropped,
     bool Open,
+    bool Burn,
     IReadOnlyList<Rehearsal.Shot> Shots,
     string Folder)
 {
@@ -83,6 +87,7 @@ sealed record Rehearsal(
             int.Parse(
                 After("--czlon") ?? "0", CultureInfo.InvariantCulture),
             arguments.Contains("--rozloz"),
+            arguments.Contains("--ciag"),
             [
                 .. AllOf("--kadr").Select(shot => new Shot(
                     shot[0], shot[1], shot[2], shot[3],
@@ -102,7 +107,7 @@ sealed record Rehearsal(
         Directory.CreateDirectory(Folder);
         game.Rehearse(
             Height * 1000, Speed, double.DegreesToRadians(Lean), Weather,
-            Site, Star, Rocket, Dropped, Open);
+            Site, Star, Rocket, Dropped, Open, Burn);
         for (int i = 0; i < Shots.Count; i++)
         {
             Shot shot = Shots[i];

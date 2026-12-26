@@ -9,5 +9,6 @@
   "thrust": 236,
   "isp": 4100,
   "exit": 0.2,
-  "power": -6900
+  "power": -6900,
+  "flame": "Ion"
 }

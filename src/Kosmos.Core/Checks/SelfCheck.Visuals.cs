@@ -116,8 +116,9 @@ public static partial class SelfCheck
 
     static void CheckPlume(Craft craft)
     {
-        Plume low = Plume.From(craft.Rocket, craft.Body, 0);
-        Plume high = Plume.From(craft.Rocket, craft.Body, 100_000);
+        Plume At(double altitude) => Plume.From(
+            FlameKind.Kerosene, 0.5, 1, craft.Body, altitude);
+        Plume low = At(0), high = At(100_000);
         Check(
             "płomień rozszerza się w próżni",
             high.Radius > 3 * low.Radius
@@ -131,7 +132,7 @@ public static partial class SelfCheck
     // przekroczyć miejsca w buforze karty.
     static void CheckSmoke(World world, Craft craft)
     {
-        const double nozzleRadius = 0.5;
+        var fire = new Flames.Fire(0.5f, 20, default, 1);
         const int ignition = 100, climb = 3000;     // takty
         Vector3D pad = craft.Position;
         BodyAxes axes = BodyAxes.Fixed;
@@ -142,7 +143,7 @@ public static partial class SelfCheck
             {
                 Fly(world, craft, default, 1);
                 smoke.Update(
-                    craft, craft.Position, axes, nozzleRadius, world.Time);
+                    craft, craft.Position, axes, fire, world.Time);
             }
         }
 
@@ -150,8 +151,8 @@ public static partial class SelfCheck
         Vector4[] cloud = smoke.Describe(pad, axes)
             .Slice(SmokeTrail.Groups, SmokeTrail.PadSize).ToArray();
         float farthest = cloud[1].W;
-        float highest = cloud.Skip(2).Max(ring => ring.X + ring.Y);
-        bool closed = cloud.Skip(2).All(ring => ring.X > 0)
+        float highest = cloud.Skip(4).Max(ring => ring.X + ring.Y);
+        bool closed = cloud.Skip(4).All(ring => ring.X > 0)
             && cloud[0].W < 0.2f * farthest;
 
         Burn(climb);

@@ -8,5 +8,6 @@
   "mass": 3500,
   "thrust": 2180000,
   "isp": 445,
-  "exit": 1.2
+  "exit": 1.2,
+  "flame": "Hydrogen"
 }

@@ -37,7 +37,7 @@ sealed class SmokeTrail
     public const int Rings = 16;        // jak PAD_RINGS w smoke.glsl
 
     /// <summary>Długość opisu jednego obłoku.</summary>
-    public const int PadSize = 2 + Rings;
+    public const int PadSize = 4 + Rings;
 
     const int Header = Groups + Pads * PadSize;
     const double PadWidth = 200;        // m, dalej powstaje osobny obłok
@@ -62,6 +62,9 @@ sealed class SmokeTrail
     // Ułamek pędu, który po uderzeniu w grunt zostaje strumieniowi
     // płynącemu na boki.
     const double WallJet = 0.8;
+
+    // Promień nasypu w stosunku do jego wysokości, jak w budynki.py.
+    const double MoundWidth = 3.2;
 
     // Porcja spalin w chwili opuszczenia dyszy, względem środka ciała.
     readonly record struct Node(
@@ -90,7 +93,7 @@ sealed class SmokeTrail
 
     Body? body;
     Vector3D anchor, anchorWind, padOrigin;
-    double anchorBorn, exitRadius, now;
+    double anchorBorn, exitRadius, smokiness, now;
     bool burning;
     int pads;                           // ile obłoków już powstało
     Node head;                          // dym, który właśnie opuszcza dyszę
@@ -111,20 +114,20 @@ sealed class SmokeTrail
     /// <param name="craft">Statek, za którym ciągnie się smuga.</param>
     /// <param name="nozzle">Dysza względem środka ciała, m.</param>
     /// <param name="axes">Osie ciała w tej chwili.</param>
-    /// <param name="exit">Promień wylotu dyszy, m.</param>
+    /// <param name="fire">Ogień silników.</param>
     /// <param name="time">Czas świata, s.</param>
     public void Update(
         Craft craft,
         Vector3D nozzle,
         in BodyAxes axes,
-        double exit,
+        Flames.Fire fire,
         double time)
     {
         nozzle = axes.ToLocal(nozzle);
         if (craft.Body != body || time < now) Clear();
         body = craft.Body;
         now = time;
-        exitRadius = exit;
+        (exitRadius, smokiness) = (fire.Exit, fire.Smoke);
         nodes.RemoveAll(node => now - node.Born > Forgotten * Lifetime);
 
         Extend(craft, nozzle, -axes.ToLocal(craft.Nose));
@@ -232,7 +235,7 @@ sealed class SmokeTrail
         double exhaust = craft.Rocket.ExhaustVelocity;
         double flow =
             craft.Rocket.Thrust / exhaust * craft.Input.Throttle;
-        double smoke = Opacity * flow * Math.Min(air / ThinAir, 1);
+        double smoke = Opacity * smokiness * flow * Math.Min(air / ThinAir, 1);
         double relative = Math.Max(exhaust - speed, 200);
         return new(
             nozzle,
@@ -364,15 +367,29 @@ sealed class SmokeTrail
         into[0] = new(
             (axes.ToWorld(center) - camera).ToSingle(), (float)nearest);
         into[1] = new(axes.ToWorld(center.Unit).ToSingle(), (float)farthest);
+        DescribeDeck(center, axes, into);
         int inner = rings.Count - 1;
         for (int i = 0; i < Rings; i++)
         {
             double part = i / (Rings - 1.0);
             double reach = nearest + (farthest - nearest) * part;
             while (inner > 1 && rings[inner - 1].Reach < reach) inner--;
-            into[2 + i] =
+            into[4 + i] =
                 Between(rings[inner], rings[Math.Max(inner - 1, 0)], reach);
         }
+    }
+
+    // Nasyp pod rakietą i kanał, którym ucieka płomień. Kanały wszystkich
+    // kosmodromów biegną z północy na południe.
+    void DescribeDeck(
+        Vector3D center, in BodyAxes axes, Span<Vector4> into)
+    {
+        double deck = body!.GroundAt(center) - body.TerrainAt(center);
+        if (deck <= 0.1) return;
+        Vector3 along = axes.ToWorld(
+            Cross(EastAt(center), center).Unit).ToSingle();
+        into[2] = new((float)deck, (float)(MoundWidth * deck), 0, 0);
+        into[3] = new(along, deck > 2 ? 1 : 0);
     }
 
     static Vector4 Between(Ring near, Ring far, double reach)

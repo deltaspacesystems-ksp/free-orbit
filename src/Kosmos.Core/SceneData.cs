@@ -39,12 +39,12 @@ struct SceneData
     public Vector3 Moved;
     public float PlumeExit;
     public Vector3 SmokeAnchor;
-    public float PlumeRadius;
-    public float PlumeCell;
-    public float PlumeCore;
-    public float PlumeSpread;
-    public float PlumeShock;
-    public float PlumeBurning;
+    public float FireRed;
+    public float FireGreen;
+    public float PlumeLength;
+    public float FireBlue;
+    public float FirstFlow;
+    public float FlowCount;
     public float PlumeHeight;
     public float Skin;
     public float Plasma;
@@ -173,7 +173,8 @@ struct SceneData
     /// <param name="Moved">
     /// O ile kamera przesunęła się od niej względem ciała, m.
     /// </param>
-    /// <param name="Plume">Strumień gazów z silnika.</param>
+    /// <param name="Fire">Ogień wszystkich silników razem.</param>
+    /// <param name="Flows">Ile silników opisuje blok Fleet.</param>
     /// <param name="Reentry">Rozżarzone powietrze.</param>
     /// <param name="Forecast">
     /// Pogoda wokół platformy startowej, z ChangingWeather.
@@ -190,7 +191,8 @@ struct SceneData
         int CloudSteps,
         (Vector3D Right, Vector3D Up) Past,
         Vector3 Moved,
-        Plume Plume,
+        Flames.Fire Fire,
+        int Flows,
         Reentry Reentry,
         float Forecast,
         int SmokeCount,
@@ -286,13 +288,13 @@ struct SceneData
         scene.Moved        = effects.Moved;
         scene.SmokeCount   = effects.SmokeCount;
         scene.SmokeAnchor  = effects.SmokeAnchor;
-        scene.PlumeExit    = effects.Plume.Exit;
-        scene.PlumeRadius  = effects.Plume.Radius;
-        scene.PlumeCell    = effects.Plume.Cell;
-        scene.PlumeCore    = effects.Plume.Core;
-        scene.PlumeSpread  = effects.Plume.Spread;
-        scene.PlumeShock   = effects.Plume.Shock;
-        scene.PlumeBurning = effects.Plume.Burning;
+        scene.PlumeExit    = effects.Fire.Exit;
+        scene.PlumeLength  = effects.Fire.Length;
+        scene.FireRed      = effects.Fire.Color.X;
+        scene.FireGreen    = effects.Fire.Color.Y;
+        scene.FireBlue     = effects.Fire.Color.Z;
+        scene.FirstFlow    = 0;     // Fleet opisuje najpierw własne
+        scene.FlowCount    = effects.Flows;
         scene.Skin         = effects.Reentry.Skin;
         scene.Plasma       = effects.Reentry.Plasma;
         scene.AirFlow      = effects.Reentry.AirFlow;
