@@ -22,7 +22,7 @@ concurrency:
 env:
   MOLTENVK: v1.4.2
   MOLTENVK_SHA256: >-
-    b5d947b1660e6e9fed40b9cd2387e160aaab9e80b775c0cef7e14059405178c1
+    562a15a29bc358446a56a4091c5f7e08f604184187c1d34f712148b61ef17276
   DOTNET_CLI_TELEMETRY_OPTOUT: 1
   DOTNET_NOLOGO: 1
 
@@ -40,7 +40,7 @@ jobs:
       - name: MoltenVK
         run: |
           base=https://github.com/KhronosGroup/MoltenVK/releases/download
-          curl -fsSL -o molten.tar "$base/$MOLTENVK/MoltenVK-ios.tar"
+          curl -fsSL -o molten.tar "$base/$MOLTENVK/MoltenVK-all.tar"
           echo "$MOLTENVK_SHA256  molten.tar" | shasum -a 256 -c -
           mkdir wynik wynik/molten
           tar -xf molten.tar -C wynik/molten
