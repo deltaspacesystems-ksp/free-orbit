@@ -21,15 +21,22 @@ sealed class Chutes
 
     const int Lines = Canopy.Gores / Canopy.LineEvery;
     const int LineSides = 3;
-    const int CanopyVertices = Canopy.Points + Lines * 2 * LineSides;
+    // Obraz jest gęstszy niż obliczenia: klin wybrzusza się między szwami.
+    const int Across = 4, Down = 2;
+    const int Columns = Canopy.Gores * Across + 1;
+    const int Rows = Canopy.Rings * Down;   // bez otworu w szczycie
+    const int ClothVertices = Columns * Rows;
+    const int CanopyVertices = ClothVertices + Lines * 2 * LineSides;
     const float LineRadius = 0.02f;     // m
     const float Farthest = 100;         // m, dalej tkanina nie sięga
 
-    const uint Cloth = 16;              // FABRIC w materials.glsl
+    const uint Cloth = 22;              // CANOPY w materials.glsl
     static readonly uint
-        White  = Paint(0.88f, 0.86f, 0.80f),
-        Orange = Paint(0.70f, 0.09f, 0.013f),
-        Cord   = Paint(0.69f, 0.67f, 0.60f);
+        White = Paint(0.80f, 0.78f, 0.72f),
+        Cord  = Paint(0.62f, 0.60f, 0.54f);
+
+    // Shader poznaje linkę po ujemnym miejscu na tkaninie.
+    static readonly Vector2 OnCord = new(0, -1);
 
     // Wierzchołek jak ModelVertex w models.glsl.
     [StructLayout(LayoutKind.Sequential)]
@@ -159,26 +166,90 @@ sealed class Chutes
     // Wierzchołki jednej czaszy i jej linek.
     static void Sew(Canopy canopy, Span<Vertex> into)
     {
-        ReadOnlySpan<Vector3> places = canopy.Places;
-        into[0] = Point(places[0], places[0], default, White);
-        for (int ring = 1; ring <= Canopy.Rings; ring++)
+        Span<Vector3> seams =
+            stackalloc Vector3[(Rows + 1) * Canopy.Gores];
+        for (int row = 0; row <= Rows; row++)
             for (int gore = 0; gore < Canopy.Gores; gore++)
+                seams[row * Canopy.Gores + gore] =
+                    SeamAt(canopy.Places, row, gore);
+
+        Span<Vector3> cloth = stackalloc Vector3[ClothVertices];
+        float spacing = canopy.Radius / Rows;
+        for (int row = 1; row <= Rows; row++)
+            for (int column = 0; column < Columns; column++)
+                cloth[ClothAt(row, column)] =
+                    ClothPoint(seams, row, column, spacing);
+
+        // Promień w decymetrach, jak podział na płyty w innych modelach.
+        uint material = Cloth
+            | (uint)Math.Clamp(canopy.Radius * 10, 1, 255) << 8;
+        for (int row = 1; row <= Rows; row++)
+            for (int column = 0; column < Columns; column++)
             {
-                int here = Canopy.At(ring, gore);
-                Vector3 down =
-                    places[Canopy.At(Math.Min(ring + 1, Canopy.Rings), gore)]
-                    - places[Canopy.At(ring - 1, gore)];
-                Vector3 around = places[Canopy.At(ring, gore + 1)]
-                    - places[Canopy.At(ring, gore - 1)];
+                int here = ClothAt(row, column);
+                Vector3 down = cloth[ClothAt(Math.Min(row + 1, Rows), column)]
+                    - cloth[ClothAt(Math.Max(row - 1, 1), column)];
+                Vector3 around = cloth[ClothAt(row, column + 1)]
+                    - cloth[ClothAt(row, column - 1)];
                 into[here] = Point(
-                    places[here], Vector3.Cross(down, around),
-                    new(gore, ring), gore / 2 % 2 == 0 ? Orange : White);
+                    cloth[here], Vector3.Cross(down, around),
+                    new((float)column / Across, row * spacing), White,
+                    material);
             }
         for (int i = 0; i < Lines; i++)
             SewLine(
-                places[Canopy.At(Canopy.Rings, i * Canopy.LineEvery)],
-                into.Slice(
-                    Canopy.Points + i * 2 * LineSides, 2 * LineSides));
+                canopy.Places[Canopy.At(Canopy.Rings, i * Canopy.LineEvery)],
+                into.Slice(ClothVertices + i * 2 * LineSides, 2 * LineSides));
+    }
+
+    // Numer w siatce obrazu; ostatnia kolumna leży na pierwszej.
+    static int ClothAt(int row, int column)
+    {
+        if (column < 0) column += Columns - 1;
+        else if (column >= Columns) column -= Columns - 1;
+        return (row - 1) * Columns + column;
+    }
+
+    // Szew między klinami, wygładzony krzywą Catmulla-Roma.
+    static Vector3 SeamAt(ReadOnlySpan<Vector3> places, int row, int gore)
+    {
+        int ring = Math.Min(row / Down, Canopy.Rings - 1);
+        float part = (float)row / Down - ring;
+        // Za szczytem szew biegnie dalej po drugiej stronie.
+        Vector3 before = ring == 0
+            ? places[Canopy.At(1, (gore + Canopy.Gores / 2) % Canopy.Gores)]
+            : places[Canopy.At(ring - 1, gore)];
+        Vector3 one = places[Canopy.At(ring, gore)];
+        Vector3 two = places[Canopy.At(ring + 1, gore)];
+        Vector3 after = ring + 2 <= Canopy.Rings
+            ? places[Canopy.At(ring + 2, gore)] : 2 * two - one;
+        return 0.5f * (2 * one + part * (two - before
+            + part * (2 * before - 5 * one + 4 * two - after
+                + part * (3 * (one - two) + after - before))));
+    }
+
+    // Szwy są bliżej siebie niż szerokość klina, więc nadmiar tkaniny
+    // powietrze wypycha łukiem na zewnątrz.
+    static Vector3 ClothPoint(
+        ReadOnlySpan<Vector3> seams, int row, int column, float spacing)
+    {
+        int gore = column / Across % Canopy.Gores;
+        int next = (gore + 1) % Canopy.Gores;
+        float part = (float)(column % Across) / Across;
+        int here = row * Canopy.Gores, above = here - Canopy.Gores;
+        Vector3 one = seams[here + gore], two = seams[here + next];
+        Vector3 flat = Vector3.Lerp(one, two, part);
+        Vector3 outward = Vector3.Cross(
+            one + two - seams[above + gore] - seams[above + next],
+            two - one);
+        float size = outward.Length();
+        if (part == 0 || size < 1e-6f) return flat;
+        float chord = Vector3.Distance(one, two);
+        float width = MathF.Tau * row * spacing / Canopy.Gores;
+        float sag = MathF.Min(
+            MathF.Sqrt(0.375f * chord * MathF.Max(width - chord, 0)),
+            0.3f * chord);
+        return flat + outward / size * (sag * 4 * part * (1 - part));
     }
 
     // Linka od zaczepu do brzegu: trójkątny pręt.
@@ -191,14 +262,15 @@ sealed class Chutes
         {
             float turn = MathF.Tau * i / LineSides;
             Vector3 aside = side * MathF.Cos(turn) + other * MathF.Sin(turn);
-            into[2 * i] = Point(aside * LineRadius, aside, default, Cord);
-            into[2 * i + 1] =
-                Point(end + aside * LineRadius, aside, default, Cord);
+            into[2 * i] = Point(aside * LineRadius, aside, OnCord, Cord, Cloth);
+            into[2 * i + 1] = Point(
+                end + aside * LineRadius, aside, OnCord, Cord, Cloth);
         }
     }
 
     static Vertex Point(
-        Vector3 point, Vector3 normal, Vector2 place, uint color)
+        Vector3 point, Vector3 normal, Vector2 place, uint color,
+        uint material)
     {
         // Zepsuta liczba nie może trafić na kartę.
         if (!(point.LengthSquared() < Farthest * Farthest)) point = default;
@@ -218,7 +290,7 @@ sealed class Chutes
             NormalY  = (short)(y * short.MaxValue),
             Place    = place,
             Color    = color,
-            Material = Cloth,
+            Material = material,
         };
     }
 
@@ -238,19 +310,17 @@ sealed class Chutes
         for (int canopy = 0; canopy < MostCanopies; canopy++)
         {
             int start = canopy * CanopyVertices;
-            for (int ring = 0; ring < Canopy.Rings; ring++)
-                for (int gore = 0; gore < Canopy.Gores; gore++)
+            for (int row = 1; row < Rows; row++)
+                for (int column = 0; column < Columns - 1; column++)
                 {
-                    int a = start + Canopy.At(ring, gore);
-                    int b = start + Canopy.At(ring + 1, gore);
-                    int c = start + Canopy.At(ring + 1, gore + 1);
-                    int d = start + Canopy.At(ring, gore + 1);
-                    Face(a, b, c);
-                    if (ring > 0) Face(a, c, d);
+                    int a = start + ClothAt(row, column);
+                    int b = start + ClothAt(row + 1, column);
+                    Face(a, b, b + 1);
+                    Face(a, b + 1, a + 1);
                 }
             for (int i = 0; i < Lines * LineSides; i++)
             {
-                int first = start + Canopy.Points + 2 * i;
+                int first = start + ClothVertices + 2 * i;
                 int next = i % LineSides == LineSides - 1
                     ? first - 2 * (LineSides - 1) : first + 2;
                 Face(first, first + 1, next);

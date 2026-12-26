@@ -10,7 +10,7 @@
 
 layout(set = 0, binding = 10) uniform samplerCube colorMaps[MAX_MAPPED];
 
-const uint BOULDER = 21u;         // jak w materials.glsl
+const uint BOULDER = 21u, CANOPY = 22u;     // jak w materials.glsl
 
 const float NEAREST = 0.08;             // m przed kamerą
 
@@ -70,6 +70,10 @@ void main() {
             * model.scale;
     outNormal = turned(model.rotation, outLocalNormal);
     outPlace = vertex.place;
+    // Linka cieńsza niż piksel rwałaby się na kreski.
+    if ((vertex.material & 255u) == CANOPY && vertex.place.y < 0.0)
+        outPoint += outNormal
+            * max(0.6 * length(outPoint) * scene.pixelAngle - 0.02, 0.0);
     vec4 color = unpackUnorm4x8(vertex.color);
     outColor = vec4(color.rgb * color.rgb * model.tint, color.a);
     if ((vertex.material & 255u) == BOULDER)

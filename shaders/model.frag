@@ -68,7 +68,7 @@ void main() {
     vec3 ray = normalize(inPoint);
     vec3 plain = normalize(inNormal);
     // Tkanina to jedna warstwa, którą widać z obu stron.
-    bool cloth = inKind.x == FABRIC;
+    bool cloth = inKind.x == CANOPY;
     if (cloth && dot(plain, ray) > 0.0) plain = -plain;
     float at = length(inPoint);
     float slant = max(abs(dot(ray, plain)), 0.25);

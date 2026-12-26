@@ -6,7 +6,7 @@ const uint GOLD_FOIL = 4u, SOLAR_CELLS = 5u, GLASS = 6u, RUBBER = 7u;
 const uint ABLATOR = 8u, FOAM = 9u, CONCRETE = 10u, CORRUGATED = 11u;
 const uint LAMP = 12u, CARBON = 13u, SILVER_FOIL = 14u, WINDOWS = 15u;
 const uint FABRIC = 16u, MESH = 17u, ASPHALT = 18u, BRICK = 19u;
-const uint GRASS = 20u, BOULDER = 21u;
+const uint GRASS = 20u, BOULDER = 21u, CANOPY = 22u;
 
 struct Material {
     vec3 color;
@@ -104,11 +104,55 @@ Material windowWall(
         lit * inside * night * 0.55);
 }
 
+// Czasza spadochronu. W place.x jest numer klina z ułamkiem, w place.y metry
+// od szczytu, a poniżej zera linka. Wzory trzymają się tkaniny, więc nie
+// płyną, gdy czasza się rusza.
+Material canopyCloth(
+    vec3 white, vec3 p, vec2 place, float radius, float pixel
+) {
+    const float GORES = 20.0, PANEL = 1.1;      // klinów, m
+    if (place.y < 0.0)
+        return Material(white, 0.0, 1.0, vec3(0.0), vec3(0.0));
+    float gore = floor(place.x);
+    float width = 2.0 * PI * place.y / GORES;
+    float side = (0.5 - abs(place.x - gore - 0.5)) * width;
+    float down = place.y / radius;
+    float turn = 2.0 * PI * place.x / GORES;
+    vec3 spread = vec3(place.y * vec2(cos(turn), sin(turn)), 0.0);
+
+    bool dyed = down > 0.94 || down > 0.24 && mod(gore, 4.0) < 2.0;
+    vec3 color = dyed ? vec3(0.62, 0.085, 0.012) : white;
+    float panel = floor(place.y / PANEL);
+    color *= (0.93 + 0.12 * hash(ivec3(gore, panel, 5)))
+        * (0.90 + 0.18 * noise(spread * 0.9));
+    // Na szwie są cztery warstwy materiału i taśma.
+    float seam = max(
+        strokeAt(side, 0.035, pixel),
+        max(0.7 * strokeAt(gridGap(place.y, PANEL), 0.022, pixel),
+            strokeAt(radius - place.y, 0.09, pixel)));
+    color *= 1.0 - 0.45 * seam;
+
+    // Szew ściąga nylon w krótkie zmarszczki, a środek klina faluje.
+    float pucker = noise(vec3(place.y * 5.0, side * 1.3, 2.0)) - 0.5;
+    float height = 0.10 * noise(spread * 1.4)
+        + 0.09 * pucker * exp(-side / 0.45);
+    vec3 alongX = dFdx(p), alongY = dFdy(p);
+    vec3 facing = cross(alongX, alongY);
+    float area = dot(facing, facing);
+    vec3 slope = (cross(alongY, facing) * dFdx(height)
+        + cross(facing, alongX) * dFdy(height)) / max(area, 1e-12);
+    slope *= min(1.0, 0.8 / max(length(slope), 1e-4))
+        * clamp(0.12 / pixel, 0.0, 1.0);
+    return Material(color, 0.0, 0.75, -slope, vec3(0.0));
+}
+
 // kind to numer materiału, p miejsce w modelu, a night 0..1.
 Material materialAt(
     uint kind, vec3 color, vec3 p, vec2 place, vec2 panels, float pixel,
     float seed, float night
 ) {
+    if (kind == CANOPY)
+        return canopyCloth(color, p, place, panels.x, pixel);
     float grime = grimeAt(p, place, seed);
     Material m = Material(color, 0.0, 0.5, vec3(0.0), vec3(0.0));
     if (kind == PAINT) {

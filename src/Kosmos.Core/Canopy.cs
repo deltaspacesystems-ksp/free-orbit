@@ -16,6 +16,9 @@ sealed class Canopy
     /// <summary>Kliny wokół i pierścienie od szczytu do brzegu.</summary>
     public const int Gores = 20, Rings = 9;
 
+    /// <summary>Promień rozłożonej tkaniny, m.</summary>
+    public float Radius => radius;
+
     /// <summary>Punkty tkaniny; pierwszy to szczyt.</summary>
     public const int Points = 1 + Gores * Rings;
 
@@ -28,7 +31,7 @@ sealed class Canopy
     const float Fabric = 0.06f;         // kg/m², nylon ze szwami
     const float Carried = 0.35f;        // powietrze jadące z czaszą, w R
     const float Mortar = 25;            // m/s, tak wylatuje z pojemnika
-    const float Inside = 0.7f;          // ciśnienie w czaszy, w naporach
+    const float Inside = 1.1f;          // ciśnienie w czaszy, w naporach
     const float Flutter = 0.05f;        // opór zwiniętej tkaniny
     const float Crowding = 60;          // 1/s², odpychanie sąsiednich czasz
 
@@ -160,17 +163,20 @@ sealed class Canopy
             / MathF.Max(places[0].Length() * speed.Length(), 0.1f);
         float inside = 0.5f * around.Density * speed.LengthSquared()
             * Inside * Math.Clamp(mouth, 0, 1);
+        Vector3 core = Middle * CoreShare;
         for (int ring = 0; ring < Rings; ring++)
             for (int gore = 0; gore < Gores; gore++)
             {
                 int a = At(ring, gore), b = At(ring + 1, gore);
                 int c = At(ring + 1, gore + 1), d = At(ring, gore + 1);
-                PushFace(a, b, c, around.Density, inside);
-                if (ring > 0) PushFace(a, c, d, around.Density, inside);
+                PushFace(a, b, c, around.Density, inside, core);
+                if (ring > 0)
+                    PushFace(a, c, d, around.Density, inside, core);
             }
     }
 
-    void PushFace(int a, int b, int c, float density, float inside)
+    void PushFace(
+        int a, int b, int c, float density, float inside, Vector3 core)
     {
         Vector3 across = Vector3.Cross(
             places[b] - places[a], places[c] - places[a]);
@@ -180,6 +186,9 @@ sealed class Canopy
         Vector3 outward = across * Outside / twice;
         float along = Vector3.Dot(
             speeds[a] + speeds[b] + speeds[c], outward) / 3;
+        // Podwinięty klin jest odwrócony, a ciśnienie ma go wypchnąć, nie
+        // przytrzymać w środku.
+        if (Vector3.Dot(outward, places[a] - core) < 0) inside = -inside;
         float pressure =
             inside - 0.5f * density * along * MathF.Abs(along);
         Vector3 third = outward * (pressure * twice / 6);
@@ -191,6 +200,9 @@ sealed class Canopy
     // Zwrot iloczynu wektorowego klinów, ustalony kolejnością punktów
     // w konstruktorze.
     const float Outside = 1;
+
+    // Środek objętości czaszy leży niżej niż środek tkaniny.
+    const float CoreShare = 0.92f;
 
     // Taśmy, tkanina i linki nie dają się rozciągnąć, ale zwijają się bez
     // oporu.

@@ -168,7 +168,11 @@ static void Ended(const char* problem) {
 }
 
 - (BOOL)prefersStatusBarHidden { return YES; }
-- (BOOL)prefersHomeIndicatorAutoHidden { return YES; }
+
+// Gdy gra chowa pasek domowy, iOS chowa z nim zawartość Dynamic Island, więc
+// znikałby odtwarzacz muzyki. Pasek i tak jest przygaszony, bo gesty od
+// krawędzi trafiają najpierw do gry.
+- (BOOL)prefersHomeIndicatorAutoHidden { return NO; }
 
 // Pierwszy ruch od krawędzi ma trafić do gry, a nie do systemu.
 - (UIRectEdge)preferredScreenEdgesDeferringSystemGestures {
