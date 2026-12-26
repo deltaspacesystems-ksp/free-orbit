@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using Kosmos.Rendering;
 
@@ -32,6 +33,9 @@ namespace Kosmos.Desktop;
 /// Numer ciała na środku mapy, z --mapa; -1 = statek, brak = bez mapy.
 /// </param>
 /// <param name="Target">Numer ciała, do którego leci, z --cel.</param>
+/// <param name="Scale">
+/// Stała dokładność obrazu 0.3 do 2, z --skala; brak = dobierana sama.
+/// </param>
 /// <param name="Shots">Kolejne obrazy.</param>
 /// <param name="Folder">Folder, do którego trafią 1.bmp, 2.bmp...</param>
 sealed record Rehearsal(
@@ -47,6 +51,7 @@ sealed record Rehearsal(
     bool Burn,
     int? Map,
     int? Target,
+    float? Scale,
     IReadOnlyList<Rehearsal.Shot> Shots,
     string Folder)
 {
@@ -95,6 +100,8 @@ sealed record Rehearsal(
             arguments.Contains("--rozloz"),
             arguments.Contains("--ciag"),
             Number(After("--mapa")), Number(After("--cel")),
+            After("--skala") is { } scale
+                ? float.Parse(scale, CultureInfo.InvariantCulture) : null,
             [
                 .. AllOf("--kadr").Select(shot => new Shot(
                     shot[0], shot[1], shot[2], shot[3],
@@ -115,6 +122,7 @@ sealed record Rehearsal(
     public void Play(Game game, Renderer renderer, IWindow window)
     {
         Directory.CreateDirectory(Folder);
+        if (Scale is { } scale) renderer.KeepScale(scale);
         game.Rehearse(
             Height * 1000, Speed, double.DegreesToRadians(Lean), Weather,
             Site, Star, Rocket, Dropped, Open, Burn);
@@ -126,9 +134,14 @@ sealed record Rehearsal(
                 float.DegreesToRadians((float)shot.Yaw),
                 float.DegreesToRadians((float)shot.Pitch),
                 (float)shot.Distance, shot.Aim);
+            double perFrame = 0;
             int frames = Math.Max((int)(shot.Seconds / Step), 2);
+            long started = Stopwatch.GetTimestamp();
             for (int frame = 1; frame <= frames; frame++)
             {
+                if (frame == frames)
+                    perFrame = Stopwatch.GetElapsedTime(started)
+                        .TotalMilliseconds / (frames - 1);
                 if (!window.ProcessEvents()) return;
                 if (frame == frames) WaitForMaps(game, renderer, window);
                 if (frame == frames)
@@ -140,7 +153,8 @@ sealed record Rehearsal(
             }
             Console.WriteLine(
                 $"OBRAZ {i + 1}: {renderer.Scale * 100:F0}%, "
-                + $"{renderer.GpuMilliseconds:F1} ms");
+                + $"{renderer.GpuMilliseconds:F1} ms "
+                + $"({renderer.StageTimes}), klatka co {perFrame:F1} ms");
         }
     }
 
@@ -151,10 +165,18 @@ sealed record Rehearsal(
             false, false, first && shot.X >= 0),
     };
 
-    // Czas gry stoi, a mapy dochodzą do pełnych szczegółów.
+    // Czas gry stoi, a mapy dochodzą do pełnych szczegółów. Potem jeszcze
+    // kilka klatek, żeby zmierzyć samo rysowanie.
     static void WaitForMaps(Game game, Renderer renderer, IWindow window)
     {
-        do game.Frame(0, new() { Pointer = new(-1, -1, false, false) }, window.Width, window.Height);
-        while (!renderer.MapsReady && window.ProcessEvents());
+        const int measured = 20;
+        int left = measured;
+        while (left > 0 && window.ProcessEvents())
+        {
+            game.Frame(
+                0, new() { Pointer = new(-1, -1, false, false) },
+                window.Width, window.Height);
+            left = renderer.MapsReady ? left - 1 : measured;
+        }
     }
 }

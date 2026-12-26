@@ -215,11 +215,20 @@ public sealed unsafe partial class Renderer
         passData.VolumeUsed = Fraction(volumeArea, volume[0].Size);
         passData.SceneUsed = Fraction(sceneArea, scene[0].Size);
 
+        // Dopiero tu, bo przesyłanie map nie mówi nic o tym, ile kosztuje
+        // rysowanie, a psułoby obraz na czas wczytywania.
+        nint commands = CurrentFrame.Commands;
+        StartTimer(commands);
         Pass(Pipeline.Shadow, shadow, shadow[0].Size);
+        EndStage(commands);
         Pass(Pipeline.Volume, volume, volumeArea);
+        EndStage(commands);
         Pass(Pipeline.Smooth, smoothed[frameIndex], smoothArea);
+        EndStage(commands);
         DrawModels(models, sceneArea);
+        EndStage(commands);
         Pass(Pipeline.Scene, scene, sceneArea);
+        EndStage(commands);
         // Zmniejszenie, a potem rozmycie w poziomie i w pionie.
         for (int step = 0; step < 3; step++)
         {

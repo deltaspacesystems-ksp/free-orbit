@@ -22,7 +22,7 @@ public sealed unsafe partial class Renderer
     const uint CubeFaces = 6;
 
     // Tyle bajtów mapy na klatkę karta przyjmuje bez widocznego zacięcia.
-    const int CopiedPerFrame = 16 << 20;
+    const int CopiedPerFrame = 8 << 20;
 
     // Mapa schodzi do mniejszej dopiero, gdy jest dużo za dokładna. Inaczej
     // na granicy odległości wczytywałaby się w kółko.

@@ -587,7 +587,6 @@ float middleClouds(
     float up = (mix(body.cloudBottom, body.cloudTop, level) - MIDDLE_BASE)
         / (MIDDLE_THICK * thicker);
     if (up <= 0.0 || up >= 1.0) return 0.0;
-    cloudClose = true;
     float patches = faded(
         cloudNoise(TILTED * q / 21000.0).r, 0.5, 5000.0, pixel);
     float ragged = faded(
@@ -595,6 +594,7 @@ float middleClouds(
     float solid = 0.5 + 1.8 * (patches - 0.5) + 1.3 * (ragged - 0.5)
         + weather.middle - 1.0;
     if (solid <= 0.0) return 0.0;
+    cloudClose = true;
     // Rzędy z fal powietrza, a w nich osobne kłębki.
     float bend = cloudNoise(q / 9000.0).r;
     float rows = faded(
@@ -633,7 +633,6 @@ float anvil(
     vec2 scaled = anvilPlace(weather, q);
     float apart = length(scaled);
     if (apart >= 1.3) return 0.0;
-    cloudClose = true;
     // Szum zależny głównie od kierunku daje włókna biegnące od wieży.
     vec2 toward = scaled / max(apart, 0.01);
     float fibres = cloudNoise(vec3(1.1 * toward, 0.10 * apart)).r - 0.5;
@@ -656,6 +655,7 @@ float anvil(
         * smoothstep(lower, lower + 0.05, level)
         * smoothstep(upper, upper - 0.05, level);
     if (solid <= 0.0) return 0.0;
+    cloudClose = true;
     // Lód rozwiewa się jak reszta chmur, tylko większymi strzępami.
     float kept = cloudErosion(q / 2.2, pixel / 2.2, 0.4, detailed);
     float inside = max(solid - ANVIL_ERODED * (1.0 - kept), 0.0);

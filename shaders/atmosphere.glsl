@@ -128,12 +128,14 @@ float eclipse(int self, vec3 p, vec3 toStar) {
     float visible = 1.0;
     float star = scene.starAngle;
     for (int i = 0; i < scene.bodyCount; i++) {
-        Body other = scene.bodies[i];
-        if (i == self || other.kind == STAR) continue;
-        vec3 toOther = -other.up * (other.radius + other.altitude) - p;
+        // Bez kopii całego Body: ta pętla biegnie kilka razy na piksel.
+        if (i == self || scene.bodies[i].kind == STAR) continue;
+        float radius = scene.bodies[i].radius;
+        vec3 toOther = -p
+            - scene.bodies[i].up * (radius + scene.bodies[i].altitude);
         float along = dot(toOther, toStar);
         if (along <= 0.0) continue;
-        float size = other.radius / along;
+        float size = radius / along;
         float apart = length(toOther - toStar * along) / along;
         float covered = min(size * size / (star * star), 1.0);
         visible *= 1.0

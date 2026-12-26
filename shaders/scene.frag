@@ -70,6 +70,25 @@ void addDistantAir(int index, vec3 ray, float ground, inout Pixel pixel) {
     pixel.sky = pixel.sky * through + added + (1.0 - clouds.through);
 }
 
+// Czy promień na pewno omija ciało razem z powietrzem i pierścieniami.
+// Czyta tylko kilka pól, bo kopia całego Body dla każdego z ciał kosztowała
+// połowę czasu tego przebiegu.
+bool missesBody(int index, vec3 ray) {
+    if (scene.bodies[index].kind == STAR) return false;     // ma poświatę
+    float radius = scene.bodies[index].radius;
+    float apart = radius + scene.bodies[index].altitude;
+    float reach = max(
+        radius + max(
+            scene.bodies[index].atmosphereTop,
+            scene.bodies[index].highestGround),
+        scene.bodies[index].ringOuter) * 1.01;
+    if (apart <= reach) return false;
+    float slope = dot(ray, scene.bodies[index].up);
+    vec3 aside = (scene.bodies[index].up - ray * slope) * apart;
+    reach += apart * (scene.pixelAngle + 1e-6);
+    return slope > 0.0 || dot(aside, aside) > reach * reach;
+}
+
 // Ciało zasłania to, co za nim, a jego atmosfera to przygasza.
 void drawBody(int index, vec3 ray, inout Pixel pixel) {
     Body body = scene.bodies[index];
@@ -166,7 +185,8 @@ void main() {
     vec3 through = texture(volume[2], place).rgb;
 
     Pixel pixel = Pixel(vec3(0.0), vec3(0.0), NEVER);
-    for (int i = 0; i < scene.bodyCount; i++) drawBody(i, ray, pixel);
+    for (int i = 0; i < scene.bodyCount; i++)
+        if (!missesBody(i, ray)) drawBody(i, ray, pixel);
     float ground = pixel.hit;
     Models models = modelsHere(ground);
     if (pixel.hit >= NEVER) {

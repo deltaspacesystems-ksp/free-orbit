@@ -182,7 +182,6 @@ public sealed unsafe partial class Renderer : IDisposable
         AttachNewMaps();
         nint commands = CurrentFrame.Commands;
         BeginCommands(commands);
-        StartTimer(commands);
         ulong set = CurrentFrame.Set;
         vkCmdBindDescriptorSets(
             commands, 0, pipelineLayout, 0, 1, &set, 0, null);

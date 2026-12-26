@@ -19,6 +19,7 @@ sealed class ResolutionControl
     const int FramesBetweenChanges = 10;
 
     int framesLeft = FramesBetweenChanges;
+    bool kept;
 
     /// <summary>
     /// Skala szerokości i wysokości, 0.3 do 2. Od 1 w górę rośnie już tylko
@@ -36,7 +37,7 @@ sealed class ResolutionControl
         Milliseconds = Milliseconds == 0
             ? milliseconds
             : float.Lerp(Milliseconds, milliseconds, 0.2f);
-        if (--framesLeft > 0) return;
+        if (kept || --framesLeft > 0) return;
         framesLeft = FramesBetweenChanges;
 
         float fast = ScaleFor(Smooth);
@@ -47,6 +48,14 @@ sealed class ResolutionControl
             Scale = float.Lerp(Scale, wanted, 0.5f);
         else if (wanted is 1 or Finest)
             Scale = wanted;
+    }
+
+    /// <summary>Ustawia skalę na stałe.</summary>
+    /// <param name="scale">Skala, 0.3 do 2.</param>
+    public void Keep(float scale)
+    {
+        Scale = Math.Clamp(scale, Lowest, Finest);
+        kept = true;
     }
 
     // Czas rośnie mniej więcej z liczbą pikseli, czyli z kwadratem skali.

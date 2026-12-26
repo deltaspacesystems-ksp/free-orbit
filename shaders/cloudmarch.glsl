@@ -9,7 +9,9 @@ const float DEEP_STEP = 2.0;                // za tym, co widać z wierzchu
 const float SKIN_STEP = 0.5;                // na samym brzegu
 const float CLOSE_STEP = 0.8;               // i między strzępami
 const float SAME_WEATHER = 450.0;           // m, tyle pogoda się nie zmienia
+const float SAME_FARTHER = 0.03;            // a dalej taka część odległości
 const int LIGHT_STEPS = 6;
+const float DIM = 0.45;         // tyle przechodzi tam, gdzie zaczyna się głąb
 // O ile mocniej chmura zatrzymuje światło gwiazdy niż wzrok: brzegi są
 // wtedy miękkie, a kłęby nadal rzucają na siebie wyraźne cienie.
 const float SHADED = 2.6;
@@ -44,18 +46,20 @@ void cloudSegment(
 // Gęstość na drodze światła od gwiazdy do punktu p, razy metry. Liczona z
 // gładkiej bryły: światło błądzi w chmurze setki metrów, więc cienie małych
 // kłębków się rozmywają. Policzone z każdego osobno robiły na chmurze plamy.
-// shift rozmywa granice między próbkami. Przesuwa je, ale nie zmienia ich
+// deep oszczędza w głębi chmury: połowa próbek, każda na dwa razy dłuższym
+// (w skali logarytmicznej) odcinku. shift rozmywa granice między próbkami. Przesuwa je, ale nie zmienia ich
 // wagi: inaczej w grubej chmurze zostawałaby po nim drobna kratka.
 float cloudAlongLight(
-    Body body, vec3 p, Weather weather, float pixel, float shift
+    Body body, vec3 p, Weather weather, float pixel, float shift, bool deep
 ) {
     float sum = 0.0;
-    float reach = 18.0;
+    float reach = deep ? 40.0 : 18.0;
+    float growth = deep ? 4.84 : 2.2;
     float moved = 0.6 + 0.8 * shift;
-    for (int i = 0; i < LIGHT_STEPS; i++) {
+    for (int i = 0; i < (deep ? LIGHT_STEPS / 2 : LIGHT_STEPS); i++) {
         vec3 probe = p + body.toStar * reach * moved;
         sum += cloudDensity(body, probe, weather, pixel, false) * reach;
-        reach *= 2.2;
+        reach *= growth;
     }
     return sum;
 }
@@ -105,6 +109,7 @@ Medium marchClouds(
     float weatherUntil = -1.0;
     Weather weather;
     float relief = 1.0;
+    float above = 0.0;      // gęstość nad ostatnią próbką
     // Zapas dla kamery w środku warstwy: krótkie kroki przy niej zużyłyby
     // wszystkie i daleka burza by zniknęła. Zwykle marsz kończy się dużo
     // wcześniej, a kroki w pustym powietrzu są tanie.
@@ -117,7 +122,8 @@ Medium marchClouds(
             vec3 q = upwind(body, p);
             weather = weatherAt(body, q, pixel);
             relief = reliefLight(body, q, pixel);
-            weatherUntil = at + SAME_WEATHER * (0.4 + shift);
+            weatherUntil = at + (0.4 + shift)
+                * max(SAME_WEATHER, SAME_FARTHER * at);
         }
         stride *= mix(1.0, SHEET_STEP, weather.layered)
             * mix(DEEP_STEP, 1.0, smoothstep(0.2, 0.6, medium.through))
@@ -149,11 +155,12 @@ Medium marchClouds(
         vec3 star = SUN * shade * relief * grayed(
             sunlight(body, altitude, sunHeight),
             mix(0.15, 0.8, smoothstep(0.05, 0.40, sunHeight)));
+        bool deep = medium.through < DIM;
         float depth = SHADED * body.cloudExtinction
-            * cloudAlongLight(body, p, weather, pixel, shift);
+            * cloudAlongLight(body, p, weather, pixel, shift, deep);
         // Niebo świeci z góry i zagląda do szczelin tym słabiej, im głębiej.
         // Chmura miesza jego barwy, więc jej cienie są tylko sinawe.
-        float above = cloudDensity(
+        if (!deep) above = cloudDensity(
             body, p + normalize(p) * SKY_TAP, weather, pixel, false);
         vec3 sky = grayed(skyLight(body, sunHeight), 0.40)
             * skyThrough(
