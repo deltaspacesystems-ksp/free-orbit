@@ -290,7 +290,11 @@ mods/moj-mod/
   wiesza część z boku na tej wysokości.
 - `gimbal` to wychylenie dysz w stopniach, zwykle 5; to one skręcają rakietę
   pod ciągiem. `canopies` dzieli spadochron na czasze z liczonej tkaniny.
-- Odrzucony człon leci dalej sam. Zostaje ich najwyżej 16, a przy
+- Silniki `Booster` są na paliwo stałe: zapala je pierwszy ciąg i palą się
+  do końca. `limit` przy części w rakiecie (0,05 do 1) osłabia jej ciąg na
+  cały lot.
+- Odrzucony człon leci dalej sam i pali się z ciągiem, który miał; boczne
+  rakiety odpadają każda osobno. Statki zderzają się swoimi siatkami. Zostaje ich najwyżej 16, a przy
   przyspieszonym czasie te, które wpadają w powietrze, znikają.
 - `sites/` to miejsca startu: ciało, szerokość, długość i lista `buildings`
   z położeniem w metrach na wschód i północ od środka platformy. Pola

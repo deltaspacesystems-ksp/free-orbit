@@ -163,6 +163,11 @@ public sealed record PartType
     internal double CanopyDiameter => Math.Sqrt(
         OpenDrag / CanopyDrag / Canopies * 4 / Math.PI);
 
+    /// <summary>Czy to silnik na paliwo stałe: bez regulacji i bez
+    /// wyłącznika.</summary>
+    [JsonIgnore]
+    public bool Solid => Kind == PartKind.Booster && Fuel > 0 && Thrust > 0;
+
     /// <summary>Temperatura, którą wytrzymuje, K; 0 = 1500.</summary>
     public double HeatLimit { get => field == 0 ? 1500 : field; init; }
 }
@@ -187,6 +192,12 @@ public sealed record PartEntry
     /// z boku i nie podnosi stosu; bez tego pola staje na nim.
     /// </summary>
     public double? Up { get; init; }
+
+    /// <summary>
+    /// Ograniczenie ciągu, 0,05 do 1; bez tego pola pełny. Ustawia się je
+    /// tylko tu, przed lotem: słabszy silnik pali się dłużej.
+    /// </summary>
+    public double? Limit { get; init; }
 
     /// <summary>
     /// Człon, z którym odpada: 1 = pierwszy, 0 = nigdy. Bez tego pola ten

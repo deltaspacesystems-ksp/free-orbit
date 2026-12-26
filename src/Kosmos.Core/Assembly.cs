@@ -14,6 +14,8 @@ static class Assembly
     /// <summary>Limit członów.</summary>
     public const int MostStages = 8;
 
+    const double StandardGravity = 9.80665;     // m/s²
+
     // Opór smukłej rakiety w stosunku do jej przekroju.
     const double DragCoefficient = 0.3;
 
@@ -66,7 +68,7 @@ static class Assembly
                 [.. parts.Where(p => p.Stage == 0 || p.Stage >= stage)],
                 part => part.Stage == stage || last && part.Stage == 0,
                 next,
-                last ? null : Spent(rocket, parts, stage));
+                last ? [] : [.. Spent(rocket, parts, stage)]);
         }
         return next!;
     }
@@ -87,8 +89,11 @@ static class Assembly
                     && entry.Ring is >= 0 and <= 100
                     && Math.Abs(entry.Turn) <= 360
                     && Math.Abs(entry.Up ?? 0) <= 500
+                    && (entry.Limit ?? 1) is >= 0.05 and <= 1
                     && (entry.Stage ?? 0) is >= 0 and <= MostStages,
                 rocket, $"zła wartość przy części {entry.Part}");
+            if (entry.Limit is { } limit)
+                type = type! with { Thrust = type.Thrust * limit };
             stage = entry.Stage ?? stage;
             double height = entry.Up is { } up ? bottom + up : top;
             int copies = Math.Max(entry.Copies, 1);
@@ -109,20 +114,47 @@ static class Assembly
         }
     }
 
-    // Odrzucony człon jako osobna rakieta; brak = nic nie odpada.
-    // shortcut: dwie boczne rakiety lecą dalej jak jedna sztywna całość;
-    // rozdzielić je, gdy rakiety będzie się składać z części w grze.
-    static Rocket? Spent(Rocket rocket, PlacedPart[] all, int stage)
+    // Odrzucony człon jako osobne rakiety; puste = nic nie odpada. Kadłub
+    // trzyma wszystko, co na nim wisi, a bez niego każda boczna rakieta
+    // odpada osobno, razem z częściami, które ma najbliżej.
+    static IEnumerable<Rocket> Spent(
+        Rocket rocket, PlacedPart[] all, int stage)
     {
         PlacedPart[] parts = [.. all.Where(part => part.Stage == stage)];
-        return parts.Any(part => part.Type.Radius > 0)
-            ? Stage(rocket, parts, _ => true, null, null) : null;
+        PlacedPart[] hulls = [.. parts.Where(part => part.Type.Radius > 0)];
+        if (hulls.Length == 0) return [];
+        if (hulls.Any(part => part.OnAxis))
+            return [Stage(rocket, parts, _ => true, null, [])];
+        static Vector3 AxisOf(PlacedPart part) =>
+            part.Place with { Y = 0 };
+        // Części jedna nad drugą to jedna rakieta.
+        var axes = new List<Vector3>();
+        foreach (Vector3 axis in hulls.Select(AxisOf))
+            if (!axes.Exists(other => Gap(axis, other) < 0.01f))
+                axes.Add(axis);
+        return axes.Select(axis => Stage(
+            rocket,
+            [
+                .. parts
+                    .Where(part =>
+                        axes.MinBy(a => Gap(AxisOf(part), a)) == axis)
+                    .Select(part =>
+                        part with { Place = part.Place - axis }),
+            ],
+            _ => true, null, []) with { Aside = Vector3D.From(axis) });
+    }
+
+    // Kwadrat odległości; Vector3.Distance liczy inaczej z FMA i bez.
+    static float Gap(Vector3 a, Vector3 b)
+    {
+        float x = a.X - b.X, z = a.Z - b.Z;
+        return x * x + z * z;
     }
 
     // Rakieta z podanych części w chwili, gdy pracują te z works.
     static Rocket Stage(
         Rocket rocket, PlacedPart[] parts, Predicate<PlacedPart> works,
-        Rocket? next, Rocket? spent)
+        Rocket? next, Rocket[] spent)
     {
         PlacedPart[] body = [.. parts.Where(part => part.OnAxis)];
         if (body.Length == 0)
@@ -179,6 +211,7 @@ static class Assembly
                 parts.Sum(part => Weight(part)
                     * (part.Place.Y + part.Type.Length / 2)) / dry / length,
                 0.05, 0.95),
+            Solid      = SolidAmong(working),
             FuelBottom = fuelBottom,
             FuelLength = fuelTop - fuelBottom,
             Look       = new()
@@ -193,6 +226,20 @@ static class Assembly
                 Accent     = Color.White,
             },
         });
+    }
+
+    static Motor SolidAmong(PlacedPart[] working)
+    {
+        PartType[] solid =
+        [
+            .. working.Select(part => part.Type).Where(type => type.Solid),
+        ];
+        double thrust = solid.Sum(type => type.Thrust);
+        return solid.Length == 0 ? default : new(
+            solid.Sum(type => type.Fuel), thrust,
+            StandardGravity * thrust
+                / solid.Sum(type => type.Thrust / type.Isp),
+            solid.Sum(type => type.Thrust * type.GimbalSine));
     }
 
     static Rocket Finished(Rocket rocket) => Wired(Swivelled(rocket));

@@ -156,7 +156,7 @@ static partial class Natives
         switch (which)
         {
             case ShipNumber.Fuel when double.IsFinite(value):
-                craft.Fuel = Math.Clamp(value, 0, craft.Rocket.FuelMass);
+                craft.Refuel(value);
                 break;
             case ShipNumber.Throttle:
                 craft.Input =

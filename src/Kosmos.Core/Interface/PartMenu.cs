@@ -164,13 +164,15 @@ sealed class PartMenu(Ui ui, Action<PlacedPart> toggle)
                 : $"z członem {part.Stage}");
     }
 
-    // Paliwo ubywa ze wszystkich zbiorników pracującego członu po równo.
+    // Każdego rodzaju paliwa ubywa w pracującym członie po równo.
     static double FuelIn(Craft craft, PlacedPart part)
     {
         if (part.Type.Fuel == 0) return 0;
         bool working = part.Stage <= craft.Dropped + 1;
-        return !working || craft.Rocket.FuelMass == 0
-            ? part.Type.Fuel
-            : part.Type.Fuel * craft.Fuel / craft.Rocket.FuelMass;
+        if (!working) return part.Type.Fuel;
+        var (full, left) = part.Type.Solid
+            ? (craft.Rocket.Solid.Fuel, craft.Solid)
+            : (craft.Rocket.Liquid.Fuel, craft.Fuel - craft.Solid);
+        return full > 0 ? part.Type.Fuel * left / full : part.Type.Fuel;
     }
 }

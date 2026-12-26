@@ -43,10 +43,20 @@ static class Flames
     ];
     static readonly double[] Smokes = [0.8, 0.35, 3, 0.12, 0];
 
-    // Rakieta z samym wyglądem ma jeden silnik na naftę pośrodku.
-    static IEnumerable<PlacedPart> EnginesOf(Rocket rocket) =>
-        rocket.Engines.Length > 0 || rocket.Thrust <= 0
-            ? rocket.Engines.Take(MostPerShip)
+    /// <summary>Siła ognia rakiety, 0 do 1. Paliwo stałe pali się zawsze
+    /// pełną.</summary>
+    public static float Level(Craft craft) => craft.Steady ? 1
+        : craft.Throttled ? (float)craft.Input.Throttle : 0;
+
+    // Silniki, które palą, a gdy wszystkie milczą, to wszystkie. Rakieta
+    // z samym wyglądem ma jeden silnik na naftę pośrodku.
+    static IEnumerable<PlacedPart> EnginesOf(Craft craft)
+    {
+        Rocket rocket = craft.Rocket;
+        return rocket.Engines.Length > 0 || rocket.Thrust <= 0
+            ? rocket.Engines
+                .Where(engine => !craft.Burning || craft.IsFiring(engine.Type))
+                .Take(MostPerShip)
             :
             [
                 new(0, "", new()
@@ -56,10 +66,23 @@ static class Flames
                     Exit = rocket.Look.Radius * PlainNozzle,
                 }, default, 0, 1),
             ];
+    }
 
-    static Plume PlumeOf(PartType type, Craft craft) => Plume.From(
-        type.Flame, type.Exit, type.Nozzles.Length, craft.Body,
-        craft.Altitude);
+    static Plume PlumeOf(PartType type, Craft craft)
+    {
+        Plume plume = Plume.From(
+            type.Flame, type.Exit, type.Nozzles.Length, craft.Body,
+            craft.Altitude);
+        // Karta zna jedną siłę na rakietę, a obok paliwa stałego
+        // sterowany silnik może palić słabiej; 0,35 jak w plume.glsl.
+        return craft.Steady && !type.Solid
+            ? plume with
+            {
+                Length = plume.Length * float.Lerp(
+                    0.35f, 1, (float)craft.Input.Throttle),
+            }
+            : plume;
+    }
 
     /// <summary>Podsumowuje ogień rakiety.</summary>
     public static Fire Sum(Craft craft)
@@ -67,7 +90,7 @@ static class Flames
         double area = 0, smoke = 0, thrust = 0;
         float length = 0;
         Vector3 color = default;
-        foreach (PartType type in EnginesOf(craft.Rocket).Select(e => e.Type))
+        foreach (PartType type in EnginesOf(craft).Select(e => e.Type))
         {
             double own = type.Exit * type.Exit * type.Nozzles.Length;
             area += own;
@@ -91,7 +114,7 @@ static class Flames
     public static int Describe(Craft craft, Span<Vector4> into)
     {
         int count = 0;
-        foreach (PlacedPart engine in EnginesOf(craft.Rocket))
+        foreach (PlacedPart engine in EnginesOf(craft))
         {
             if ((count + 1) * Size > into.Length) break;
             Describe(

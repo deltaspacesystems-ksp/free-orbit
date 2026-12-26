@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Numerics;
 using static Kosmos.Vector3D;
 
@@ -11,6 +12,10 @@ public static partial class SelfCheck
         foreach (string rocket in core.Rockets.Keys) CheckLaunch(core, rocket);
         CheckWings(core);
         CheckStaging(core);
+        CheckSolid(core);
+        CheckHotStaging(core, "orlik");
+        CheckHotStaging(core, "iskierka");
+        CheckHotStaging(core, "husarz-ciezki");
         CheckGimbal(core);
         CheckChutes(core);
         CheckBalance(core);
@@ -135,6 +140,86 @@ public static partial class SelfCheck
         Check(
             "człony znikają razem ze swoim statkiem",
             world.Crafts.Count == 0, $"zostało {world.Crafts.Count}");
+    }
+
+    // Paliwo stałe raz zapalone pali się pełnym ciągiem do końca.
+    static void CheckSolid(Content core)
+    {
+        var world = new World(core);
+        Craft craft = world.Spawn(
+            "iskierka", IndexOf(world.System, "Ziemia"));
+        Vector3D up = craft.Position.Unit;
+        craft.Place(
+            craft.Reference, up * (craft.Body.Radius + 400_000),
+            craft.Body.EastAt(up) * 7600);
+        Motor motor = craft.Rocket.Solid;
+        double liquid = craft.Fuel - craft.Solid;
+        world.Advance();
+        bool cold = !craft.Burning;
+        Fly(world, craft, default, 0.01);
+        double spent = liquid - (craft.Fuel - craft.Solid);
+        Fly(world, craft, default, 0);
+        bool steady = craft.ThrustNow == motor.Thrust;
+        byte[] saved = world.Save();
+        bool same = World.Load(core, saved).Save().AsSpan()
+            .SequenceEqual(saved);
+        int ticks = 2;
+        for (; craft.Burning && ticks < 10_000; ticks++)
+            Fly(world, craft, default, 0);
+        double expected = motor.Fuel / motor.Flow;
+        Check(
+            "paliwo stałe pali się do końca bez ciągu",
+            cold && steady && same && !craft.Crashed && spent > 0
+                && Math.Abs(ticks * World.Tick - expected) < 0.1
+                && Math.Abs(craft.Fuel - (liquid - spent)) < 1e-6,
+            $"{ticks * World.Tick:F1} s, wzór {expected:F1} s");
+
+        Rocket rocket = core.Rockets["iskierka"].Source!;
+        Rocket weak = Assembly.Build(
+            rocket with
+            {
+                Parts =
+                [
+                    .. rocket.Parts.Select(part =>
+                        part.Part == "rakieta-stala-mala"
+                            ? part with { Limit = 0.5 } : part),
+                ],
+            },
+            core.Parts);
+        Check(
+            "ograniczenie ciągu wydłuża palenie",
+            Math.Abs(weak.Solid.Flow * 2 / motor.Flow - 1) < 1e-9
+                && weak.Solid.Fuel == motor.Fuel,
+            $"{weak.Solid.Fuel / weak.Solid.Flow:F1} s");
+    }
+
+    // Człon odrzucony pod pełnym ciągiem pali się dalej, a statek ma to
+    // przeżyć.
+    static void CheckHotStaging(Content core, string rocketId)
+    {
+        var world = new World(core);
+        Craft craft = world.Spawn(
+            rocketId, IndexOf(world.System, "Ziemia"));
+        Vector3D up = craft.Position.Unit;
+        craft.Place(
+            craft.Reference, up * (craft.Body.Radius + 300_000),
+            craft.Body.EastAt(up) * 7000);
+        for (int i = 0; i < 50; i++) Fly(world, craft, default, 1);
+        world.Apply(craft.Id, new(default, 1, Stage: 1));
+        world.Advance();
+        Craft spent = world.Crafts.First(other => other.Parent == craft.Id);
+        double fuel = spent.Fuel;
+        bool burning = spent.Burning;
+        long start = Stopwatch.GetTimestamp();
+        for (int i = 0; i < 1000; i++) world.Advance();
+        double cost = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        Check(
+            $"{craft.Rocket.Name}: odrzucony człon pali się dalej",
+            burning && spent.Fuel < fuel && !craft.Crashed,
+            $"po 20 s {spent.Fuel / fuel:P0} paliwa, "
+                + $"{(craft.Position - spent.Position).Length:F0} m od "
+                + $"statku, statek {craft.Damage}, człon {spent.Damage}, "
+                + $"{cost / 1000:F2} ms na takt");
     }
 
     // Kapsuła na spadochronach ma osiąść cało, a tkanina zostać w całości.

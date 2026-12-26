@@ -65,6 +65,30 @@ public sealed class Model
     /// <summary>Skrajne punkty modelu, m.</summary>
     internal Vector3D[] Extremes => extremes.Value;
 
+    /// <summary>Czy kula sięga prostopadłościanu modelu.</summary>
+    internal bool IsNear(Vector3D center, double radius) =>
+        center.X > Low.X - radius && center.X < High.X + radius
+            && center.Y > Low.Y - radius && center.Y < High.Y + radius
+            && center.Z > Low.Z - radius && center.Z < High.Z + radius;
+
+    /// <summary>
+    /// Miejsce, w którym kula dotyka siatki, gdy jej środek jest na
+    /// zewnątrz; inaczej null.
+    /// </summary>
+    /// <param name="center">Środek w układzie modelu, m.</param>
+    /// <param name="radius">Promień, m.</param>
+    internal Vector3D? Touch(Vector3D center, double radius)
+    {
+        if (Tree.Nearest(center, radius) is not { } spot) return null;
+        // Z wnętrza najbliższa ścianka leży dalej od osi niż środek kuli.
+        Vector3D axis = new(
+            (Low.X + High.X) / 2.0,
+            Math.Clamp(center.Y, Low.Y, High.Y),
+            (Low.Z + High.Z) / 2.0);
+        return Vector3D.Dot(center - spot, center - axis) > 0
+            ? spot : null;
+    }
+
     /// <summary>Róg prostopadłościanu, w którym się mieści, m.</summary>
     public Vector3 Low { get; private init; }
 

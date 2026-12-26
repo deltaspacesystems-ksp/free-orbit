@@ -292,36 +292,37 @@ public sealed partial class Craft
         double reach = first.Hull.Reach + second.Hull.Reach;
         if (first.Crashed || second.Crashed
             || first.Landed && second.Landed) return;
-        if (Dot(apart, apart) > reach * reach)
+        Vector3D moved = (state.Velocities[second.Slot]
+            - state.Velocities[first.Slot]) * World.Tick;
+        double near = reach + moved.Length;
+        if (Dot(apart, apart) > near * near)
         {
             LetGo(first, second);
             return;
         }
 
         List<Contact> touches = first.touches;
-        touches.Clear();
-        Vector3D center = first.Nose * first.Balance.Center;
-        Vector3D between = apart
-            + second.Nose * second.Balance.Center - center;
-        foreach (Hull.Ball ball in first.Hull.Balls)
+        // Szybko mijające się statki mogłyby przeskoczyć przez siebie, więc
+        // sprawdza się też drogę z tego taktu.
+        int steps =
+            Math.Clamp((int)(moved.Length / SweepStep), 0, MostSweeps - 1);
+        for (int i = steps; i >= 0; i--)
         {
-            Vector3D here = Turning.Rotate(first.Rotation, ball.Center);
-            foreach (Hull.Ball other in second.Hull.Balls)
-            {
-                Vector3D away = here - apart
-                    - Turning.Rotate(second.Rotation, other.Center);
-                double depth = ball.Radius + other.Radius - away.Length;
-                if (depth <= 0 || away == default) continue;
-                Vector3D normal = away.Unit;
-                touches.Add(new(
-                    here - normal * ball.Radius - center, normal, depth));
-            }
+            Vector3D there = apart - moved * ((double)i / (steps + 1));
+            touches.Clear();
+            if (Dot(there, there) <= reach * reach)
+                FindTouches(first, second, there);
+            if (touches.Count == 0) continue;
+            apart = there;
+            break;
         }
         if (touches.Count == 0)
         {
             LetGo(first, second);
             return;
         }
+        Vector3D between = apart + second.Nose * second.Balance.Center
+            - first.Nose * first.Balance.Center;
         // Dysza następnego członu wychodzi z wnętrza odrzuconego.
         if (first.Leaves(second) || second.Leaves(first)) return;
 
@@ -341,8 +342,50 @@ public sealed partial class Craft
         second.Shove(shared + two.Velocity, two.Spin, -shift);
     }
 
+    // Miejsca dotyku dwóch statków odległych o apart, względem środka masy
+    // pierwszego.
+    static void FindTouches(Craft first, Craft second, Vector3D apart)
+    {
+        List<Contact> touches = first.touches;
+        Vector3D center = first.Nose * first.Balance.Center;
+        second.Hull.Touch(
+            first.Hull.Feelers,
+            p => Turning.RotateBack(
+                second.Rotation, Turning.Rotate(first.Rotation, p) - apart),
+            (spot, away, depth) => touches.Add(new(
+                apart + Turning.Rotate(second.Rotation, spot) - center,
+                Turning.Rotate(second.Rotation, away).Unit, depth)));
+        first.Hull.Touch(
+            second.Hull.Feelers,
+            p => Turning.RotateBack(
+                first.Rotation, Turning.Rotate(second.Rotation, p) + apart),
+            (spot, away, depth) => touches.Add(new(
+                Turning.Rotate(first.Rotation, spot) - center,
+                Turning.Rotate(first.Rotation, -away).Unit, depth)));
+        KeepDeepest(touches);
+    }
+
+    // Tyle miejsc wystarcza, żeby bryły się o siebie oparły.
+    static void KeepDeepest(List<Contact> touches)
+    {
+        const int most = 48;
+        if (touches.Count <= most) return;
+        Contact[] deepest =
+            [.. touches.OrderByDescending(touch => touch.Depth).Take(most)];
+        touches.Clear();
+        touches.AddRange(deepest);
+    }
+
     // Czy to człon, który jeszcze nie wysunął się z tego statku.
-    bool Leaves(Craft ship) => Parent == ship.Id && !apart;
+    // Gdy pali się dalej i go dogania, już się zderzają.
+    bool Leaves(Craft ship)
+    {
+        const double pushedBack = 0.3;      // m
+        return Parent == ship.Id && !apart
+            && Dot(State.Positions[Slot] - State.Positions[ship.Slot],
+                    ship.Nose)
+                < Rocket.Floor - ship.Rocket.Floor + pushedBack;
+    }
 
     static void LetGo(Craft first, Craft second)
     {

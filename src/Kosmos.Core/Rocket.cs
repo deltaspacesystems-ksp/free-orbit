@@ -91,14 +91,74 @@ public sealed record Rocket
     [JsonIgnore]
     internal Rocket? Source { get; init; }
 
+    /// <summary>
+    /// Wszystkie pracujące silniki na paliwo stałe razem. Raz zapalone
+    /// palą się pełnym ciągiem, aż zgasną puste.
+    /// </summary>
+    [JsonIgnore]
+    internal Motor Solid { get; init; }
+
+    /// <summary>Reszta silników i paliwa: to, czym steruje ciąg.</summary>
+    [JsonIgnore]
+    internal Motor Liquid
+    {
+        get
+        {
+            double side = GimbalShare * Thrust;
+            if (Solid.Fuel == 0)
+                return new(FuelMass, Thrust, ExhaustVelocity, side);
+            double thrust = Thrust - Solid.Thrust;
+            return new(
+                FuelMass - Solid.Fuel, thrust,
+                thrust > 0
+                    ? thrust / (Thrust / ExhaustVelocity - Solid.Flow) : 1,
+                side - Solid.Side);
+        }
+    }
+
+    /// <summary>
+    /// O ile rakieta zmieni prędkość na takim paliwie i pełnym ciągu, m/s
+    /// (wzór Ciołkowskiego). Póki palą się oba rodzaje, liczy się ich
+    /// wspólna prędkość wylotowa.
+    /// </summary>
+    /// <param name="liquid">Paliwo sterowanych silników, kg.</param>
+    /// <param name="solid">Paliwo stałe, kg.</param>
+    internal double SpeedFrom(double liquid, double solid)
+    {
+        Motor one = Liquid, two = Solid;
+        double mass = DryMass + liquid + solid;
+        double Gain(double exhaust, double burned)
+        {
+            double before = mass;
+            mass -= burned;
+            return exhaust * Portable.Log(before / mass);
+        }
+        double both = liquid > 0 && solid > 0 && one.Thrust > 0
+            ? Math.Min(liquid / one.Flow, solid / two.Flow) : 0;
+        double speed = both == 0 ? 0 : Gain(
+            (one.Thrust + two.Thrust) / (one.Flow + two.Flow),
+            both * (one.Flow + two.Flow));
+        speed += Gain(two.Exhaust, Math.Max(solid - both * two.Flow, 0));
+        return speed
+            + Gain(one.Exhaust, Math.Max(liquid - both * one.Flow, 0));
+    }
+
     /// <summary>To, co zostaje po odrzuceniu członu; brak = ostatni.
     /// </summary>
     [JsonIgnore]
     public Rocket? Next { get; init; }
 
-    /// <summary>To, co wtedy odpada i leci dalej samo.</summary>
+    /// <summary>To, co wtedy odpada: jeden człon albo kilka bocznych
+    /// rakiet, a każda leci dalej sama.</summary>
     [JsonIgnore]
-    public Rocket? Spent { get; init; }
+    public Rocket[] Spent { get; init; } = [];
+
+    /// <summary>
+    /// Miejsce osi tego, co odpadło, względem osi całej rakiety, m; Y to
+    /// zawsze zero.
+    /// </summary>
+    [JsonIgnore]
+    internal Vector3D Aside { get; init; }
 
     /// <summary>
     /// Jaka część ciągu idzie w bok przy największym wychyleniu dysz.
@@ -135,6 +195,18 @@ public sealed record Rocket
     /// <summary>Prędkość wylotowa gazów, m/s.</summary>
     [JsonIgnore]
     public double ExhaustVelocity => Isp * StandardGravity;
+}
+
+/// <summary>Silniki jednego rodzaju liczone razem.</summary>
+/// <param name="Fuel">Pełny zapas ich paliwa, kg.</param>
+/// <param name="Thrust">Pełny ciąg, N.</param>
+/// <param name="Exhaust">Prędkość wylotowa gazów, m/s.</param>
+/// <param name="Side">Siła w bok przy pełnym wychyleniu dysz, N.</param>
+readonly record struct Motor(
+    double Fuel, double Thrust, double Exhaust, double Side)
+{
+    /// <summary>Zużycie przy pełnym ciągu, kg/s.</summary>
+    public double Flow => Thrust > 0 ? Thrust / Exhaust : 0;
 }
 
 /// <summary>Wymiary i kolory rakiety. Wszystkie długości w metrach.</summary>

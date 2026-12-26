@@ -10,7 +10,7 @@ public static partial class SelfCheck
 
     // Zmienia się tylko razem z fizyką albo układem zapisu. Gdy różni się
     // na jednym systemie, gracze nie zobaczą tego samego świata.
-    const string WorldFingerprint = "248328BEE2EB1DBC";
+    const string WorldFingerprint = "71DC32D7A7686AEB";
 
     static void CheckNetwork(Content core)
     {

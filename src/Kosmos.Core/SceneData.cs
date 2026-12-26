@@ -232,7 +232,7 @@ struct SceneData
             Up         = view.Up.ToSingle(),
             TanY       = view.TanY,
             Rocket     = view.FromRocket.ToSingle(),
-            Flame      = craft.Burning ? (float)craft.Input.Throttle : 0,
+            Flame      = Flames.Level(craft),
             Rotation   = state.RotationOf(craft),
             StarColor  = bodies[star].Light!.Value.Linear,
             StarAngle  = (float)starAngle,

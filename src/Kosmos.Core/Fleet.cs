@@ -121,7 +121,7 @@ sealed class Fleet
         return new()
         {
             Rocket       = (camera - state.Positions[craft.Slot]).ToSingle(),
-            Flame        = craft.Burning ? (float)craft.Input.Throttle : 0,
+            Flame        = Flames.Level(craft),
             Rotation     = state.RotationOf(craft),
             Paint        = look.Body.Linear,
             HullRadius   = look.Radius,

@@ -41,9 +41,10 @@ public sealed class World
     public const int MostSpent = 16;
 
     /// <summary>Największy numer statku.</summary>
-    internal const int MostId = int.MaxValue / Assembly.MostStages - 2;
+    internal const int MostId = int.MaxValue
+        / (Assembly.MostStages * Assembly.MostParts) - 2;
 
-    const byte SaveFormat = 5;
+    const byte SaveFormat = 6;
 
     // Niżej szuka się budynków i skał, o które można zahaczyć, m.
     internal const double TallestBuilding = 400;
@@ -223,13 +224,18 @@ public sealed class World
     /// <param name="ship">Statek tuż przed odrzuceniem.</param>
     internal void Release(Craft ship)
     {
-        if (ship.Rocket.Spent is not { } spent) return;
-        if (crafts.Count(craft => craft.Parent != 0) >= MostSpent)
-            RemoveAt(crafts.FindIndex(craft => craft.Parent != 0));
-        if (crafts.Count == MaxCrafts) return;
-        // Numery ujemne nie zderzą się z tymi, które nadaje gospodarz.
-        Add(-(ship.Id * Assembly.MostStages + ship.Dropped), ship.RocketId)
-            .BreakOff(ship, spent);
+        Vector3D velocity = ship.Velocity;
+        for (int i = 0; i < ship.Rocket.Spent.Length; i++)
+        {
+            if (crafts.Count(craft => craft.Parent != 0) >= MostSpent)
+                RemoveAt(crafts.FindIndex(craft => craft.Parent != 0));
+            if (crafts.Count == MaxCrafts) return;
+            // Numery ujemne nie zderzą się z tymi od gospodarza.
+            Add(
+                -((ship.Id * Assembly.MostStages + ship.Dropped)
+                    * Assembly.MostParts + i),
+                ship.RocketId).BreakOff(ship, i, velocity);
+        }
     }
 
     void RemoveAt(int removed)
@@ -462,6 +468,7 @@ public sealed class World
         if (!Content.Rockets.ContainsKey(rocketId))
             throw new InvalidDataException("nieznana rakieta");
         if (id is 0 or > MostId or < -(MostId + 1) * Assembly.MostStages
+                * Assembly.MostParts
             || Find(id) != null)
             throw new InvalidDataException("zły numer statku");
         Add(id, rocketId).Read(reader);

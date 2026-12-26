@@ -232,9 +232,8 @@ sealed class SmokeTrail
         Craft craft, Vector3D nozzle, Vector3D direction, double air)
     {
         double speed = craft.AirVelocity.Length;
-        double exhaust = craft.Rocket.ExhaustVelocity;
-        double flow =
-            craft.Rocket.Thrust / exhaust * craft.Input.Throttle;
+        double flow = craft.FlowNow;
+        double exhaust = flow > 0 ? craft.ThrustNow / flow : 0;
         double smoke = Opacity * smokiness * flow * Math.Min(air / ThinAir, 1);
         double relative = Math.Max(exhaust - speed, 200);
         return new(

@@ -62,6 +62,9 @@ public sealed partial class Craft
     double stepMass, steering;              // steering: 0 do 1
     Vector3 spin;
     bool apart;                             // odsunął się już od statku
+    double solid;                           // kg, w chwili ostatniego kroku
+    bool lit;                               // czy paliwo stałe już się pali
+    int piece;                              // numer w Rocket.Spent statku
 
     internal Craft(World world, int index, int id, string rocketId)
     {
@@ -71,6 +74,7 @@ public sealed partial class Craft
         RocketId = rocketId;
         Rocket = world.Content.Rockets[rocketId];
         Fuel = Rocket.FuelMass;
+        solid = Rocket.Solid.Fuel;
         Charge = Rocket.Battery.Capacity;
         stepMass = Mass;
     }
@@ -100,7 +104,8 @@ public sealed partial class Craft
     /// metr wysokości; 0 = stoją prosto.
     /// </summary>
     internal Vector2 SwivelOf(PlacedPart engine) =>
-        Burning ? Gimbal * (float)engine.Type.GimbalSine : default;
+        IsFiring(engine.Type)
+            ? Gimbal * (float)engine.Type.GimbalSine : default;
 
     /// <summary>Ile członów już odrzucono.</summary>
     public int Dropped { get; private set; }
@@ -130,6 +135,9 @@ public sealed partial class Craft
 
     /// <summary>Paliwo, kg.</summary>
     public double Fuel { get; internal set; }
+
+    /// <summary>Ile z niego to paliwo stałe, kg.</summary>
+    public double Solid => Math.Min(solid, Fuel);
 
     /// <summary>Czy stoi na gruncie.</summary>
     public bool Landed { get; internal set; }
@@ -226,11 +234,37 @@ public sealed partial class Craft
     /// O ile silnik może jeszcze zmienić prędkość, m/s (wzór Ciołkowskiego).
     /// </summary>
     public double DeltaV =>
-        Rocket.ExhaustVelocity * Portable.Log(Mass / Rocket.DryMass);
+        Rocket.SpeedFrom(Fuel - Solid, Solid);
 
-    /// <summary>Czy silnik pracuje.</summary>
-    public bool Burning => 
-        Input.Throttle > 0 && Fuel > 0 && !Crashed && Powered;
+    /// <summary>Czy pracuje jakiś silnik.</summary>
+    public bool Burning => Steady || Throttled;
+
+    /// <summary>Czy pali się paliwo stałe. Zapala je pierwszy ciąg, a potem
+    /// ani ciąg, ani brak prądu go nie gasi.</summary>
+    internal bool Steady =>
+        Solid > 0 && !Crashed && (lit || Input.Throttle > 0 && Powered);
+
+    /// <summary>Czy pracują silniki, którymi steruje ciąg.</summary>
+    internal bool Throttled =>
+        Input.Throttle > 0 && Fuel > Solid && !Crashed && Powered;
+
+    /// <summary>Czy ten silnik pracującego członu teraz pali.</summary>
+    internal bool IsFiring(PartType engine) =>
+        engine.Solid ? Steady : Throttled;
+
+    /// <summary>Ciąg w tej chwili, N.</summary>
+    public double ThrustNow => Now(motor => motor.Thrust);
+
+    /// <summary>Zużycie paliwa w tej chwili, kg/s.</summary>
+    internal double FlowNow => Now(motor => motor.Flow);
+
+    // Siła w bok przy pełnym wychyleniu dysz, N.
+    double SideNow => Now(motor => motor.Side);
+
+    // Suma po silnikach, które pracują, każdy ze swoim ciągiem.
+    double Now(Func<Motor, double> what) =>
+        (Throttled ? what(Rocket.Liquid) * Input.Throttle : 0)
+            + (Steady ? what(Rocket.Solid) : 0);
 
     /// <summary>Czy leci: ani nie stoi, ani nie jest rozbity.</summary>
     public bool Flying => !Landed && !Crashed;
@@ -280,7 +314,7 @@ public sealed partial class Craft
         !Parked && (HardBurn || NearGround || Pushed != default);
 
     bool HardBurn => Burning
-        && Rocket.Thrust * Input.Throttle > GentlePush * Mass;
+        && ThrustNow > GentlePush * Mass;
 
     /// <summary>
     /// Najdłuższy krok w sekundach, który nie przeskoczy atmosfery ani gruntu.
@@ -331,10 +365,8 @@ public sealed partial class Craft
     Balance Balance => Balance.Of(Rocket, Fuel);
 
     // Największy moment od wychylonych dysz, N·m.
-    double GimbalLimit(in Balance balance) => Burning
-        ? Rocket.Thrust * Input.Throttle * Rocket.GimbalShare
-            * (balance.Center - Rocket.GimbalHeight)
-        : 0;
+    double GimbalLimit(in Balance balance) =>
+        SideNow * (balance.Center - Rocket.GimbalHeight);
 
     // Największe momenty silniczków i klap w powietrzu na osiach statku,
     // N·m.
@@ -395,8 +427,9 @@ public sealed partial class Craft
     // Kierunek ciągu przy obecnym wychyleniu dysz.
     Vector3D PushAxis()
     {
-        double x = Gimbal.X * Rocket.GimbalShare;
-        double z = Gimbal.Y * Rocket.GimbalShare;
+        double thrust = ThrustNow;
+        double share = thrust > 0 ? SideNow / thrust : 0;
+        double x = Gimbal.X * share, z = Gimbal.Y * share;
         return Turning.Rotate(
             Rotation, new(x, Math.Sqrt(1 - x * x - z * z), z));
     }
@@ -503,12 +536,32 @@ public sealed partial class Craft
         if (Parked) Rest();
         UsePower(seconds);
         FillChutes(seconds);
-        double burned = Burning ? Math.Min(FuelFlow * seconds, Fuel) : 0;
-        stepMass = Mass - burned / 2;
+        lit = Steady;
+        solid = Solid;
+        Motor liquid = Rocket.Liquid;
+        double steady = lit
+            ? Math.Min(Rocket.Solid.Flow * seconds, solid) : 0;
+        double burned = Throttled
+            ? Math.Min(
+                liquid.Flow * Input.Throttle * seconds, Fuel - solid)
+            : 0;
+        stepMass = Mass - (burned + steady) / 2;
         push = PushAxis()
-            * (burned * Rocket.ExhaustVelocity / seconds / stepMass)
+            * ((burned * liquid.Exhaust + steady * Rocket.Solid.Exhaust)
+                / seconds / stepMass)
             + Pushed / stepMass;
-        Fuel -= burned;
+        solid -= steady;
+        Fuel = Math.Max(Fuel - burned - steady, solid);
+    }
+
+    /// <summary>Ustawia zapas paliwa, stałego i ciekłego po równo.
+    /// </summary>
+    /// <param name="mass">Całe paliwo, kg.</param>
+    internal void Refuel(double mass)
+    {
+        Fuel = Math.Clamp(mass, 0, Rocket.FuelMass);
+        solid = Rocket.FuelMass > 0
+            ? Rocket.Solid.Fuel * (Fuel / Rocket.FuelMass) : 0;
     }
 
     /// <summary>Odrzuca pracujący człon, jeśli jest następny.</summary>
@@ -525,6 +578,8 @@ public sealed partial class Craft
         Charge = share * next.Battery.Capacity;
         Dropped++;
         Fuel = next.FuelMass;
+        solid = next.Solid.Fuel;
+        lit = false;
         stepMass = Mass;
         Landed = false;
         return true;
@@ -534,16 +589,29 @@ public sealed partial class Craft
     /// Zamienia świeży statek w człon, który właśnie odpada od innego.
     /// </summary>
     /// <param name="ship">Statek tuż przed odrzuceniem członu.</param>
-    /// <param name="spent">Ten człon.</param>
-    internal void BreakOff(Craft ship, Rocket spent)
+    /// <param name="number">Który to kawałek odrzucanego członu.</param>
+    /// <param name="velocity">Prędkość statku przed odrzuceniem.</param>
+    internal void BreakOff(Craft ship, int number, Vector3D velocity)
     {
+        static double Part(double left, double full, double own) =>
+            full > 0 ? own * (left / full) : 0;
+        Rocket spent = ship.Rocket.Spent[number];
+        piece = number;
         double charge = ship.ChargeShare;
         Rocket = spent;
         Parent = ship.Id;
         Dropped = ship.Dropped;
-        Fuel = Math.Min(ship.Fuel, spent.FuelMass);
+        solid = Part(
+            ship.Solid, ship.Rocket.Solid.Fuel, spent.Solid.Fuel);
+        Fuel = solid + Part(
+            ship.Fuel - ship.Solid, ship.Rocket.Liquid.Fuel,
+            spent.Liquid.Fuel);
         Charge = charge * spent.Battery.Capacity;
-        Input = new(default, 0, Switches: ship.Input.Switches);
+        // Nikt nim już nie steruje, więc pali tak, jak palił.
+        lit = ship.lit;
+        Powered = ship.Powered;
+        Input = new(
+            default, ship.Input.Throttle, Switches: ship.Input.Switches);
         SkinTemperature = ship.SkinTemperature;
         Rotation = ship.Rotation;
         spin = ship.spin;
@@ -551,12 +619,16 @@ public sealed partial class Craft
         // Odpychają się, więc wspólny pęd zostaje ten sam.
         double rest = ship.Rocket.Next!.DryMass + ship.Rocket.Next.FuelMass;
         double share = rest / (rest + Mass);
-        Vector3D kick = ship.Nose * PushOff;
+        // Boczne rakiety odskakują na boki, a człon zostaje w tyle.
+        Vector3D kick = spent.Aside == default
+            ? ship.Nose * PushOff
+            : Turning.Rotate(Rotation, spent.Aside.Unit) * -PushOff;
         Place(
             ship.Reference,
             ship.Position + Turning.Rotate(
-                Rotation, NoseAxis * (spent.Floor - ship.Rocket.Floor)),
-            ship.Velocity - kick * share);
+                Rotation,
+                spent.Aside + NoseAxis * (spent.Floor - ship.Rocket.Floor)),
+            velocity - kick * share);
         State.Velocities[ship.Slot] += kick * (1 - share);
     }
 
@@ -565,10 +637,6 @@ public sealed partial class Craft
     {
         while (Dropped < Input.Stage && DropStage()) { }
     }
-
-    // kg/s
-    double FuelFlow =>
-        Rocket.Thrust / Rocket.ExhaustVelocity * Input.Throttle;
 
     internal void AfterStep(double seconds)
     {
@@ -627,11 +695,14 @@ public sealed partial class Craft
         writer.Write(RocketId);
         writer.Write(Dropped);
         writer.Write(Parent);
+        writer.Write(piece);
         writer.Write(apart);
         writer.Write(Gimbal.X);
         writer.Write(Gimbal.Y);
         writer.Write(Filled);
         writer.Write(Fuel);
+        writer.Write(solid);
+        writer.Write(lit);
         writer.Write(Landed);
         writer.Write((byte)Damage);
         writer.Write(SkinTemperature);
@@ -666,10 +737,12 @@ public sealed partial class Craft
             Dropped++;
         }
         Parent = reader.ReadInt32();
+        piece  = reader.ReadInt32();
         apart  = reader.ReadBoolean();
         if (Parent != 0)
-            Rocket = Rocket.Spent
-                ?? throw new InvalidDataException("zły stan statku");
+            Rocket = piece >= 0 && piece < Rocket.Spent.Length
+                ? Rocket.Spent[piece]
+                : throw new InvalidDataException("zły stan statku");
         Vector2 swivel = new(reader.ReadSingle(), reader.ReadSingle());
         if (!(swivel.Length() <= 1.01f))
             throw new InvalidDataException("zły stan statku");
@@ -678,6 +751,10 @@ public sealed partial class Craft
         if (Filled is < 0 or > 1)
             throw new InvalidDataException("zły stan statku");
         Fuel      = reader.ReadFinite();
+        solid     = reader.ReadFinite();
+        lit       = reader.ReadBoolean();
+        if (solid < 0 || solid > Rocket.Solid.Fuel)
+            throw new InvalidDataException("zły stan statku");
         Landed    = reader.ReadBoolean();
         Damage    = (Damage)reader.ReadByte();
         SkinTemperature = reader.ReadFinite();

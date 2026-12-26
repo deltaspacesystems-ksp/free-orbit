@@ -23,10 +23,11 @@ sealed record EngineTone(
     /// <param name="distance">Odległość słuchacza, m.</param>
     public static EngineTone Of(Craft craft, double distance)
     {
-        double thrust = craft.Rocket.Thrust * craft.Input.Throttle;
+        double thrust = craft.ThrustNow;
         if (!craft.Burning || thrust <= 0) return Silent;
         PartType? main =
-            craft.Rocket.Engines.MaxBy(engine => engine.Type.Thrust)?.Type;
+            craft.Rocket.Engines.Select(engine => engine.Type)
+                .Where(craft.IsFiring).MaxBy(type => type.Thrust);
         FlameKind kind = main?.Flame ?? FlameKind.Kerosene;
 
         // W próżni nie słychać nic poza cichym pomrukiem przez kadłub.

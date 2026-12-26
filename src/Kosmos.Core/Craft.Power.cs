@@ -50,13 +50,13 @@ public sealed partial class Craft
         if (type.Kind == PartKind.Solar)
             return type.Power * Sunward(part, sun);
         if (type.Power > 0)
-            return type.FuelRate > 0 && Fuel == 0 ? 0
+            return type.FuelRate > 0 && Fuel <= Solid ? 0
                 : type.HalfLife == 0 ? type.Power
                 : type.Power * Portable.Pow(
                     0.5, State.Time / (type.HalfLife * Year));
         return !Powered ? 0 : type.Kind switch
         {
-            PartKind.Engine => Rocket.Engines.Contains(part) && Burning
+            PartKind.Engine => Rocket.Engines.Contains(part) && Throttled
                 ? type.Power * Input.Throttle : 0,
             PartKind.Thruster => type.Power
                 * (IdleShare + (1 - IdleShare) * steering),
@@ -121,7 +121,7 @@ public sealed partial class Craft
     {
         if (Rocket.PoweredParts.Length == 0) return;
         Grid grid = Measure(out double burnt);
-        Fuel = Math.Max(Fuel - burnt * seconds, 0);
+        Fuel = Math.Max(Fuel - burnt * seconds, Solid);
         Battery battery = Rocket.Battery;
         Charge = Math.Clamp(
             Charge - grid.Amps * battery.OpenVolts(ChargeShare) * seconds,

@@ -4,8 +4,9 @@ namespace Kosmos;
 
 /// <summary>
 /// Kształt statku do zderzeń. Ustawia się go na gruncie na najdalej
-/// wysuniętych punktach, a o budynki, skały i inne statki ociera się
-/// kulami, które wypełniają jego części.
+/// wysuniętych punktach, a o budynki i skały ociera się kulami, które
+/// wypełniają jego części. Dwa statki zderzają się siatkami, które widać:
+/// kule i skraje każdego z nich dotykają trójkątów drugiego.
 /// </summary>
 sealed class Hull
 {
@@ -14,10 +15,26 @@ sealed class Hull
     /// <param name="Radius">Promień, m.</param>
     public readonly record struct Ball(Vector3D Center, double Radius);
 
+    /// <summary>Siatka części na swoim miejscu w statku.</summary>
+    /// <param name="Model">Jej kształt.</param>
+    /// <param name="Place">Początek układu części, m.</param>
+    /// <param name="Rotation">Z układu części do układu statku.</param>
+    public readonly record struct Shell(
+        Model Model, Vector3D Place, Quaternion Rotation)
+    {
+        /// <summary>Z układu statku do układu części.</summary>
+        public Vector3D ToPart(Vector3D spot) =>
+            Turning.RotateBack(Rotation, spot - Place);
+
+        /// <summary>Z układu części do układu statku.</summary>
+        public Vector3D ToShip(Vector3D spot) =>
+            Place + Turning.Rotate(Rotation, spot);
+    }
+
     // Na każdym skrajnym punkcie siedzi mała kula, m.
     const double TipRadius = 0.1;
 
-    const int MostBalls = 14;           // na część
+    const int MostBalls = 24;           // na część
     const int Around = 16, Levels = 7;  // kierunki szukania skrajów
 
     /// <summary>Składa kształt z części.</summary>
@@ -30,6 +47,8 @@ sealed class Hull
     {
         var corners = new List<Vector3D>();
         var balls = new List<Ball>();
+        var tips = new List<Ball>();
+        var shells = new List<Shell>();
         foreach (PlacedPart part in rocket.Placed)
         {
             // Czasza spadochronu jest miękka, nie da się na niej stanąć.
@@ -37,9 +56,14 @@ sealed class Hull
             if (!models.TryGetValue(
                 part.ModelNow(open(part) && !soft), out Model? model))
                 continue;
-            Vector3D Placed(Vector3D p) => Vector3D.From(part.Place)
-                + Turning.Rotate(part.Rotation, p);
+            var shell = new Shell(
+                model, Vector3D.From(part.Place), part.Rotation);
+            Vector3D Placed(Vector3D p) => shell.ToShip(p);
+            shells.Add(shell);
             corners.AddRange(model.Extremes.Select(Placed));
+            double half = (model.Low.Y + model.High.Y) / 2.0;
+            tips.AddRange(model.Extremes.Select(p => Tip(p, half))
+                .Select(tip => tip with { Center = Placed(tip.Center) }));
             // Noga jest ukośna, więc wypełniłaby puste miejsce.
             if (part.Type.Kind != PartKind.Leg)
                 balls.AddRange(Fill(model, part.Type.Kind).Select(
@@ -50,6 +74,9 @@ sealed class Hull
         double middle =
             (Points.Max(p => p.Y) + Points.Min(p => p.Y)) / 2;
         Balls = [.. balls, .. Points.Select(p => Tip(p, middle))];
+        Shells = [.. shells];
+        Feelers = [.. balls, .. tips];
+        if (shells.Count == 0) Feelers = Balls;
         Reach = Points.Max(point => point.Length);
         Lowest = Points.Min(point => point.Y);
     }
@@ -59,6 +86,55 @@ sealed class Hull
 
     /// <summary>Kule w układzie statku.</summary>
     public Ball[] Balls { get; }
+
+    /// <summary>Siatki wszystkich części.</summary>
+    public Shell[] Shells { get; }
+
+    /// <summary>Kule, którymi statek dotyka siatek innego: wypełnienie
+    /// części i ich skraje.</summary>
+    public Ball[] Feelers { get; }
+
+    /// <summary>
+    /// Szuka miejsc, w których kule innego statku dotykają tego.
+    /// </summary>
+    /// <param name="balls">Kule tamtego.</param>
+    /// <param name="toHere">Z jego układu do układu tego statku.</param>
+    /// <param name="found">
+    /// Dostaje miejsce na siatce i odsunięcie środka kuli od niego, oba
+    /// w układzie tego statku, oraz głębokość.
+    /// </param>
+    public void Touch(
+        Ball[] balls, Func<Vector3D, Vector3D> toHere,
+        Action<Vector3D, Vector3D, double> found)
+    {
+        foreach (Ball ball in balls)
+        {
+            Vector3D center = toHere(ball.Center);
+            double far = Reach + ball.Radius;
+            if (Vector3D.Dot(center, center) > far * far) continue;
+            foreach (Shell shell in Shells)
+            {
+                Vector3D own = shell.ToPart(center);
+                if (!shell.Model.IsNear(own, ball.Radius)
+                    || shell.Model.Touch(own, ball.Radius) is not { } spot)
+                    continue;
+                Vector3D there = shell.ToShip(spot), away = center - there;
+                if (away != default)
+                    found(there, away, ball.Radius - away.Length);
+            }
+            // Rakieta bez modeli nie ma siatek.
+            if (Shells.Length > 0) continue;
+            foreach (Ball other in Balls)
+            {
+                Vector3D away = center - other.Center;
+                double gap = away.Length;
+                if (gap == 0 || gap > ball.Radius + other.Radius) continue;
+                found(
+                    other.Center + away * (other.Radius / gap), away,
+                    ball.Radius + other.Radius - gap);
+            }
+        }
+    }
 
     /// <summary>Najdalszy punkt od podstawy, m.</summary>
     public double Reach { get; }

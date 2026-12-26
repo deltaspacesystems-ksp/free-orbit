@@ -211,5 +211,54 @@ public static partial class SelfCheck
             "szybkie zderzenie niszczy oba",
             one.Damage == Damage.Impact && two.Damage == Damage.Impact,
             "30 m/s");
+        CheckBoosters(core);
+    }
+
+    // Każda boczna rakieta odpada osobno i ma kształt swojej siatki.
+    static void CheckBoosters(Content core)
+    {
+        var world = new World(core);
+        Craft ship = world.Spawn(
+            "husarz-ciezki", IndexOf(world.System, "Ziemia"));
+        Vector3D up = ship.Position.Unit;
+        ship.Place(
+            ship.Reference, up * (ship.Body.Radius + 400_000),
+            ship.Body.EastAt(up) * 7600);
+        double mass = ship.Mass;
+        world.Apply(ship.Id, new(default, 0, Stage: 1));
+        world.Advance();
+        Craft[] boosters =
+            [.. world.Crafts.Where(craft => craft.Parent == ship.Id)];
+        double pieces = ship.Mass + boosters.Sum(craft => craft.Mass);
+        for (int i = 0; i < 250; i++) world.Advance();
+        Check(
+            "boczne rakiety odpadają osobno",
+            boosters.Length == 2 && Math.Abs(pieces - mass) < 1
+                && boosters.All(craft => !craft.Crashed
+                    && Math.Abs(craft.Rocket.Placed[0].Place.X) < 1e-3)
+                && (boosters[0].Position - boosters[1].Position).Length > 20
+                && !ship.Crashed,
+            $"po 5 s {(boosters[0].Position - boosters[1].Position)
+                .Length:F0} m od siebie");
+
+        // Dwa jednakowe silniki obok siebie: szczelina 5 cm to jeszcze
+        // nie dotyk, a 5 cm głębiej już tak.
+        Hull hull = boosters[0].Hull;
+        Hull.Shell shell = hull.Shells[0];
+        double wide = shell.Model.High.X;
+        int Touches(double gap)
+        {
+            int count = 0;
+            Vector3D side = Turning.Rotate(shell.Rotation, new(1, 0, 0));
+            hull.Touch(
+                hull.Feelers, p => p + side * (2 * wide + gap),
+                (_, _, _) => count++);
+            return count;
+        }
+        int apart = Touches(0.05), close = Touches(-0.05);
+        Check(
+            "statki dotykają się tam, gdzie widać",
+            apart == 0 && close > 0,
+            $"szczelina 5 cm: {apart} miejsc, 5 cm głębiej: {close}");
     }
 }
