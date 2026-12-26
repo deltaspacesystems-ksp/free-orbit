@@ -1,0 +1,29 @@
+{
+  "name": "Europa",
+  "radius": 1560800.0,
+  "surfaceGravity": 1.31469,
+  "orbit": {
+    "around": "jowisz",
+    "distance": 671100000.0,
+    "eccentricity": 0.0094,
+    "inclination": 0.466,
+    "equatorial": true,
+    "node": 0,
+    "phase": 0
+  },
+  "spin": {
+    "day": 306895.1417,
+    "tilt": 1.988,
+    "winterAt": 155.837,
+    "phase": 180.015
+  },
+  "maps": "europa",
+  "relief": { "craters": 0.05, "hills": 0.15, "rocks": 0.1 },
+  "color": "#86837B",
+  "launchSites": [
+    {
+      "name": "Orbita Europy",
+      "latitude": 0, "longitude": 0, "orbit": 620000
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Silnik Orlik próżniowy",
+  "about": "Wielki dzwon z niobu, rozżarzony w próżni do czerwoności.",
+  "kind": "Engine",
+  "model": "silnik-orlik-prozniowy",
+  "length": 3.4,
+  "radius": 1.85,
+  "mass": 1250,
+  "thrust": 981000,
+  "isp": 348,
+  "exit": 1.45
+}

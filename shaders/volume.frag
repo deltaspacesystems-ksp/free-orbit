@@ -8,17 +8,23 @@
 #include "noise.glsl"
 #include "lightning.glsl"
 #include "shadow.glsl"
+#include "cloudshadow.glsl"
 #include "cloudmarch.glsl"
 #include "rain.glsl"
 #include "air.glsl"
 #include "rocketspace.glsl"
 #include "smoke.glsl"
+#include "relief.glsl"
 #include "terrain.glsl"
+#include "ringdepth.glsl"
+#include "gasflow.glsl"
+#include "gasclouds.glsl"
 
 layout(location = 0) in vec2 ndc;
 layout(location = 0) out vec4 outNear;      // światło i przezroczystość
 layout(location = 1) out vec4 outFar;       // światło i log2 odległości
-layout(location = 2) out vec4 outThrough;   // co zostaje ze światła tła
+layout(location = 2) out vec4 outThrough;   // co zostaje ze światła tła;
+                                            // w a tylko przez chmury
 
 // Odległość wzdłuż promienia do płaszczyzny ekranu przechodzącej przez
 // rakietę. Z daleka rakiety nie widać, więc wszystko jest za nią.
@@ -35,7 +41,8 @@ void main() {
     overcast = storm.y;
     int index = scene.bodyCount - 1;
     Body body = scene.bodies[index];
-    vec3 ray = cameraRay(ndc);
+    vec3 ray = cameraRay(
+        ndc + sampleOffset() * vec2(dFdx(ndc.x), dFdy(ndc.y)));
     vec3 center = body.up * (body.radius + body.altitude);
     float shift = jitter(pass.frameNumber);
     float split = rocketPlane(ray);
@@ -45,6 +52,8 @@ void main() {
     Medium medium = combine(
         marchClouds(index, center, ray, ground, split, shift),
         marchSmoke(index, center, ray, ground, split, shift));
+    medium = combine(
+        medium, marchGas(index, center, ray, ground, split, shift));
     medium = combine(
         medium, marchRain(index, center, ray, ground, split, shift));
     Air air = Air(vec3(0.0), vec3(1.0), vec3(1.0));
@@ -60,11 +69,14 @@ void main() {
             medium.at, medium.through, shift);
     }
 
-    vec3 near = medium.near * air.beforeCloud;
-    vec3 far = air.scattered + medium.far * air.beforeCloud;
+    // Światło odbite w powietrzu wiele razy oddaje dali błękit, który zabrało
+    // jej pierwsze odbicie. Bez tego odległe chmury byłyby różowe.
+    vec3 beforeCloud = grayed(air.beforeCloud, 0.7);
+    vec3 near = medium.near * beforeCloud;
+    vec3 far = air.scattered + medium.far * beforeCloud;
     vec3 through = air.through * medium.through;
     if (veilAt > medium.at || medium.at >= NEVER) {
-        far += veil.rgb * through;
+        far += veil.rgb * grayed(through, 0.7);
     } else {
         near = near * veil.a;
         far = far * veil.a + veil.rgb;
@@ -72,9 +84,9 @@ void main() {
     through *= veil.a;
 
     // Dokąd sięgnąć w poprzedniej klatce: do tego, co najbardziej widać.
-    bool solid = medium.through < 0.9;
+    bool solid = medium.through < 0.6;
     float at = solid ? medium.at : min(min(ground, veilAt), 1e6);
     outNear    = vec4(near, medium.nearThrough);
     outFar     = vec4(far, log2(max(at, 0.1)));
-    outThrough = vec4(through, 1.0);
+    outThrough = vec4(through, medium.through);
 }

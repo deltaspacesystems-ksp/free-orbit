@@ -1,0 +1,33 @@
+{
+  "buildings": [
+    { "model": "wyrzutnia-tulipan" },
+    { "model": "maszt-odgromowy", "east": 60, "north": 30, "scale": 0.8 },
+    { "model": "maszt-odgromowy", "east": -60, "north": 30, "scale": 0.8 },
+    { "model": "tory", "north": -92, "count": 12, "stepNorth": -100 },
+    { "model": "wagon", "north": -300, "count": 4, "stepNorth": -15 },
+    { "model": "tory", "east": -60, "north": -700, "turn": 90, "count": 5, "stepEast": 100 },
+    { "model": "wagon", "east": -90, "north": -700, "turn": 90, "count": 3, "stepEast": 15 },
+    { "model": "hangar", "north": -1230, "turn": 180, "scale": 1.25, "tint": "#D8CFB8" },
+    { "model": "magazyn", "east": -90, "north": -1180 },
+    { "model": "magazyn", "east": 90, "north": -1180, "tint": "#C9BFA5" },
+    { "model": "droga", "east": 70, "north": -120, "count": 11, "stepNorth": -100 },
+    { "model": "droga", "east": -160, "north": -1050, "turn": 90, "count": 5, "stepEast": 100 },
+    { "model": "bunkier", "east": 150, "north": -60, "turn": -60 },
+    { "model": "barak", "east": 140, "north": -300, "count": 3, "stepNorth": -45, "tint": "#D9C9A6" },
+    { "model": "barak", "east": 190, "north": -300, "count": 3, "stepNorth": -45, "tint": "#D9C9A6" },
+    { "model": "biurowiec", "east": 150, "north": -960, "tint": "#D8CFB8" },
+    { "model": "antena-duza", "east": -260, "north": -420, "turn": 20 },
+    { "model": "antena-duza", "east": -330, "north": -420, "turn": 20 },
+    { "model": "antena-srednia", "east": -260, "north": -350 },
+    { "model": "radar-kopula", "east": -200, "north": -500 },
+    { "model": "zbiorniki-lezace", "east": -110, "north": -60 },
+    { "model": "zbiorniki-stojace", "east": -120, "north": -120 },
+    { "model": "wieza-cisnien", "east": 160, "north": -160, "scale": 0.7, "tint": "#C9BFA5" },
+    { "model": "transformatory", "east": -130, "north": -190 },
+    { "model": "straznica", "east": 84, "north": -1160 },
+    { "model": "maszty-flag", "east": 110, "north": -1010 },
+    { "model": "cysterna", "east": 72, "north": -420 },
+    { "model": "cysterna", "east": 68, "north": -240, "turn": 180 },
+    { "model": "ogrodzenie", "east": -200, "north": 120, "count": 9, "stepEast": 50 }
+  ]
+}

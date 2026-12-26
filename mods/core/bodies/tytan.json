@@ -1,0 +1,48 @@
+// Mapa to zdjęcia w podczerwieni, które przebijają się przez mgłę.
+{
+  "name": "Tytan",
+  "radius": 2574760.0,
+  "surfaceGravity": 1.35429,
+  "orbit": {
+    "around": "saturn",
+    "distance": 1221870000.0,
+    "eccentricity": 0.0288,
+    "inclination": 0.306,
+    "equatorial": true,
+    "node": 0,
+    "phase": 200
+  },
+  "spin": {
+    "day": 1377741.223,
+    "tilt": 28.186,
+    "winterAt": 335.923,
+    "phase": 19.854
+  },
+  "maps": "tytan",
+  "relief": { "hills": 0.35, "rocks": 0.5 },
+  "launchSites": [
+    {
+      "name": "Huygens", "latitude": -10.3, "longitude": 167.7,
+      "complex": "huygens", "clear": 140, "deck": 4, "deckRadius": 4.5
+    },
+    { "name": "Orbita Tytana", "latitude": 0, "longitude": 0, "orbit": 1500000 }
+  ],
+  "atmosphere": {
+    "height": 600000,
+    "scaleHeight": 20000,
+    "density": 5.4,
+    "scatter": [0, 0, 0],
+    "haze": 0,
+    "wind": 1,
+    "dust": { "color": "#FFEABC", "depth": 3 },
+    // Oderwana mgła: 500 km w 2005 roku, Cassini.
+    "mist": { "altitude": 500000, "depth": 0.004 }
+  },
+  // Chmury metanowe: 5-15 km (Cassini VIMS), zwykle poniżej 1% nieba.
+  "clouds": {
+    "bottom": 5000,
+    "top": 15000,
+    "coverage": 0.02,
+    "extinction": 0.006
+  }
+}

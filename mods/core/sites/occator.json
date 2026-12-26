@@ -1,0 +1,22 @@
+{
+  "buildings": [
+    { "model": "ladowisko", "tint": "#B9BDC2" },
+    { "model": "wiertnia", "east": 60, "north": -40 },
+    { "model": "wiertnia", "east": 80, "north": -60, "turn": 60 },
+    { "model": "wiertnia", "east": 56, "north": -74, "turn": 120 },
+    { "model": "wytwornia-paliwa", "east": 84, "north": -34 },
+    { "model": "zbiorniki-lezace", "east": 106, "north": -40, "scale": 0.6 },
+    { "model": "habitat-walec", "east": 36, "north": -66 },
+    { "model": "habitat-walec", "east": 36, "north": -80 },
+    { "model": "habitat-kopula", "east": -50, "north": -50, "turn": -30 },
+    { "model": "reaktor", "east": -80, "north": -120 },
+    { "model": "pole-sloneczne", "east": -76, "north": -24 },
+    { "model": "lazik", "east": -30, "north": -40, "turn": 20 },
+    { "model": "lazik", "east": 66, "north": -24, "turn": 80 },
+    { "model": "antena-bazy", "east": -30, "north": -76, "turn": 180 },
+    { "model": "maszt-swiatel", "east": 26, "north": -26 },
+    { "model": "maszt-swiatel", "east": 68, "north": -52 },
+    { "model": "skrzynie", "east": 34, "north": 24 },
+    { "model": "flaga", "east": 24, "north": 18 }
+  ]
+}

@@ -8,6 +8,10 @@ Uruchamianie, budowa i mody: `README.md`. Rozmowa z autorem po polsku.
 ## Stałe wymagania
 
 - C# bez JIT: Release to NativeAOT. Żadnej refleksji ani ładowania DLL.
+- DLL modów wykonuje tylko własny interpreter (`Kosmos.Core/Modding`), ten
+  sam na każdym systemie. Nigdy nie oddawać ich systemowi.
+- Zmiana w `Kosmos.Mods` zmienia układ zapisów gier z modami, więc podnosi
+  `Protocol.Version`. `Engine.cs` i `Natives.Game.cs` zmieniać razem.
 - Vulkan 1.3 przez własne wiązania. Na iPhonie (IPA) przez MoltenVK.
 - Systemy: Windows, Linux (AppImage), potem iPhone. `Kosmos.Core` nie zależy
   od systemu; nowy komputer to nowa implementacja `IWindow`.
@@ -21,10 +25,15 @@ Uruchamianie, budowa i mody: `README.md`. Rozmowa z autorem po polsku.
 - `Game` nie woła `World.Apply` ani `Advance`, tylko `Session`: gra solo to
   `Host` bez gości. Każda zmiana wiadomości podnosi `Protocol.Version`.
 - Po każdej zmianie: `dotnet run --project src/Kosmos.Windows -- --test`.
+  Obraz sprawdzać przez `--proba` z README, nie przez otwieranie okna.
   Zmiana, która nie rusza fizyki, nie może zmienić odcisku świata.
 - Te pary opisują te same bajty: `SceneData.cs` i `shaders/common.glsl`,
+  `SkyLight.cs` i tabela nieba w `common.glsl` i `atmosphere.glsl`,
   `PassData` w `Renderer.Targets.cs` i `pass.glsl`, `SmokeTrail.Describe`
-  i `smoke.glsl`, `Fleet.cs` i `rocketspace.glsl`. Zmieniać razem, a potem uruchomić `./shadery.ps1`.
+  i `smoke.glsl`, `Fleet.cs` i `rocketspace.glsl`, `WakeFlow.cs`
+  i `plasma.glsl`, `Gui.cs`, `gui.cpp`
+  i `gui.glsl`, `SurfaceMap.cs` i `narzedzia/kmap.py`,
+  `RingSpot.cs` i `rings.glsl`. Zmieniać razem, a potem uruchomić `./shadery.ps1`.
 - Obraz ma działać też na zintegrowanej karcie (Intel UHD 620). Po zmianie
   shaderów porównać czas w wierszu `OBRAZ` z czasem sprzed zmiany.
 

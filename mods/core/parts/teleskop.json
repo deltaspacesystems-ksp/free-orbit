@@ -1,0 +1,10 @@
+{
+  "name": "Teleskop Sokole Oko",
+  "about": "Lustro 60 cm i kamera, która liczy pojedyncze fotony.",
+  "kind": "Science",
+  "model": "teleskop",
+  "length": 2.0,
+  "radius": 0.42,
+  "mass": 210,
+  "power": -90
+}

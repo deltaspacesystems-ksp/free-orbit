@@ -1,0 +1,16 @@
+{
+  "buildings": [
+    { "model": "ladowisko" },
+    { "model": "habitat-walec", "east": 44, "north": -36 },
+    { "model": "habitat-kopula", "east": 66, "north": -44 },
+    { "model": "wiertnia", "east": -50, "north": -36 },
+    { "model": "wytwornia-paliwa", "east": -50, "north": -60 },
+    { "model": "pole-sloneczne", "east": 86, "north": -20 },
+    { "model": "antena-bazy", "east": 40, "north": -66, "turn": 180 },
+    { "model": "lazik", "east": 30, "north": -30, "turn": 50 },
+    { "model": "maszt-swiatel", "east": 26, "north": -24 },
+    { "model": "skrzynie", "east": -30, "north": 24 },
+    { "model": "flaga", "east": 24, "north": 16 },
+    { "model": "reaktor", "east": -30, "north": -110 }
+  ]
+}

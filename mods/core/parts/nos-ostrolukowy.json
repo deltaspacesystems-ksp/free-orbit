@@ -1,0 +1,10 @@
+{
+  "name": "Nos 2 m",
+  "about": "Aluminiowy stożek z rurką do pomiaru prędkości.",
+  "kind": "Nose",
+  "model": "nos-ostrolukowy",
+  "length": 3,
+  "radius": 1.0,
+  "mass": 260,
+  "heatLimit": 1700
+}

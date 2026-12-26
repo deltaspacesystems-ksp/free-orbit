@@ -1,0 +1,12 @@
+{
+  "name": "Kabina samolotu 1,7 m",
+  "about": "Dwa miejsca, wiatrochron i dziób, który znosi żar wejścia.",
+  "kind": "Capsule",
+  "model": "nos-jaskolka",
+  "length": 3.2,
+  "radius": 0.85,
+  "mass": 780,
+  "charge": 7200,
+  "power": -120,
+  "heatLimit": 1800
+}

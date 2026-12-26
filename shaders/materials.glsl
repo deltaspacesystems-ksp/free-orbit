@@ -1,0 +1,224 @@
+// Materiały modeli. Numery jak na początku bryla.py. Wzór powstaje z miejsca
+// na powierzchni w metrach, więc jest ostry z każdej odległości.
+
+const uint PAINT = 0u, ALUMINIUM = 1u, STEEL = 2u, NOZZLE_METAL = 3u;
+const uint GOLD_FOIL = 4u, SOLAR_CELLS = 5u, GLASS = 6u, RUBBER = 7u;
+const uint ABLATOR = 8u, FOAM = 9u, CONCRETE = 10u, CORRUGATED = 11u;
+const uint LAMP = 12u, CARBON = 13u, SILVER_FOIL = 14u, WINDOWS = 15u;
+const uint FABRIC = 16u, MESH = 17u, ASPHALT = 18u, BRICK = 19u;
+const uint GRASS = 20u, BOULDER = 21u;
+
+struct Material {
+    vec3 color;
+    float metal;        // 0 albo 1
+    float rough;        // 0,05 lustro, 1 mat
+    vec3 bend;          // przechylenie normalnej, w układzie modelu
+    vec3 glow;
+};
+
+// Ile z piksela (m) zajmuje linia o połowie szerokości halfWidth, odległa
+// o gap. Cieńsza niż piksel blednie, zamiast migotać.
+float strokeAt(float gap, float halfWidth, float pixel) {
+    return clamp((halfWidth - gap) / pixel + 0.5, 0.0, 1.0)
+        * min(2.0 * halfWidth / pixel, 1.0);
+}
+
+// Odległość do najbliższej linii siatki o oczku step.
+float gridGap(float x, float step) {
+    return abs(fract(x / step + 0.5) - 0.5) * step;
+}
+
+// Szczeliny między płytami i nity wzdłuż nich.
+void addPanels(vec2 place, vec2 panels, float pixel, inout Material m) {
+    if (panels.x <= 0.0 && panels.y <= 0.0) return;
+    float across = panels.x > 0.0 ? gridGap(place.x, panels.x) : 1e3;
+    float along = panels.y > 0.0 ? gridGap(place.y, panels.y) : 1e3;
+    float seam = max(
+        strokeAt(across, 0.004, pixel), strokeAt(along, 0.004, pixel));
+    vec2 rivet = vec2(gridGap(place.x, 0.07), gridGap(place.y, 0.07));
+    float rows = max(
+        strokeAt(length(vec2(across - 0.03, rivet.y)), 0.006, pixel),
+        strokeAt(length(vec2(along - 0.03, rivet.x)), 0.006, pixel));
+    m.color *= 1.0 - 0.6 * seam - 0.22 * rows;
+    m.rough = mix(m.rough, 0.8, seam);
+    // Sąsiednie płyty nigdy nie mają identycznego odcienia.
+    vec2 number = floor(place / max(panels, vec2(1e-3)) + 0.5)
+        * step(vec2(1e-3), panels);
+    m.color *= 0.965 + 0.07 * hash(ivec3(number, 7));
+}
+
+// Pognieciona folia: każda zmarszczka odbija inny kawałek nieba.
+vec3 crumple(vec3 p, float size, float pixel) {
+    float seen = clamp(size / pixel * 0.25, 0.0, 1.0);
+    vec3 bent = vec3(0.0);
+    for (int i = 0; i < 2; i++) {
+        vec3 q = p / size;
+        bent += (vec3(
+            abs(noise(q) - 0.5), abs(noise(q.yzx + 17.0) - 0.5),
+            abs(noise(q.zxy + 41.0) - 0.5)) - 0.12) * 2.0;
+        size *= 0.4;
+    }
+    return bent * seen;
+}
+
+// Brud w dużych plamach i drobne smugi spływające po ścianie.
+float grimeAt(vec3 p, vec2 place, float seed) {
+    return 0.55 * noise(p * 0.9 + seed)
+        + 0.45 * noise(vec3(place.x * 7.0, place.y * 0.6, seed));
+}
+
+Material solarCells(vec2 place, float pixel, vec3 frame) {
+    const float cell = 0.125;
+    vec2 off = abs(fract(place / cell) - 0.5) * cell;
+    // Ogniwa mają ścięte rogi, a między nimi widać podłoże.
+    float edge = max(max(off.x, off.y) - 0.0600, off.x + off.y - 0.112);
+    float inside = clamp(0.5 - edge / pixel, 0.0, 1.0);
+    float wires = strokeAt(gridGap(place.x, cell / 24.0), 0.00025, pixel);
+    float bars = strokeAt(gridGap(place.y, cell / 3.0), 0.0011, pixel);
+    float tone = hash(ivec3(floor(place / cell), 3));
+    vec3 silicon = mix(
+        vec3(0.004, 0.008, 0.030), vec3(0.007, 0.013, 0.046), tone);
+    silicon = mix(silicon, vec3(0.42), max(0.5 * wires, bars));
+    return Material(
+        mix(frame, silicon, inside), 0.0, 0.16, vec3(0.0), vec3(0.0));
+}
+
+// Rzędy okien na ścianie budynku; nocą część świeci.
+Material windowWall(
+    vec2 place, vec2 panels, vec3 wall, float pixel, float night, float seed
+) {
+    vec2 step2 = max(panels, vec2(0.5));
+    vec2 number = floor(place / step2);
+    vec2 off = abs(fract(place / step2) - 0.5) * step2;
+    float edge = max(off.x - 0.36 * step2.x, off.y - 0.30 * step2.y);
+    float inside = clamp(0.5 - edge / pixel, 0.0, 1.0);
+    float frame = strokeAt(abs(edge), 0.035, pixel);
+    vec3 color = mix(wall, vec3(0.02, 0.026, 0.032), inside);
+    color = mix(color, vec3(0.16), frame);
+    float who = hash(ivec3(number, int(seed * 97.0)));
+    vec3 lit = who > 0.62
+        ? mix(vec3(1.0, 0.72, 0.42), vec3(0.85, 0.95, 1.0), fract(who * 9.0))
+        : vec3(0.0);
+    return Material(
+        color, 0.0, mix(0.75, 0.08, inside), vec3(0.0),
+        lit * inside * night * 0.55);
+}
+
+// kind to numer materiału, p miejsce w modelu, a night 0..1.
+Material materialAt(
+    uint kind, vec3 color, vec3 p, vec2 place, vec2 panels, float pixel,
+    float seed, float night
+) {
+    float grime = grimeAt(p, place, seed);
+    Material m = Material(color, 0.0, 0.5, vec3(0.0), vec3(0.0));
+    if (kind == PAINT) {
+        m.color *= 0.90 + 0.14 * grime;
+        m.rough = 0.34 + 0.22 * grime;
+    } else if (kind == ALUMINIUM) {
+        m.metal = 1.0;
+        m.color *= 0.86 + 0.2 * grime;
+        m.rough = 0.36 + 0.18 * grime;
+    } else if (kind == STEEL) {
+        // Szczotkowana wzdłuż obwodu.
+        float brush = noise(vec3(place.x * 3.0, place.y * 420.0, seed));
+        float seen = clamp(0.004 / pixel, 0.0, 1.0);
+        m.metal = 1.0;
+        m.color *= 0.92 + 0.1 * grime;
+        m.rough = 0.22 + 0.14 * grime + 0.1 * (brush - 0.5) * seen;
+    } else if (kind == NOZZLE_METAL) {
+        // Przegrzany metal: błękit i słoma w pasach, a przy wylocie sadza.
+        float band = noise(vec3(place.y * 5.0, 0.3, seed)) + 0.25 * grime;
+        m.metal = 1.0;
+        m.color *= mix(
+            vec3(0.85, 0.88, 1.05), vec3(1.10, 0.90, 0.66),
+            smoothstep(0.35, 0.8, band));
+        m.rough = 0.3 + 0.2 * grime;
+        // Rurki chłodzące ściankę.
+        float tubes = clamp(0.012 / pixel - 0.5, 0.0, 1.0);
+        m.color *= 1.0 - 0.3 * tubes
+            * pow(abs(sin(place.x * PI / 0.016)), 8.0);
+    } else if (kind == GOLD_FOIL || kind == SILVER_FOIL) {
+        m.metal = 1.0;
+        m.rough = 0.24;
+        m.bend = crumple(p, 0.11, pixel);
+        float tape = strokeAt(gridGap(place.y, 0.62), 0.012, pixel);
+        m.color *= 1.0 - 0.35 * tape;
+    } else if (kind == SOLAR_CELLS) {
+        m = solarCells(place, pixel, color);
+    } else if (kind == GLASS) {
+        m.rough = 0.05;
+        m.glow = vec3(1.0, 0.72, 0.42) * 0.05 * night;
+    } else if (kind == RUBBER) {
+        m.color *= 0.85 + 0.3 * grime;
+        m.rough = 0.85;
+    } else if (kind == ABLATOR) {
+        // Plaster miodu wypełniony żywicą, nadpalony w plamy.
+        vec2 cell = fract(place / 0.045 + vec2(
+            0.0, 0.5 * mod(floor(place.x / 0.045), 2.0))) - 0.5;
+        float comb = clamp(0.02 / pixel - 0.5, 0.0, 1.0)
+            * smoothstep(0.36, 0.5, max(abs(cell.x), abs(cell.y)));
+        m.color *= (0.7 + 0.6 * grime) * (1.0 - 0.35 * comb);
+        m.rough = 0.9;
+    } else if (kind == FOAM) {
+        m.color *= 0.84 + 0.3 * grime;
+        m.rough = 0.95;
+        m.bend = 0.35 * crumple(p, 0.05, pixel);
+    } else if (kind == CONCRETE) {
+        float stains = noise(p * 0.35 + seed) * noise(p * 1.7 + 9.0);
+        float grains = noise(p * 23.0);
+        float seen = clamp(0.04 / pixel, 0.0, 1.0);
+        m.color *= (0.72 + 0.65 * stains) * (1.0 + 0.2 * seen
+            * (grains - 0.5));
+        m.rough = 0.92;
+    } else if (kind == CORRUGATED) {
+        float wave = place.x * 2.0 * PI / 0.24;
+        float seen = clamp(0.09 / pixel - 0.3, 0.0, 1.0);
+        m.bend = vec3(cos(wave) * 0.55 * seen);
+        m.color *= (0.82 + 0.26 * grime);
+        m.rough = 0.5;
+    } else if (kind == LAMP) {
+        m.glow = color * (0.25 + 9.0 * night);
+    } else if (kind == CARBON) {
+        float weave = step(0.5, fract(
+            (floor(place.x / 0.006) + floor(place.y / 0.006)) * 0.5));
+        float seen = clamp(0.004 / pixel - 0.5, 0.0, 1.0);
+        m.color *= 1.0 + 0.6 * (weave - 0.5) * seen;
+        m.rough = 0.28;
+    } else if (kind == WINDOWS) {
+        return windowWall(place, panels, color, pixel, night, seed);
+    } else if (kind == FABRIC) {
+        m.color *= 0.9 + 0.2 * grime;
+        m.rough = 1.0;
+        m.bend = 0.25 * crumple(p, 0.2, pixel);
+    } else if (kind == ASPHALT) {
+        float grains = noise(p * 31.0);
+        float seen = clamp(0.03 / pixel, 0.0, 1.0);
+        m.color *= (0.7 + 0.6 * noise(p * 0.22))
+            * (1.0 + 0.35 * seen * (grains - 0.5));
+        m.rough = 0.95;
+    } else if (kind == BRICK) {
+        const vec2 brick = vec2(0.25, 0.075);
+        vec2 q = place / brick;
+        q.x += 0.5 * mod(floor(q.y), 2.0);
+        vec2 off = (0.5 - abs(fract(q) - 0.5)) * brick;
+        float joint = strokeAt(min(off.x, off.y), 0.006, pixel);
+        m.color *= 0.75 + 0.5 * hash(ivec3(floor(q), 11));
+        m.color = mix(m.color, vec3(0.32), 0.8 * joint);
+        m.rough = 0.9;
+    } else if (kind == BOULDER) {
+        // Barwa pyłu, a w niej ziarna i pęknięcia.
+        float grains = noise(p * 14.0 + seed) - 0.5;
+        float seen = clamp(0.05 / pixel, 0.0, 1.0);
+        m.color *= (0.80 + 0.4 * grime) * (1.0 + 0.7 * seen * grains);
+        m.rough = 0.95;
+        m.bend = 0.5 * crumple(p, 0.32, pixel) + 0.5 * crumple(p, 0.07, pixel);
+    } else if (kind == GRASS) {
+        m.color *= (0.6 + 0.8 * noise(p * 0.18))
+            * (0.8 + 0.4 * noise(p * 5.0));
+        m.rough = 1.0;
+    }
+    bool plated = kind == PAINT || kind == ALUMINIUM || kind == STEEL
+        || kind == CONCRETE || kind == CORRUGATED;
+    if (plated) addPanels(place, panels, pixel, m);
+    return m;
+}

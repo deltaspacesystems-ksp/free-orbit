@@ -58,7 +58,7 @@ sealed class MapScreen(Renderer renderer, Ui ui)
             ? Palette.Muted
             : Palette.Light;
         Mark(
-            $"{Typeface.Ship}", ship, color, view, IconSize,
+            $"{Icons.Ship}", ship, color, view, IconSize,
             -IconSize / 2);
     }
 
@@ -87,7 +87,7 @@ sealed class MapScreen(Renderer renderer, Ui ui)
                 (position - state.Positions[flight.Craft.Slot]).Length;
             if (!near)
                 Mark(
-                    $"{Typeface.Ship}", shown, color, view, IconSize,
+                    $"{Icons.Ship}", shown, color, view, IconSize,
                     -IconSize / 2);
             Mark(
                 $"{player.Name}  {Readout.Distance(apart)}", shown, color,
@@ -189,9 +189,9 @@ sealed class MapScreen(Renderer renderer, Ui ui)
         float top = y + (float)Math.Min(radius, ui.Height) + 9;
         ui.Text(
             name, x, top, LabelSize, color, Align.Center, Shadow);
-        float half = Ui.Measure(name, LabelSize) / 2 + 8;
+        float half = ui.Measure(name, LabelSize) / 2 + 8;
         return ui.Clicked(
-            new(x - half, y - 9, 2 * half, top - y + LabelSize + 16));
+            new(x - half, y - 9, 2 * half, top - y + LabelSize + 16), name);
     }
 
     void MarkPoint(

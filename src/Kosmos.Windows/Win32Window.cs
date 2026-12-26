@@ -11,6 +11,8 @@ namespace Kosmos.Windows;
 sealed unsafe class Win32Window : IWindow
 {
     const int StartWidth = 1280, StartHeight = 760;
+    const int HiddenWidth = 1600, HiddenHeight = 930;
+    const int OffScreen = -20000;       // px, dalej niż jakikolwiek monitor
 
     // System woła statyczną funkcję, a ona musi trafić do obiektu.
     static Win32Window? current;
@@ -19,7 +21,12 @@ sealed unsafe class Win32Window : IWindow
     readonly nint handle;
     bool closed;
 
-    public Win32Window(string title)
+    /// <param name="title">Napis na pasku okna.</param>
+    /// <param name="hidden">
+    /// Okno poza ekranem, bez miejsca na pasku zadań i bez przejmowania
+    /// klawiatury. Całkiem niewidocznego system by nie rysował.
+    /// </param>
+    public Win32Window(string title, bool hidden)
     {
         current = this;
         SetProcessDpiAwarenessContext(DpiPerMonitorAware);
@@ -34,9 +41,13 @@ sealed unsafe class Win32Window : IWindow
                 className = name,
             };
             if (RegisterClassExW(&windowClass) == 0) throw LastError();
+            int corner = hidden ? OffScreen : DefaultPosition;
             handle = CreateWindowExW(
-                0, name, name, OverlappedWindow | Visible,
-                DefaultPosition, DefaultPosition, StartWidth, StartHeight,
+                hidden ? ToolWindow | NoActivate : 0,
+                name, name, OverlappedWindow | Visible,
+                corner, corner,
+                hidden ? HiddenWidth : StartWidth,
+                hidden ? HiddenHeight : StartHeight,
                 0, 0, module, null);
             if (handle == 0) throw LastError();
         }
@@ -121,10 +132,12 @@ sealed unsafe class Win32Window : IWindow
             case Message.LeftButtonDown or Message.RightButtonDown:
                 Input.MovePointer(low, high, dragging: false);
                 if (message == Message.LeftButtonDown) Input.PressPointer();
+                else Input.PressSecond();
                 SetCapture(handle);
                 return true;
             case Message.LeftButtonUp or Message.RightButtonUp:
                 if (message == Message.LeftButtonUp) Input.ReleasePointer();
+                else Input.ReleaseSecond();
                 ReleaseCapture();
                 return true;
             case Message.MouseMove:
@@ -153,14 +166,25 @@ sealed unsafe class Win32Window : IWindow
         'N'  => Key.N,
         'P'  => Key.P,
         'M'  => Key.M,
+        'C'  => Key.C,
+        'V'  => Key.V,
         '1'  => Key.Digit1,
         '2'  => Key.Digit2,
         '3'  => Key.Digit3,
+        0x08 => Key.Backspace,
         0x09 => Key.Tab,
         0x0D => Key.Enter,
         0x10 => Key.Shift,
         0x11 => Key.Control,
         0x1B => Key.Escape,
+        0x20 => Key.Space,
+        0x23 => Key.End,
+        0x24 => Key.Home,
+        0x25 => Key.Left,
+        0x26 => Key.Up,
+        0x27 => Key.Right,
+        0x28 => Key.Down,
+        0x2E => Key.Delete,
         0x74 => Key.F5,
         0x78 => Key.F9,
         0xBC => Key.Comma,

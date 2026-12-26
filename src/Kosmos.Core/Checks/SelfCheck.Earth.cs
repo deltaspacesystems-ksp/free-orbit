@@ -10,11 +10,13 @@ public static partial class SelfCheck
     static void CheckEarth(Content core)
     {
         CheckHeights(core.Bodies["ziemia"]);
+        CheckAir(core.Bodies["ziemia"]);
         CheckSeams(core.Bodies["ziemia"]);
         CheckMorning(core);
         CheckParking(core);
         CheckEarthLaunch(core);
         CheckReentry(core);
+        CheckGlow();
     }
 
     static double HeightOf(Body body, double latitude, double longitude) =>
@@ -37,6 +39,31 @@ public static partial class SelfCheck
     }
 
     // Ściany sześcianu muszą się stykać bez uskoków.
+    // Tablice Atmosfery Wzorcowej z 1976 roku: wysokość (m), gęstość
+    // (kg/m³) i prędkość dźwięku (m/s).
+    static void CheckAir(Body earth)
+    {
+        (double Altitude, double Density, double Sound)[] table =
+        [
+            (0, 1.225, 340.29), (5000, 0.73643, 320.55),
+            (11_000, 0.36480, 295.15), (20_000, 0.088910, 295.07),
+            (40_000, 0.0039957, 317.19), (60_000, 3.0968e-4, 315.07),
+            (80_000, 1.8458e-5, 282.54),
+        ];
+        double worst = table.Max(real =>
+        {
+            Air air = earth.AirAt(real.Altitude);
+            return Math.Max(
+                Math.Abs(air.Density / real.Density - 1),
+                Math.Abs(air.SoundSpeed / real.Sound - 1));
+        });
+        Check(
+            "powietrze zgadza się z Atmosferą Wzorcową",
+            worst < 0.02 && earth.AirAt(100_000).Density is > 4e-7 and < 8e-7,
+            $"do 80 km błąd najwyżej {worst * 100:F1}%, na 100 km "
+            + $"{earth.AirAt(100_000).Density:E1} kg/m³");
+    }
+
     static void CheckSeams(Body earth)
     {
         double worst = 0;
@@ -159,6 +186,37 @@ public static partial class SelfCheck
             noseFirst.Damage == Damage.Heat,
             $"rozpada się na {noseFirst.Altitude / 1000:F0} km przy "
             + $"{nose:F0} K");
+    }
+
+    // Przy powrocie z Księżyca grzeje też światło samej plazmy.
+    // Prąd w śladzie ma być nieściśliwy, a żar nie może się mnożyć.
+    static void CheckWake()
+    {
+        var wake = new WakeFlow();
+        const int steps = 60;
+        long start = Environment.TickCount64;
+        for (int i = 0; i < steps; i++) wake.Step(aspect: 8);
+        double each = (Environment.TickCount64 - start) / (double)steps;
+        double leak = wake.Leak();
+        (float least, float most) = wake.HeatRange;
+        Check(
+            "ślad reentry wiruje jak płyn",
+            leak < 0.15 && least >= 0 && most is > 0.3f and <= 2,
+            $"rozbieżność {leak:P1}, żar {least:F2}..{most:F2}, "
+            + $"krok {each:F1} ms");
+    }
+
+    static void CheckGlow()
+    {
+        double Heat(double speed) => Heating.Flux(3.5, 0, speed, 3e-4, 300);
+        double growth = Heat(11_000) / Heat(7800);
+        double air = Math.Pow(11_000 / 7800.0, 3);
+        Check(
+            "plazma grzeje światłem powyżej 9 km/s",
+            growth > 1.1 * air && Heat(8999) < Heat(9001),
+            $"z Księżyca {Heat(11_000) / 1e6:F1} MW/m², z orbity "
+            + $"{Heat(7800) / 1e6:F1}; samo powietrze dałoby {air:F1} raza "
+            + $"więcej, a jest {growth:F1}");
     }
 
     // Zejście z orbity bez paliwa do 10 km albo do spalenia.

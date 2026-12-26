@@ -1,0 +1,10 @@
+{
+  "name": "Bateria pierścieniowa 2 m",
+  "about": "Cienki człon wypełniony ogniwami.",
+  "kind": "Battery",
+  "model": "bateria-pierscien",
+  "length": 0.3,
+  "radius": 1.0,
+  "mass": 240,
+  "charge": 190000
+}

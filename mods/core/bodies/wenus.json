@@ -1,0 +1,48 @@
+// Położenie na starcie: 21 czerwca 2026, z przybliżonych elementów orbity. Mapa to obraz radarowy, bez warstwy chmur.
+{
+  "name": "Wenus",
+  "radius": 6051800.0,
+  "surfaceGravity": 8.87003,
+  "orbit": {
+    "around": "slonce",
+    "distance": 108209474500.0,
+    "eccentricity": 0.00677672,
+    "inclination": 3.39467605,
+    "node": 333.657,
+    "periapsis": 54.923,
+    "phase": 60.206
+  },
+  "spin": {
+    "day": -20996797.02,
+    "tilt": 1.24,
+    "winterAt": 287.163,
+    "phase": 138.06
+  },
+  "maps": "wenus",
+  "relief": { "craters": 0.08, "hills": 0.45, "rocks": 1 },
+  // Skały są szare, ale lądowniki Wenera widziały je w pomarańczowym
+  // świetle spod chmur. Gra go nie liczy, więc jest już w tym kolorze.
+  "color": "#8F7048",
+  "atmosphere": {
+    "height": 250000,
+    "scaleHeight": 15900,
+    "density": 65.0,
+    "scatter": [2.8, 1.7, 0.6],
+    "haze": 0.4,
+    "wind": 3
+  },
+  // 47,5-70 km i grubość 20-40, najlepiej 30: Pioneer Venus i Venus Express.
+  "deck": {
+    "bottom": 47500,
+    "top": 70000,
+    "depth": 30,
+    "color": "#999893"
+  },
+  "launchSites": [
+    {
+      "name": "Wenera 13", "latitude": -7.5, "longitude": -57.0,
+      "complex": "wenera-13", "clear": 140, "deck": 0.3, "deckRadius": 18
+    },
+    { "name": "Orbita Wenus", "latitude": 0, "longitude": 0, "orbit": 350000 }
+  ]
+}

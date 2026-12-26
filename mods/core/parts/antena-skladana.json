@@ -1,0 +1,9 @@
+{
+  "name": "Antena składana",
+  "about": "Parasol z pozłacanej siatki, 3 metry po rozłożeniu.",
+  "kind": "Antenna",
+  "model": "antena-skladana",
+  "mass": 36,
+  "power": -60,
+  "openModel": "antena-skladana-otwarta"
+}

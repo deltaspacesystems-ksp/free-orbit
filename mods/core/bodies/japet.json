@@ -1,0 +1,29 @@
+{
+  "name": "Japet",
+  "radius": 734300.0,
+  "surfaceGravity": 0.223499,
+  "orbit": {
+    "around": "saturn",
+    "distance": 3560840000.0,
+    "eccentricity": 0.0283,
+    "inclination": 15.47,
+    "equatorial": true,
+    "node": 0,
+    "phase": 75
+  },
+  "spin": {
+    "day": 6855032.87,
+    "tilt": 37.332,
+    "winterAt": 313.265,
+    "phase": 247.734
+  },
+  "maps": "japet",
+  "relief": { "craters": 1, "rocks": 0.3 },
+  "color": "#868582",
+  "launchSites": [
+    {
+      "name": "Orbita Japeta",
+      "latitude": 0, "longitude": 0, "orbit": 290000
+    }
+  ]
+}

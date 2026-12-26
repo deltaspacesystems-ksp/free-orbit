@@ -1,0 +1,10 @@
+{
+  "name": "Koła reakcyjne",
+  "about": "Trzy koła zamachowe obracają statek samym prądem.",
+  "kind": "Thruster",
+  "model": "kola-reakcyjne",
+  "length": 0.4,
+  "radius": 0.62,
+  "mass": 85,
+  "power": -45
+}

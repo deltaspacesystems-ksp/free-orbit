@@ -1,0 +1,9 @@
+{
+  "name": "Kratownica",
+  "about": "Aluminiowe rury. Odsuwa jedno od drugiego.",
+  "kind": "Structure",
+  "model": "kratownica",
+  "length": 3.0,
+  "radius": 0.6,
+  "mass": 190
+}

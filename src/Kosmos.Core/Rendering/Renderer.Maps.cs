@@ -3,61 +3,377 @@ using static Kosmos.Vulkan.Vk;
 
 namespace Kosmos.Rendering;
 
-// Mapy prawdziwych powierzchni jako tekstury na sześcianach.
+// Mapy prawdziwych powierzchni jako tekstury na sześcianach. Na karcie są
+// tylko ciała, które zajmują najwięcej ekranu, w szczegółach takich, jakie
+// widać. Resztę wczytuje w tle, po jednej mapie naraz.
 public sealed unsafe partial class Renderer
 {
-    // Numery jak w terrain.glsl.
+    // Numery jak w terrain.glsl i clouds.glsl.
     const uint ColorMapsBinding = 10, HeightMapsBinding = 11;
-    const uint LightMapsBinding = 12;
+    const uint LightMapsBinding = 12, CloudMapsBinding = 17;
+
+    static readonly uint[] mapBindings =
+    [
+        ColorMapsBinding, HeightMapsBinding, LightMapsBinding,
+        CloudMapsBinding,
+    ];
 
     const uint CubeCompatible = 0x10;
     const uint CubeFaces = 6;
 
-    readonly List<Texture> maps = [];
+    // Tyle bajtów mapy na klatkę karta przyjmuje bez widocznego zacięcia.
+    const int CopiedPerFrame = 16 << 20;
+
+    // Mapa schodzi do mniejszej dopiero, gdy jest dużo za dokładna. Inaczej
+    // na granicy odległości wczytywałaby się w kółko.
+    const double TooDetailed = 2;
+
+    // Mapy jednego ciała; miejsce na liście to numer w shaderach.
+    sealed class MapSlot
+    {
+        public Surface? Surface;
+        public double Wanted;           // punktów na krawędź ściany
+        public readonly CardMap?[] Maps = new CardMap?[mapBindings.Length];
+    }
+
+    sealed record CardMap(Texture Texture, int Size);
+
+    // Mapa w drodze na kartę.
+    sealed class MapUpload
+    {
+        public required MapSlot Slot { get; init; }
+        public required Surface Surface { get; init; }
+        public required int Kind { get; init; }
+        public required CardMap Map { get; init; }
+        public required ulong Buffer { get; init; }
+        public required ulong Memory { get; init; }
+        public required BufferImageCopy[] Copies { get; init; }
+        public required int[] Bytes { get; init; }
+        public int Copied { get; set; }
+    }
+
+    // Co jest podpięte do zbioru jednej klatki. Wolno to zmieniać tylko
+    // wtedy, gdy karta tej klatki już nie czyta.
+    sealed class AttachedMaps
+    {
+        public readonly Surface?[] Surfaces = new Surface?[Content.MaxMapped];
+        public readonly ulong[] Views =
+            new ulong[Content.MaxMapped * mapBindings.Length];
+    }
+
+    readonly MapSlot[] slots =
+        [.. Enumerable.Range(0, Content.MaxMapped).Select(_ => new MapSlot())];
+    readonly AttachedMaps[] attached = [new(), new()];
+    readonly List<(Texture Texture, int Frames)> retired = [];
+
+    // Mapy, których nie udało się wczytać; drugi raz nie próbujemy.
+    readonly HashSet<SurfaceMap> broken = [];
+
+    Task<MapUpload>? loadingMap;
+    SurfaceMap? loadedMap;
+    MapUpload? upload;
 
     // Puste miejsca w tablicach map; tekstura musi być w każdym.
     readonly Texture noMap;
 
     /// <summary>
-    /// Wysyła mapy na kartę. Shader poznaje je po numerze na liście.
+    /// Czy wszystkie potrzebne mapy są już na karcie, w pełnych
+    /// szczegółach.
     /// </summary>
-    /// <param name="surfaces">
-    /// Najwyżej <see cref="Content.MaxMapped"/> powierzchni.
-    /// </param>
-    public void LoadMaps(IReadOnlyList<Surface> surfaces)
+    internal bool MapsReady =>
+        loadingMap == null && upload == null && NextMap() == null
+        && attached.All(maps => slots.Index().All(slot =>
+            maps.Surfaces[slot.Index] == slot.Item.Surface));
+
+    /// <summary>
+    /// Błąd ostatniej mapy, której nie dało się wczytać; po odczytaniu
+    /// znika.
+    /// </summary>
+    public string? MapTrouble
     {
-        for (uint i = 0; i < surfaces.Count; i++)
+        get => (field, field = null).Item1;
+        private set;
+    }
+
+    /// <summary>
+    /// Numer map tej powierzchni w shaderach w tej klatce albo -1, gdy nie
+    /// ma ich na karcie.
+    /// </summary>
+    public int MapNumber(Surface? surface) => surface == null
+        ? -1
+        : Array.IndexOf(attached[frameIndex].Surfaces, surface);
+
+    /// <summary>
+    /// Mówi, które mapy są potrzebne. Wołać między <see cref="Begin"/>
+    /// a <see cref="Scene"/>; nowe mapy pokażą się w którejś z następnych
+    /// klatek.
+    /// </summary>
+    /// <param name="wanted">
+    /// Powierzchnie i ile punktów na krawędź ściany się przyda, od
+    /// najważniejszej. Liczy się tylko <see cref="Content.MaxMapped"/>
+    /// pierwszych.
+    /// </param>
+    public void StreamMaps(
+        ReadOnlySpan<(Surface Surface, double Wanted)> wanted)
+    {
+        wanted = wanted[..Math.Min(wanted.Length, slots.Length)];
+        foreach (MapSlot slot in slots)
+            if (slot.Surface != null && Find(wanted, slot.Surface) < 0)
+                Vacate(slot);
+        foreach (var (surface, size) in wanted)
         {
-            Surface surface = surfaces[(int)i];
-            LoadMap(ColorMapsBinding, i, surface.Color);
-            LoadMap(HeightMapsBinding, i, surface.Height);
-            LoadMap(LightMapsBinding, i, surface.Lights);
+            MapSlot slot = SlotOf(surface) ?? SlotOf(null)!;
+            (slot.Surface, slot.Wanted) = (surface, size);
+        }
+        if (upload == null) TakeLoaded();
+        if (upload != null) ContinueUpload();
+        else if (loadingMap == null && NextMap() is { } next)
+            StartLoading(next);
+    }
+
+    static int Find(
+        ReadOnlySpan<(Surface Surface, double Wanted)> wanted,
+        Surface surface)
+    {
+        for (int i = 0; i < wanted.Length; i++)
+            if (ReferenceEquals(wanted[i].Surface, surface)) return i;
+        return -1;
+    }
+
+    MapSlot? SlotOf(Surface? surface) => Array.Find(
+        slots, slot => ReferenceEquals(slot.Surface, surface));
+
+    void Vacate(MapSlot slot)
+    {
+        slot.Surface = null;
+        for (int kind = 0; kind < slot.Maps.Length; kind++)
+            Replace(slot, kind, null);
+    }
+
+    void Replace(MapSlot slot, int kind, CardMap? map)
+    {
+        // Obie klatki muszą najpierw przestać jej używać.
+        if (slot.Maps[kind] is { } old)
+            retired.Add((old.Texture, FrameCount + 1));
+        slot.Maps[kind] = map;
+    }
+
+    static SurfaceMap? MapOf(Surface surface, int kind) =>
+        mapBindings[kind] switch
+        {
+            ColorMapsBinding  => surface.Color,
+            HeightMapsBinding => surface.Height,
+            LightMapsBinding  => surface.Lights,
+            _                 => surface.Clouds,
+        };
+
+    // Najpierw cokolwiek dla każdego ciała, potem szczegóły tych, którym
+    // brakuje ich najbardziej.
+    (MapSlot Slot, int Kind, int Size)? NextMap()
+    {
+        (MapSlot, int, int)? best = null;
+        double mostUrgent = 0;
+        foreach (MapSlot slot in slots)
+        {
+            if (slot.Surface is not { } surface) continue;
+            for (int kind = 0; kind < slot.Maps.Length; kind++)
+            {
+                if (MapOf(surface, kind) is not { } map
+                    || broken.Contains(map)) continue;
+                int now = slot.Maps[kind]?.Size ?? 0;
+                int size = now == 0
+                    ? map.SizeFor(0)
+                    : map.SizeFor(slot.Wanted);
+                double urgent = now == 0 ? double.MaxValue
+                    : size > now ? slot.Wanted / now
+                    : map.SizeFor(slot.Wanted * TooDetailed) < now ? 1e-3
+                    : 0;
+                if (urgent <= mostUrgent) continue;
+                (best, mostUrgent) = ((slot, kind, size), urgent);
+            }
+        }
+        return best;
+    }
+
+    void StartLoading((MapSlot Slot, int Kind, int Size) next)
+    {
+        Surface surface = next.Slot.Surface!;
+        SurfaceMap map = MapOf(surface, next.Kind)!;
+        loadedMap = map;
+        loadingMap = Task.Run(() =>
+            LoadMap(next.Slot, surface, next.Kind, map, next.Size));
+    }
+
+    void TakeLoaded()
+    {
+        if (loadingMap is not { IsCompleted: true } finished) return;
+        loadingMap = null;
+        if (finished.IsCompletedSuccessfully)
+        {
+            upload = finished.Result;
+            return;
+        }
+        // Zostaje to, co było: mniej dokładna mapa albo sam kolor.
+        broken.Add(loadedMap!);
+        MapTrouble = finished.Exception!.InnerException!.Message;
+    }
+
+    // Działa w tle. Tworzyć obrazy i bufory wolno z każdego wątku, tylko
+    // kolejka karty należy do rysowania.
+    // shortcut: gdy karcie zabraknie pamięci w połowie, to, co już
+    // powstało, zwolni dopiero koniec gry.
+    MapUpload LoadMap(
+        MapSlot slot, Surface surface, int kind, SurfaceMap map, int size)
+    {
+        var (buffer, memory, mapped) =
+            CreateBuffer(map.BytesFrom(size), BufferUsage.TransferSource);
+        map.Read(size, mapped);
+        var (copies, bytes) = DescribeCopies(
+            size,
+            [
+                .. Enumerable.Range(0, map.LevelsFrom(size))
+                    .Select(level => map.FaceBytes(size >> level)),
+            ]);
+        Format format = map.Kind switch
+        {
+            MapKind.Color  => Format.Bc1RgbSrgb,
+            MapKind.Clouds => Format.Bc3RgbaUnorm,
+            _              => Format.R16Unorm,
+        };
+        return new()
+        {
+            Slot    = slot,
+            Surface = surface,
+            Kind    = kind,
+            Map     = new(CreateCube(format, size, map.LevelsFrom(size)), size),
+            Buffer  = buffer,
+            Memory  = memory,
+            Copies  = copies,
+            Bytes   = bytes,
+        };
+    }
+
+    // Przesyła mapę po kawałku na klatkę, a po ostatnim ją podmienia.
+    void ContinueUpload()
+    {
+        MapUpload now = upload!;
+        nint commands = CurrentFrame.Commands;
+        ulong image = now.Map.Texture.Image;
+        if (now.Copied == 0)
+            Transition(commands, image, ImageUse.Created, ImageUse.Filled);
+        int first = now.Copied, bytes = 0;
+        while (now.Copied < now.Copies.Length && bytes < CopiedPerFrame)
+            bytes += now.Bytes[now.Copied++];
+        fixed (BufferImageCopy* copies = now.Copies)
+            vkCmdCopyBufferToImage(
+                commands, now.Buffer, image, ImageLayout.TransferDestination,
+                (uint)(now.Copied - first), copies + first);
+        if (now.Copied < now.Copies.Length) return;
+
+        Transition(commands, image, ImageUse.Filled, ImageUse.Sampled);
+        upload = null;
+        retiredBuffers.Add((now.Buffer, now.Memory, FrameCount + 1));
+        // W czasie wczytywania ciało mogło zniknąć z oczu.
+        if (ReferenceEquals(now.Slot.Surface, now.Surface))
+            Replace(now.Slot, now.Kind, now.Map);
+        else
+            retired.Add((now.Map.Texture, FrameCount + 1));
+    }
+
+    readonly List<(ulong Buffer, ulong Memory, int Frames)> retiredBuffers =
+        [];
+
+    // Woła się na początku klatki, gdy karta skończyła jej poprzednią
+    // wersję, a przed podpięciem zbioru do poleceń.
+    void AttachNewMaps()
+    {
+        AttachedMaps now = attached[frameIndex];
+        for (int number = 0; number < slots.Length; number++)
+        {
+            MapSlot slot = slots[number];
+            for (int kind = 0; kind < slot.Maps.Length; kind++)
+            {
+                Texture texture = slot.Maps[kind]?.Texture ?? noMap;
+                ref ulong view =
+                    ref now.Views[number * mapBindings.Length + kind];
+                if (view == texture.View) continue;
+                AttachMap(
+                    CurrentFrame.Set, mapBindings[kind], (uint)number,
+                    texture);
+                view = texture.View;
+            }
+            now.Surfaces[number] = Complete(slot) ? slot.Surface : null;
+        }
+        DestroyRetired();
+    }
+
+    // Czy ma już wszystkie swoje mapy, choćby niedokładne.
+    bool Complete(MapSlot slot) => slot.Surface is { } surface
+        && slot.Maps.Index().All(map => map.Item != null
+            || MapOf(surface, map.Index) is not { } missing
+            || broken.Contains(missing) && missing != surface.Color);
+
+    void DestroyRetired()
+    {
+        for (int i = retired.Count - 1; i >= 0; i--)
+        {
+            var (texture, left) = retired[i];
+            if (left > 1)
+            {
+                retired[i] = (texture, left - 1);
+                continue;
+            }
+            Destroy(texture);
+            retired.RemoveAt(i);
+        }
+        for (int i = retiredBuffers.Count - 1; i >= 0; i--)
+        {
+            var (buffer, memory, left) = retiredBuffers[i];
+            if (left > 1)
+            {
+                retiredBuffers[i] = (buffer, memory, left - 1);
+                continue;
+            }
+            DestroyBuffer(buffer, memory);
+            retiredBuffers.RemoveAt(i);
         }
     }
 
-    void LoadMap(uint binding, uint number, SurfaceMap? map)
+    void DestroyBuffer(ulong buffer, ulong memory)
     {
-        if (map == null) return;
-        Texture texture = UploadCube(
-            map.Texels,
-            map.Kind == MapKind.Color ? Format.Bc1RgbSrgb : Format.R16Unorm,
-            map.Size,
-            [.. Enumerable.Range(0, map.Levels).Select(map.FaceBytes)]);
-        maps.Add(texture);
-        foreach (Frame frame in frames)
-            AttachMap(frame.Set, binding, number, texture);
+        vkDestroyBuffer(device, buffer, null);
+        vkFreeMemory(device, memory, null);
     }
 
+    // Karta już nic nie robi.
+    void DestroyMaps()
+    {
+        if (loadingMap != null)
+        {
+            Task.WaitAny(loadingMap);
+            TakeLoaded();
+        }
+        if (upload is { } waiting)
+        {
+            Destroy(waiting.Map.Texture);
+            DestroyBuffer(waiting.Buffer, waiting.Memory);
+        }
+        foreach (var (texture, _) in retired) Destroy(texture);
+        foreach (var (buffer, memory, _) in retiredBuffers)
+            DestroyBuffer(buffer, memory);
+        foreach (MapSlot slot in slots)
+            foreach (CardMap? map in slot.Maps)
+                if (map != null) Destroy(map.Texture);
+        Destroy(noMap);
+    }
+
+    // Zbiory klatek dostaną ją na początku swoich pierwszych klatek.
     Texture CreateNoMap()
     {
-        Texture black = UploadCube(
-            new byte[CubeFaces * sizeof(ushort)], Format.R16Unorm, 1,
-            [sizeof(ushort)]);
-        foreach (Frame frame in frames)
-            for (uint binding = ColorMapsBinding;
-                binding <= LightMapsBinding; binding++)
-                for (uint i = 0; i < Content.MaxMapped; i++)
-                    AttachMap(frame.Set, binding, i, black);
+        Texture black = CreateCube(Format.R16Unorm, 1, 1);
+        Fill(
+            black.Image, new byte[CubeFaces * sizeof(ushort)],
+            DescribeCopies(1, [sizeof(ushort)]).Copies);
         return black;
     }
 
@@ -81,9 +397,7 @@ public sealed unsafe partial class Renderer
         vkUpdateDescriptorSets(device, 1, &write, 0, null);
     }
 
-    // faceBytes to rozmiar jednej ściany na kolejnych poziomach.
-    Texture UploadCube(
-        ReadOnlySpan<byte> texels, Format format, int size, int[] faceBytes)
+    Texture CreateCube(Format format, int size, int levels)
     {
         var info = new ImageCreateInfo
         {
@@ -91,7 +405,7 @@ public sealed unsafe partial class Renderer
             imageType   = ImageType.Type2D,
             format      = format,
             extent      = Square(size),
-            mipLevels   = (uint)faceBytes.Length,
+            mipLevels   = (uint)levels,
             arrayLayers = CubeFaces,
             samples     = 1,
             usage       = ImageUsage.TransferDestination | ImageUsage.Sampled,
@@ -99,27 +413,37 @@ public sealed unsafe partial class Renderer
         ulong image;
         Check(vkCreateImage(device, &info, null, &image));
         ulong memory = AllocateFor(image);
+        return new(
+            image, memory, CreateView(image, ImageViewType.Cube, format));
+    }
 
-        var copies = new BufferImageCopy[faceBytes.Length];
+    // Osobna kopia dla każdej ściany na każdym poziomie. faceBytes to
+    // rozmiar jednej ściany na kolejnych poziomach.
+    static (BufferImageCopy[] Copies, int[] Bytes) DescribeCopies(
+        int size, int[] faceBytes)
+    {
+        var copies = new BufferImageCopy[faceBytes.Length * CubeFaces];
+        var bytes = new int[copies.Length];
         ulong offset = 0;
-        for (int level = 0; level < copies.Length; level++)
+        for (int i = 0; i < copies.Length; i++)
         {
-            copies[level] = new()
+            int level = i / (int)CubeFaces;
+            copies[i] = new()
             {
                 bufferOffset     = offset,
                 imageSubresource =
                 {
-                    aspectMask = ImageAspect.Color,
-                    mipLevel   = (uint)level,
-                    layerCount = CubeFaces,
+                    aspectMask     = ImageAspect.Color,
+                    mipLevel       = (uint)level,
+                    baseArrayLayer = (uint)i % CubeFaces,
+                    layerCount     = 1,
                 },
                 imageExtent      = Square(size >> level),
             };
-            offset += (ulong)faceBytes[level] * CubeFaces;
+            bytes[i] = faceBytes[level];
+            offset += (ulong)bytes[i];
         }
-        Fill(image, texels, copies);
-        return new(
-            image, memory, CreateView(image, ImageViewType.Cube, format));
+        return (copies, bytes);
     }
 
     static Extent3D Square(int size) => new()

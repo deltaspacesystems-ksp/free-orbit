@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Mod, na którym testy sprawdzają interpreter. -->
+  <PropertyGroup>
+    <AssemblyName>Kosmos.TestMod</AssemblyName>
+    <Optimize>true</Optimize>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Kosmos.Mods\Kosmos.Mods.csproj" />
+  </ItemGroup>
+</Project>

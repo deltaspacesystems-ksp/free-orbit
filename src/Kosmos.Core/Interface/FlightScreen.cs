@@ -11,12 +11,18 @@ namespace Kosmos.Interface;
 /// Liczba, która w tej chwili nic nie znaczy, znika.
 /// </summary>
 /// <param name="ui">Interfejs, na którym rysuje.</param>
+/// <param name="arranger">Stawia przyrządy tam, gdzie chce gracz.</param>
 /// <param name="act">Wykonuje polecenie po kliknięciu przycisku.</param>
-sealed class FlightScreen(Ui ui, Action<Command> act)
+sealed class FlightScreen(
+    Ui ui, Arranger arranger, Action<Command> act)
 {
     const float Margin = 26, Column = 100;
     const float SmallText = 7.5f, ValueText = 9.5f, BigText = 19;
     const float BallRadius = 66, DialRadius = 75;
+
+    // Domyślne obszary przyrządów, do przeciągania.
+    const float RowWidth = 3 * Column + 24, RowHeight = 62;
+    const float BallWidth = 460;
 
     // Od tego ułamka wytrzymałości cieplnej i od tylu g liczby ostrzegają.
     const double Hot = 0.75, HeavyLoad = 6;
@@ -42,15 +48,35 @@ sealed class FlightScreen(Ui ui, Action<Command> act)
             new(0, 0, ui.Width, 96), Palette.Shade with { W = 0.6f },
             new(1, 1, 1, 0));
 
-        DrawTime(flight);
-        DrawPlayers(flight);
         DrawSwitches(flight);
         DrawMessage(craft);
+
+        const float edge = 12;
+        arranger.Enter(
+            "Czas", new(Margin - edge, Margin - edge, 212, 34));
+        DrawTime(flight);
+        DrawModRows(flight, DrawPlayers(flight));
+
+        var row = new Area(
+            Margin - edge, ui.Height - Margin - 48, RowWidth, RowHeight);
+        arranger.Enter("Orbita", row);
         DrawRow(DescribeOrbit(flight), Margin, Column, Align.Left);
+
+        arranger.Enter(
+            "Stan rakiety", row with { X = ui.Width - row.Right });
         DrawRow(
             DescribeState(craft), ui.Width - Margin, -Column, Align.Right);
-        return DrawBall(flight, throttle);
+
+        arranger.Enter("Kula", new(
+            (ui.Width - BallWidth) / 2, BallCenter.Y - DialRadius - 4,
+            BallWidth, 2 * DialRadius + 8));
+        throttle = DrawBall(flight, throttle);
+        arranger.Leave();
+        return throttle;
     }
+
+    Vector2 BallCenter =>
+        new(ui.Width / 2, ui.Height - Margin - BallRadius + 4);
 
     void DrawTime(in Flight flight)
     {
@@ -70,10 +96,11 @@ sealed class FlightScreen(Ui ui, Action<Command> act)
     }
 
     // Kto gra i jakiego tempa czasu chce; obowiązuje najwolniejsze.
-    void DrawPlayers(in Flight flight)
+    // Zwraca wysokość pierwszego wolnego wiersza.
+    float DrawPlayers(in Flight flight)
     {
-        if (flight.Players.Count < 2) return;
         float y = Margin + 32;
+        if (flight.Players.Count < 2) return y;
         foreach (Player player in flight.Players)
         {
             bool own = player.CraftId == flight.Craft.Id;
@@ -84,6 +111,21 @@ sealed class FlightScreen(Ui ui, Action<Command> act)
                 ui.Text(
                     $"×{player.Warp}", Margin + width + 8, y, 8,
                     Palette.Signal, shadow: 0.5f);
+            y += 17;
+        }
+        return y + 8;
+    }
+
+    // To, co mody pokazują przez Ship.Show.
+    void DrawModRows(in Flight flight, float y)
+    {
+        foreach (var (label, value)
+            in flight.World.ModScreen.RowsFor(flight.Craft))
+        {
+            float width = ui.Text(
+                label, Margin, y, 8, Palette.Muted, shadow: 0.5f);
+            ui.Text(
+                value, Margin + width + 8, y, 8, Palette.Light, shadow: 0.5f);
             y += 17;
         }
     }
@@ -185,8 +227,7 @@ sealed class FlightScreen(Ui ui, Action<Command> act)
     double DrawBall(in Flight flight, double throttle)
     {
         Craft craft = flight.Craft;
-        var center = new Vector2(
-            ui.Width / 2, ui.Height - Margin - BallRadius + 4);
+        Vector2 center = BallCenter;
         (string course, string pitch) =
             ball.Draw(flight, center, BallRadius);
         throttle = ui.Lever(center, DialRadius, throttle, Palette.Light);
@@ -204,7 +245,9 @@ sealed class FlightScreen(Ui ui, Action<Command> act)
     {
         float right = center.X - DialRadius - 52, top = center.Y - 32;
         ui.Text(
-            craft.NearGround ? "Względem gruntu" : "Prędkość", right, top,
+            !craft.NearGround ? "Prędkość"
+                : craft.Body.Gas != null ? "Względem chmur"
+                : "Względem gruntu", right, top,
             SmallText, Palette.Muted, Align.Right);
         ui.Text(
             Readout.Speed(craft.Heading.Length), right, top + 15, BigText,
@@ -219,11 +262,13 @@ sealed class FlightScreen(Ui ui, Action<Command> act)
     {
         float left = center.X + DialRadius + 24, top = center.Y - 32;
         ui.Text(
-            craft.NearGround ? "Nad gruntem" : "Nad poziomem morza", left,
-            top, SmallText, Palette.Muted);
+            craft.Body.Gas != null ? "Nad poziomem 1 bara"
+                : craft.NearGround ? "Nad gruntem" : "Nad poziomem morza",
+            left, top, SmallText, Palette.Muted);
         ui.Text(
             Readout.Distance(
-                craft.NearGround ? craft.Height : craft.Altitude),
+                craft.NearGround && craft.Body.Gas == null
+                    ? craft.Height : craft.Altitude),
             left, top + 15, BigText, Palette.Light);
         double climb = Dot(craft.SurfaceVelocity, craft.Position.Unit);
         ui.Text(
@@ -237,11 +282,11 @@ sealed class FlightScreen(Ui ui, Action<Command> act)
         var top = new Area(
             center.X - DialRadius - 14 - size, center.Y - step - size / 2,
             size, size);
-        Hold(craft, top, Typeface.Prograde, "przód, 1",
+        Hold(craft, top, Icons.Prograde, "przód, 1",
             Attitude.Prograde, Command.Prograde);
-        Hold(craft, top with { Y = top.Y + step }, Typeface.Retrograde,
+        Hold(craft, top with { Y = top.Y + step }, Icons.Retrograde,
             "tył, 2", Attitude.Retrograde, Command.Retrograde);
-        Hold(craft, top with { Y = top.Y + 2 * step }, Typeface.Vertical,
+        Hold(craft, top with { Y = top.Y + 2 * step }, Icons.Vertical,
             "pion, 3", Attitude.Vertical, Command.Vertical);
     }
 

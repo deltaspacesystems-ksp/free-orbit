@@ -1,0 +1,29 @@
+{
+  "name": "Ganimedes",
+  "radius": 2631200.0,
+  "surfaceGravity": 1.42821,
+  "orbit": {
+    "around": "jowisz",
+    "distance": 1070400000.0,
+    "eccentricity": 0.0013,
+    "inclination": 0.177,
+    "equatorial": true,
+    "node": 0,
+    "phase": 90
+  },
+  "spin": {
+    "day": 618182.701,
+    "tilt": 2.123,
+    "winterAt": 148.701,
+    "phase": 270.006
+  },
+  "maps": "ganimedes",
+  "relief": { "craters": 0.6, "hills": 0.2, "rocks": 0.3 },
+  "color": "#86837D",
+  "launchSites": [
+    {
+      "name": "Orbita Ganimedesa",
+      "latitude": 0, "longitude": 0, "orbit": 1100000
+    }
+  ]
+}

@@ -6,8 +6,6 @@ namespace Kosmos;
 /// <summary>Gwiazda, planeta albo księżyc z pliku w <c>bodies/</c>.</summary>
 public sealed record Body
 {
-    const double HeatRatio = 1.4;       // cp/cv powietrza
-
     /// <summary>Nazwa na ekranie.</summary>
     public required string Name { get; init; }
 
@@ -48,6 +46,27 @@ public sealed record Body
     /// </summary>
     public string? Maps { get; init; }
 
+    /// <summary>
+    /// Prawdziwy średni kolor ciała, do którego gra przebarwia mapę; brak =
+    /// kolory takie jak w mapie. Kolory z pomiarów liczy narzedzia/barwy.py.
+    /// </summary>
+    public Color? Color { get; init; }
+
+    /// <summary>Z czego jest powierzchnia z mapy.</summary>
+    public GroundKind Ground { get; init; }
+
+    /// <summary>Rzeźba drobniejsza niż mapa; brak = gładko.</summary>
+    public Relief? Relief { get; init; }
+
+    /// <summary>Pierścienie w płaszczyźnie równika.</summary>
+    public Rings? Rings { get; init; }
+
+    /// <summary>Pokrywa chmur zamiast <see cref="Clouds"/>.</summary>
+    public CloudDeck? Deck { get; init; }
+
+    /// <summary>Tylko gdy <see cref="Ground"/> to gaz.</summary>
+    public GasLayers? Gas { get; init; }
+
     /// <summary>Wczytane mapy; brak = powierzchnia wymyślona.</summary>
     [JsonIgnore]
     public Surface? Surface { get; init; }
@@ -62,15 +81,29 @@ public sealed record Body
 
     /// <summary>Najwyższe miejsce na powierzchni, m.</summary>
     [JsonIgnore]
-    public double HighestGround => Surface?.Height?.Highest ?? 0;
+    public double HighestGround =>
+        (Surface?.Height?.Highest ?? 0) + (Relief?.Most ?? 0);
 
     /// <summary>
-    /// Prędkość dźwięku, m/s. Wynika z tego, jak szybko rzednie powietrze,
-    /// bo jedno i drugie zależy od jego temperatury.
+    /// Stan powietrza na wysokości w metrach; same zera w próżni.
     /// </summary>
-    [JsonIgnore]
-    public double SoundSpeed => Math.Sqrt(
-        HeatRatio * SurfaceGravity * (Atmosphere?.ScaleHeight ?? 0));
+    public Air AirAt(double altitude) =>
+        Atmosphere is { } air && altitude < air.Height
+            ? air.At(altitude, Radius, SurfaceGravity)
+            : default;
+
+    /// <summary>
+    /// Kierunek od środka ciała, w jego układzie, do miejsca o podanej
+    /// szerokości i długości w stopniach.
+    /// </summary>
+    internal static Vector3D Toward(double latitude, double longitude)
+    {
+        (double sinUp, double cosUp) =
+            Math.SinCos(double.DegreesToRadians(latitude));
+        (double sinEast, double cosEast) =
+            Math.SinCos(double.DegreesToRadians(longitude));
+        return new(cosUp * sinEast, cosUp * cosEast, -sinUp);
+    }
 
     /// <summary>Kierunek od środka do bieguna północnego.</summary>
     [JsonIgnore]
@@ -83,14 +116,41 @@ public sealed record Body
     /// <summary>
     /// Wysokość gruntu w metrach w kierunku podanym w układzie ciała.
     /// </summary>
-    public double GroundAt(Vector3D direction) =>
-        Surface?.Height?.HeightAt(direction) ?? 0;
+    public double GroundAt(Vector3D direction)
+    {
+        double height = TerrainAt(direction);
+        foreach (LaunchSite site in LaunchSites)
+            if (site.Deck > 0 && site.HasDeckAt(direction.Unit, Radius))
+                return height + site.Deck;
+        return height;
+    }
+
+    /// <summary>To samo bez stołów startowych, m.</summary>
+    internal double TerrainAt(Vector3D direction)
+    {
+        if (Gas is { } gas) return gas.Floor;
+        double ground = Surface?.Height?.HeightAt(direction) ?? 0;
+        if (Relief is not { } relief) return ground;
+        Vector3D q = direction.Unit;
+        double height = ground + ReliefMap.HeightAt(
+            relief, q, Radius, ground, Ground == GroundKind.Living);
+        foreach (LaunchSite site in LaunchSites)
+        {
+            if (site.Orbit > 0) continue;
+            double wild = site.WildnessAt(q, Radius);
+            if (wild == 1) continue;
+            double level = LevelOf(site);
+            height = level + (height - level) * wild;
+        }
+        return height;
+    }
+
+    /// <summary>Wysokość wyrównanego terenu platformy, m.</summary>
+    internal double LevelOf(LaunchSite site) =>
+        Surface?.Height?.HeightAt(site.Direction) ?? 0;
 
     /// <summary>Gęstość powietrza (kg/m³) na wysokości w metrach.</summary>
-    public double AirDensity(double altitude) =>
-        Atmosphere is { } air && altitude < air.Height
-            ? air.Density * Math.Exp(-Math.Max(altitude, 0) / air.ScaleHeight)
-            : 0;
+    public double AirDensity(double altitude) => AirAt(altitude).Density;
 
     /// <summary>
     /// Prędkość gruntu (m/s) wynikająca z obrotu, w punkcie podanym względem
@@ -117,6 +177,83 @@ public sealed record Body
         Cross(NorthPole, position).Unit;
 }
 
+/// <summary>
+/// Z czego jest powierzchnia. Numery jak w common.glsl.
+/// </summary>
+[JsonConverter(typeof(JsonStringEnumConverter<GroundKind>))]
+public enum GroundKind
+{
+    /// <summary>Skały, kratery i pył.</summary>
+    Rock,
+
+    /// <summary>
+    /// Niebieskie miejsca na mapie to morza, a zielone porastają rośliny.
+    /// </summary>
+    Living,
+
+    /// <summary>Same chmury; patrz <see cref="GasLayers"/>.</summary>
+    Gas,
+}
+
+/// <summary>
+/// Pokrywa chmur bez przerw nad całym ciałem, jak na Wenus.
+/// </summary>
+public sealed record CloudDeck
+{
+    /// <summary>Wysokość podstawy, m.</summary>
+    public required float Bottom { get; init; }
+
+    /// <summary>Wysokość wierzchu, m.</summary>
+    public required float Top { get; init; }
+
+    /// <summary>Grubość optyczna.</summary>
+    public required float Depth { get; init; }
+
+    /// <summary>Barwa oglądana z kosmosu.</summary>
+    public required Color Color { get; init; }
+}
+
+/// <summary>
+/// Chmury planety gazowej. Wysokości w metrach od poziomu, na którym
+/// ciśnienie wynosi 1 bar, czyli od <see cref="Body.Radius"/>.
+/// </summary>
+public sealed record GasLayers
+{
+    /// <summary>Szczyty najwyższych chmur.</summary>
+    public required float CloudTop { get; init; }
+
+    /// <summary>Od tej wysokości w dół jest już tylko mrok.</summary>
+    public required float CloudBottom { get; init; }
+
+    /// <summary>Grubość optyczna całej warstwy chmur.</summary>
+    public required float Depth { get; init; }
+
+    /// <summary>Tu ciśnienie zgniata każdy statek.</summary>
+    public required float Floor { get; init; }
+
+    /// <summary>Wiatry, wiry i pioruny; brak = spokojne chmury.</summary>
+    public GasStorms? Storms { get; init; }
+}
+
+/// <summary>
+/// Pierścienie z lodowych okruchów. Układ jasnych i ciemnych pasów jest taki
+/// jak u Saturna, rozciągnięty między podane krawędzie.
+/// </summary>
+public sealed record Rings
+{
+    /// <summary>Wewnętrzna krawędź od środka ciała, m.</summary>
+    public required double Inner { get; init; }
+
+    /// <summary>Zewnętrzna krawędź od środka ciała, m.</summary>
+    public required double Outer { get; init; }
+
+    /// <summary>
+    /// Grubość, m. Prawdziwe mają kilkadziesiąt metrów, ale w takich nie
+    /// byłoby gdzie wlecieć.
+    /// </summary>
+    public required double Thickness { get; init; }
+}
+
 /// <summary>Miejsce na powierzchni, z którego startują rakiety.</summary>
 public sealed record LaunchSite
 {
@@ -129,20 +266,51 @@ public sealed record LaunchSite
     /// <summary>Długość geograficzna, stopnie; na zachodzie ujemna.</summary>
     public required double Longitude { get; init; }
 
+    /// <summary>
+    /// Start z kołowej orbity na tej wysokości, m; 0 = z platformy.
+    /// </summary>
+    public double Orbit { get; init; }
+
+    /// <summary>
+    /// Promień wyrównanego terenu wokół platformy, m; 0 = 150. Dalej, do
+    /// 2,5 raza tyle, grunt przechodzi w dziki.
+    /// </summary>
+    public double Clear { get => field == 0 ? 150 : field; init; }
+
+    /// <summary>
+    /// Nazwa pliku z <c>sites/</c> z budynkami; brak = goły grunt.
+    /// </summary>
+    public string? Complex { get; init; }
+
+    /// <summary>Wysokość stołu startowego nad gruntem, m.</summary>
+    public double Deck { get; init; }
+
+    /// <summary>Promień stołu, m; 0 = 4.</summary>
+    public double DeckRadius
+    {
+        get => field == 0 ? 4 : field;
+        init;
+    }
+
+    /// <summary>Czy w tym kierunku od środka ciała jest stół.</summary>
+    internal bool HasDeckAt(Vector3D q, double radius) =>
+        (q - Direction).Length * radius <= DeckRadius;
+
+    /// <summary>
+    /// Ile w tym miejscu jest dzikiego terenu: 0 = wyrównany.
+    /// </summary>
+    /// <param name="q">Kierunek od środka ciała, długości 1.</param>
+    /// <param name="radius">Promień ciała, m.</param>
+    internal double WildnessAt(Vector3D q, double radius)
+    {
+        double away = (q - Direction).Length * radius;
+        double part = Math.Clamp((away - Clear) / (1.5 * Clear), 0, 1);
+        return part * part * (3 - 2 * part);
+    }
+
     /// <summary>Kierunek od środka ciała, w jego układzie.</summary>
     [JsonIgnore]
-    public Vector3D Direction
-    {
-        get
-        {
-            double latitude = double.DegreesToRadians(Latitude);
-            double longitude = double.DegreesToRadians(Longitude);
-            return new(
-                Math.Cos(latitude) * Math.Sin(longitude),
-                Math.Cos(latitude) * Math.Cos(longitude),
-                -Math.Sin(latitude));
-        }
-    }
+    public Vector3D Direction => Body.Toward(Latitude, Longitude);
 }
 
 /// <summary>
@@ -162,6 +330,23 @@ public sealed record BodyOrbit
     /// <summary>Nachylenie, stopnie.</summary>
     public double Inclination { get; init; }
 
+    /// <summary>
+    /// Czy kąty liczą się od równika ciała, wokół którego krąży, a nie od
+    /// płaszczyzny układu. Tak podaje się orbity księżyców.
+    /// </summary>
+    public bool Equatorial { get; init; }
+
+    /// <summary>
+    /// Gdzie orbita przecina swoją płaszczyznę odniesienia, idąc na północ,
+    /// stopnie. Zero to ten sam kierunek co w <see cref="Kosmos.Spin"/>.
+    /// </summary>
+    public double Node { get; init; }
+
+    /// <summary>
+    /// Kąt od tego przecięcia do perycentrum wzdłuż orbity, stopnie.
+    /// </summary>
+    public double Periapsis { get; init; }
+
     /// <summary>Kąt od perycentrum na starcie, stopnie.</summary>
     public double Phase { get; init; }
 
@@ -169,51 +354,45 @@ public sealed record BodyOrbit
     /// Położenie (m) i prędkość (m/s) względem ciała, wokół którego krąży.
     /// </summary>
     /// <param name="mu">G razy suma obu mas, m³/s².</param>
-    public (Vector3D Position, Vector3D Velocity) Start(double mu)
+    /// <param name="parent">Ciało, wokół którego krąży.</param>
+    public (Vector3D Position, Vector3D Velocity) Start(
+        double mu, Body parent)
     {
         double angle = double.DegreesToRadians(Phase);
-        double tilt = double.DegreesToRadians(Inclination);
         double parameter = Distance * (1 - Eccentricity * Eccentricity);
         double distance =
             parameter / (1 + Eccentricity * Math.Cos(angle));
 
-        Vector3D toPeriapsis = new(0, 1, 0);
-        Vector3D ahead = new(Math.Cos(tilt), 0, -Math.Sin(tilt));
+        var (toPeriapsis, ahead) = Plane(parent);
         Vector3D direction =
             toPeriapsis * Math.Cos(angle) + ahead * Math.Sin(angle);
         Vector3D heading = ahead * (Eccentricity + Math.Cos(angle))
             - toPeriapsis * Math.Sin(angle);
         return (direction * distance, heading * Math.Sqrt(mu / parameter));
     }
-}
 
-/// <summary>Powietrze: opór, siła nośna i kolor nieba.</summary>
-public sealed record Atmosphere
-{
-    /// <summary>Powyżej tej wysokości w metrach nie ma oporu.</summary>
-    public required double Height { get; init; }
+    // Kierunek do perycentrum i kierunek lotu w nim.
+    (Vector3D ToPeriapsis, Vector3D Ahead) Plane(Body parent)
+    {
+        Vector3D north =
+            Equatorial ? parent.NorthPole : -BodyAxes.Fixed.South;
+        Vector3D zero = BodyAxes.Fixed.Meridian;
+        zero = (zero - north * Dot(zero, north)).Unit;
+        var (nodeSin, nodeCos) =
+            Math.SinCos(double.DegreesToRadians(Node));
+        var (tiltSin, tiltCos) =
+            Math.SinCos(double.DegreesToRadians(Inclination));
+        var (turnSin, turnCos) =
+            Math.SinCos(double.DegreesToRadians(Periapsis));
 
-    /// <summary>Co tyle metrów gęstość spada e razy.</summary>
-    public required double ScaleHeight { get; init; }
-
-    /// <summary>Gęstość przy gruncie, kg/m³.</summary>
-    public required double Density { get; init; }
-
-    /// <summary>
-    /// Rozpraszanie czerwieni, zieleni i błękitu, milionowe części 1/m.
-    /// </summary>
-    public required float[] Scatter { get; init; }
-
-    /// <summary>Zamglenie, milionowe części 1/m.</summary>
-    public required float Haze { get; init; }
-
-    /// <summary>
-    /// Ozon: 1 to tyle co na Ziemi, 0 to brak. Barwi zmierzch na granatowo.
-    /// </summary>
-    public float Ozone { get; init; }
-
-    /// <summary>Wiatr na równiku, m/s; dodatni wieje na wschód.</summary>
-    public double Wind { get; init; }
+        Vector3D aside = Cross(north, zero);
+        Vector3D node = zero * nodeCos + aside * nodeSin;
+        Vector3D climb = (aside * nodeCos - zero * nodeSin) * tiltCos
+            + north * tiltSin;
+        return (
+            node * turnCos + climb * turnSin,
+            climb * turnCos - node * turnSin);
+    }
 }
 
 /// <summary>Warstwa chmur.</summary>
@@ -244,6 +423,14 @@ public sealed record Clouds
     /// Ile nieba zajmują cienkie chmury lodowe wysoko nad resztą, 0 do 1.
     /// </summary>
     public float Cirrus { get; init; }
+
+    /// <summary>
+    /// Południowy skraj pasa, w którym są, stopnie. Równe skraje = wszędzie.
+    /// </summary>
+    public float CirrusSouth { get; init; }
+
+    /// <summary>Północny skraj tego pasa, stopnie.</summary>
+    public float CirrusNorth { get; init; }
 }
 
 /// <summary>Kolory i kształt kontynentów.</summary>

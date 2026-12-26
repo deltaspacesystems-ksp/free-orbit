@@ -42,7 +42,7 @@ readonly record struct Plume(
     /// <param name="altitude">Wysokość, m.</param>
     public static Plume From(Rocket rocket, Body body, double altitude)
     {
-        double outside = Pressure(body, altitude);
+        double outside = body.AirAt(altitude).Pressure;
         double mach = MachAt(Math.Max(outside, Vacuum));
         double exit = rocket.Look.Radius * ExitRadius;
         double radius = exit
@@ -63,14 +63,6 @@ readonly record struct Plume(
             (float)(Math.Clamp(mismatch / 0.5, 0, 1) * (1 - thin)),
             (float)Math.Clamp(outside / SeaLevel * 2, 0, 1));
     }
-
-    /// <summary>
-    /// Ciśnienie powietrza, Pa: ciężar słupa o wykładniczej gęstości.
-    /// </summary>
-    static double Pressure(Body body, double altitude) =>
-        body.AirDensity(altitude)
-        * (body.Atmosphere?.ScaleHeight ?? 0)
-        * body.SurfaceGravity;
 
     // Liczba Macha gazu rozprężonego z komory do podanego ciśnienia.
     static double MachAt(double pressure)

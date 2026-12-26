@@ -1,4 +1,3 @@
-const float PI = 3.14159265;
 const float SUN = 20.0;                         // jasność gwiazdy
 
 // Pochłanianie ozonu na Ziemi, 1/m. Bierze zieleń, więc niebo po zachodzie
@@ -73,14 +72,48 @@ const vec3 NIGHT_SKY = vec3(0.034, 0.044, 0.070);
 // Jak gęsto chmury zakrywają niebo nad kamerą, 0..1. Ustawia to main.
 float overcast = 0.0;
 
-// Średnia jasność nieba nad punktem: oświetla cienie i wnętrza chmur.
-vec3 skyLight(Body body, float sunHeight) {
-    if (body.atmosphereTop <= 0.0) return NIGHT_SKY;
-    vec3 scattered = 1.0 - exp(-body.scatter * body.scaleHeight * 2.0);
+// Odczyt z tabeli SkyLight.cs, na jednostkę światła gwiazdy. first to
+// początek: 0 światło odbite wiele razy, SKY_WHOLE jasność całego nieba.
+const int SKY_WHOLE = SKY_SUNS * SKY_HEIGHTS;
+const float SKY_HIGHEST = 60000.0;      // m
+const float SKY_LOWEST_SUN = -0.5;      // pierwiastek z sinusa
+
+vec3 skyRow(int start, float x) {
+    int left = min(int(x), SKY_SUNS - 2);
+    return mix(
+        scene.sky[start + left].rgb, scene.sky[start + left + 1].rgb,
+        x - float(left));
+}
+
+vec3 skyTable(int first, float altitude, float sunHeight) {
+    float root = sign(sunHeight) * sqrt(abs(sunHeight));
+    float x = clamp((root - SKY_LOWEST_SUN) / (1.0 - SKY_LOWEST_SUN),
+        0.0, 1.0) * float(SKY_SUNS - 1);
+    float y = sqrt(clamp(altitude / SKY_HIGHEST, 0.0, 1.0))
+        * float(SKY_HEIGHTS - 1);
+    int low = min(int(y), SKY_HEIGHTS - 2);
+    return scene.starColor * mix(
+        skyRow(first + low * SKY_SUNS, x),
+        skyRow(first + (low + 1) * SKY_SUNS, x), y - float(low));
+}
+
+// Średnia jasność czystego nieba. Bez tabeli, czyli na dalekich ciałach,
+// wystarcza przybliżenie.
+vec3 clearSky(Body body, float sunHeight) {
+    if (body.skyKnown > 0.0)
+        return SUN * skyTable(SKY_WHOLE, 0.0, sunHeight);
+    vec3 scattered = body.dustColor
+        * (1.0 - exp(-body.scatter * body.scaleHeight * 2.0));
     // Wysokie powietrze widzi gwiazdę jeszcze chwilę po zachodzie.
     vec3 high = sunlight(body, body.scaleHeight, sunHeight + 0.08);
     float risen = smoothstep(-0.2, 0.2, sunHeight);
-    vec3 light = SUN * high * scattered * mix(0.03, 0.2, risen);
+    return SUN * high * scattered * mix(0.03, 0.2, risen);
+}
+
+// Średnia jasność nieba nad punktem: oświetla cienie i wnętrza chmur.
+vec3 skyLight(Body body, float sunHeight) {
+    if (body.atmosphereTop <= 0.0) return NIGHT_SKY;
+    vec3 light = clearSky(body, sunHeight);
     // Chmury na niebie są białe, więc im ich więcej, tym mniej niebieskie
     // cienie.
     float cloudy = body.cloudExtinction > 0.0 ? body.cloudCoverage : 0.0;
@@ -116,8 +149,17 @@ float henyey(float focus, float turn) {
     return (1.0 - focus * focus) / (4.0 * PI * pow(spread, 1.5));
 }
 
+// Ziarna pyłu rozpraszają głównie w przód, a błękit najwęziej: stąd
+// niebieska poświata wokół słońca na rudym niebie. Jak w SkyLight.cs.
+vec3 dustGlow(float turn) {
+    return 0.5 * (henyey(0.5, turn) + vec3(
+        henyey(0.62, turn), henyey(0.75, turn), henyey(0.88, turn)));
+}
+
 // Ile rozproszonego światła leci w stronę kamery: samo powietrze.
 vec3 airGlow(Body body, float turn) {
+    if (body.dustStorm >= 0.0)
+        return body.scatter * body.dustColor * dustGlow(turn);
     return body.scatter * 3.0 / (16.0 * PI) * (1.0 + turn * turn);
 }
 

@@ -1,0 +1,54 @@
+// Położenie na starcie: 21 czerwca 2026, z przybliżonych elementów orbity.
+{
+  "name": "Uran",
+  "radius": 25362000.0,
+  "surfaceGravity": 9.00757,
+  "orbit": {
+    "around": "slonce",
+    "distance": 2870658171000.0,
+    "eccentricity": 0.04725744,
+    "inclination": 0.77263783,
+    "node": 330.994,
+    "periapsis": 96.937,
+    "phase": 250.534
+  },
+  "spin": {
+    "day": -62064.00000091947,
+    "tilt": 82.28,
+    "winterAt": 154.623,
+    "phase": 144.081
+  },
+  "maps": "uran",
+  "color": "#637D86",
+  "ground": "gas",
+  "gas": {
+    "cloudTop": 60000,
+    "cloudBottom": -50000,
+    "depth": 60,
+    "floor": -140000,
+    "storms": {
+      "contrast": 0.3,
+      "jet": -100,            // na równiku wieje przeciw obrotowi
+      "thunderFrom": 20,      // Voyager 2 słyszał pioruny; miejsca nieznane
+      "thunderTo": 60,
+      "thunderShare": 0.25,
+      // Ciemna plama z 2006 roku, Hubble: 28 N, 2700 x 1300 km.
+      "spot": {
+        "latitude": 28, "longitude": 6,
+        "width": 1350000, "height": 650000,
+        "tint": "#B4C0D8"
+      }
+    }
+  },
+  "atmosphere": {
+    "height": 500000,
+    "scaleHeight": 27700,
+    "density": 0.42,
+    "scatter": [0.2, 0.4, 0.5],
+    "haze": 0.03,
+    "wind": 0
+  },
+  "launchSites": [
+    { "name": "Nad chmurami Urana", "latitude": 20, "longitude": 0, "orbit": 600000 }
+  ]
+}

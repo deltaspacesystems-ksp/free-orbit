@@ -1,0 +1,8 @@
+{
+  "name": "Antena prętowa",
+  "about": "Lekka i dookólna, na krótkie odległości.",
+  "kind": "Antenna",
+  "model": "antena-pretowa",
+  "mass": 4,
+  "power": -8
+}

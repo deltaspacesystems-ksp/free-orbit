@@ -288,7 +288,7 @@ Medium marchSmoke(
         * sunlight(body, altitude, sunHeight)
         * cloudShadow(index, middle, altitude, sunHeight)
         * eclipse(index, ray * span.x, body.toStar);
-    vec3 sky = whitened(skyLight(body, sunHeight));
+    vec3 sky = grayed(skyLight(body, sunHeight), 0.6);
     float turn = dot(ray, body.toStar);
 
     Medium medium = startMarch();

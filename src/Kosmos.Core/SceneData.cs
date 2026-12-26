@@ -50,7 +50,14 @@ struct SceneData
     public float Plasma;
     public Vector3 AirFlow;
     public float ThinAir;
+    public float WakePhase;
+    /// <summary>Połowa boku <see cref="BuiltUp"/>, m; 0 = nie ma jej.
+    /// </summary>
+    public float BuiltHalf;
+    readonly System.Numerics.Vector2 unused;
     public BodyArray Bodies;
+    public SkyArray Sky;
+    public BuiltArea.Rows BuiltUp;
 
     // Po tylu metrach powtarza się drobny wzór gruntu, jak w common.glsl.
     const double DetailPeriod = 24_000;
@@ -105,9 +112,51 @@ struct SceneData
         public float HasLights;
         public float Forecast;
         public float WeatherAge;
+        public float SkyKnown;
+        public GroundKind Ground;
+        public float RingInner;
+        public float RingOuter;
+        public Vector3 RingSpot;
+        public float RingDrift;
+        public int RingRow;
+        public float RingReach;
+        public float RingThickness;
+        public float RingTurn;
+        public Vector3 DeckColor;
+        public float DeckDepth;
+        public Vector3 DustColor;
+        public float DustStorm;
+        public float CirrusSouth;
+        public float CirrusNorth;
+        public float MistAt;
+        public float MistDepth;
+        public Vector3 SpotAt;
+        public float SpotWidth;
+        public Vector3 SpotTint;
+        public float SpotHeight;
+        public float SpotThunder;
+        public float Jet;
+        public float ThunderFrom;
+        public float ThunderTo;
+        public float ThunderShare;
+        public float GasContrast;
+        // Shader zaczyna trójki co 16 B i co tyle liczy też ciała.
+        public float Craters;
+        public float Hills;
+        public Vector3 MapTint;
+        public float PadClear;
+        public Vector3 PadAt;
+        public float PadLevel;
     }
 
-    [InlineArray(Content.MaxBodies)]
+    /// <summary>Tabela <see cref="SkyLight"/> najbliższego ciała.</summary>
+    [InlineArray(2 * SkyLight.Suns * SkyLight.Heights)]
+    public struct SkyArray
+    {
+        Vector4 first;
+    }
+
+    [InlineArray(Content.MaxShown)]
     public struct BodyArray
     {
         BodyData first;
@@ -133,6 +182,7 @@ struct SceneData
     /// <param name="SmokeAnchor">
     /// Kamera względem początku smugi, m.
     /// </param>
+    /// <param name="WakePhase">Patrz <see cref="WakeFlow.Phase"/>.</param>
     public readonly record struct Effects(
         float CrashAge,
         float Clock,
@@ -144,15 +194,25 @@ struct SceneData
         Reentry Reentry,
         float Forecast,
         int SmokeCount,
-        Vector3 SmokeAnchor);
+        Vector3 SmokeAnchor,
+        float WakePhase);
 
     /// <summary>Opisuje świat widziany z podanej kamery.</summary>
+    /// <param name="world">Świat gry.</param>
+    /// <param name="craft">Statek gracza.</param>
+    /// <param name="state">Położenia między taktami.</param>
+    /// <param name="view">Kamera.</param>
+    /// <param name="effects">To, czego nie ma w świecie.</param>
+    /// <param name="mapNumber">
+    /// Numer map powierzchni na karcie albo -1, gdy ich tam nie ma.
+    /// </param>
     public static SceneData Describe(
         World world,
         Craft craft,
         InterpolatedState state,
         in View view,
-        in Effects effects)
+        in Effects effects,
+        Func<Surface?, int> mapNumber)
     {
         Body[] bodies = world.System.Bodies;
         int star = Array.FindIndex(bodies, body => body.Light != null);
@@ -185,11 +245,13 @@ struct SceneData
             PixelAngle = effects.PixelAngle,
             CloudSteps = effects.CloudSteps,
             PlumeHeight = (float)craft.Height,
-            BodyCount  = bodies.Length,
+            BodyCount  = Math.Min(bodies.Length, Content.MaxShown),
         };
         Add(ref scene, effects);
 
         Span<int> order = stackalloc int[bodies.Length];
+        SortLargestFirst(order, bodies, state.Positions, view.Position);
+        order = order[..scene.BodyCount];
         SortFarthestFirst(order, state.Positions, view.Position);
         for (int slot = 0; slot < order.Length; slot++)
         {
@@ -200,11 +262,19 @@ struct SceneData
                 (starPosition - center).Unit,
                 state.Time) with
             {
-                Map = MapNumber(bodies, order[slot]),
-                Forecast = bodies[order[slot]].LaunchSites.Length > 0
+                Map = mapNumber(bodies[order[slot]].Surface),
+                Forecast = HasPad(bodies[order[slot]])
                     ? effects.Forecast
                     : 0,
             };
+            AddDust(
+                ref scene.Bodies[slot], bodies[order[slot]], state.Time);
+        }
+        if (bodies[order[^1]] is { Atmosphere: not null } nearest)
+        {
+            scene.Bodies[order.Length - 1].SkyKnown = 1;
+            SkyLight.Of(nearest, scene.Bodies[order.Length - 1].DustStorm)
+                .Table.CopyTo(scene.Sky);
         }
         return scene;
     }
@@ -227,16 +297,7 @@ struct SceneData
         scene.Plasma       = effects.Reentry.Plasma;
         scene.AirFlow      = effects.Reentry.AirFlow;
         scene.ThinAir      = effects.Reentry.ThinAir;
-    }
-
-    // Karta dostaje mapy w kolejności ciał, które je mają.
-    static int MapNumber(Body[] bodies, int body)
-    {
-        if (bodies[body].Surface == null) return -1;
-        int number = 0;
-        for (int i = 0; i < body; i++)
-            if (bodies[i].Surface != null) number++;
-        return number;
+        scene.WakePhase    = effects.WakePhase;
     }
 
     // Shader rysuje ciała po kolei, więc bliższe muszą zakryć dalsze.
@@ -245,11 +306,31 @@ struct SceneData
     {
         Span<double> nearness = stackalloc double[order.Length];
         for (int i = 0; i < order.Length; i++)
+            nearness[i] = -(positions[order[i]] - camera).Length;
+        nearness.Sort(order);
+    }
+
+    /// <summary>
+    /// Numery ciał od tego, które zajmuje najwięcej ekranu.
+    /// </summary>
+    /// <param name="order">Wynik; tyle miejsc, ile jest ciał.</param>
+    /// <param name="bodies">Ciała układu.</param>
+    /// <param name="positions">Ich położenia, m.</param>
+    /// <param name="camera">Położenie kamery, m.</param>
+    public static void SortLargestFirst(
+        Span<int> order,
+        Body[] bodies,
+        ReadOnlySpan<Vector3D> positions,
+        Vector3D camera)
+    {
+        Span<double> smallness = stackalloc double[order.Length];
+        for (int i = 0; i < order.Length; i++)
         {
             order[i] = i;
-            nearness[i] = -(positions[i] - camera).Length;
+            smallness[i] =
+                (positions[i] - camera).Length / bodies[i].Radius;
         }
-        nearness.Sort(order);
+        smallness.Sort(order);
     }
 
     static BodyData Describe(
@@ -265,17 +346,48 @@ struct SceneData
             Kind        = body switch
             {
                 { Light: not null } => BodyKind.Star,
-                { LaunchSites.Length: > 0 } => BodyKind.WithLaunchPad,
+                _ when HasPad(body) => BodyKind.WithLaunchPad,
                 _ => BodyKind.Plain,
             },
             ToStar      = toStar.ToSingle(),
             Meridian    = axes.Meridian.ToSingle(),
             Pole        = (-axes.South).ToSingle(),
-            Anchor      = Wrapped(axes.ToLocal(camera)).ToSingle(),
-            Pad         = NearestPad(body, axes, camera).ToSingle(),
+            Anchor      = Wrapped(
+                axes.ToLocal(camera).Unit * body.Radius).ToSingle(),
+            Ground      = body.Ground,
+            DustColor   = Vector3.One,
+            DustStorm   = -1,
         };
-        if (body.Surface is { } surface) Add(ref data, surface);
+        AddPad(ref data, body, axes, camera);
+        if (body.Relief is { } relief)
+            (data.Craters, data.Hills, data.HighestGround) =
+                (relief.Craters, relief.Hills, (float)body.HighestGround);
+        if (body.Rings is { } rings)
+        {
+            data.RingInner = (float)rings.Inner;
+            data.RingOuter = (float)rings.Outer;
+            data.RingThickness = (float)rings.Thickness;
+            var spot = RingSpot.At(camera, -axes.South, body.Mu, time);
+            data.RingSpot = new(
+                (float)spot.Across, (float)spot.Along, (float)spot.Above);
+            data.RingDrift = (float)spot.Drift;
+            data.RingRow   = spot.RowNumber;
+            data.RingReach = (float)spot.Reach;
+            data.RingTurn  =
+                (float)(time / RingRockTurn % 1 * Math.Tau);
+        }
+        if (body.Surface is { } surface)
+            Add(ref data, surface, body.Color);
         if (body.Look is { } look) Add(ref data, look);
+        if (body.Gas is { } gas)
+            (data.CloudTop, data.CloudBottom, data.LowestGround,
+                    data.DeckDepth) =
+                (gas.CloudTop, gas.CloudBottom, gas.Floor, gas.Depth);
+        if (body.Gas?.Storms is { } storms) Add(ref data, storms);
+        if (body.Deck is { } deck)
+            (data.CloudTop, data.CloudBottom, data.DeckDepth,
+                    data.DeckColor) =
+                (deck.Top, deck.Bottom, deck.Depth, deck.Color.Linear);
         if (body.Clouds is { } clouds) Add(ref data, clouds);
         if (body.Atmosphere is { } air)
         {
@@ -287,31 +399,62 @@ struct SceneData
         return data;
     }
 
+    // Najwolniejsza skała w pierścieniach obraca się raz na tyle sekund.
+    const double RingRockTurn = 900;
+
     static Vector3D Wrapped(Vector3D v) => new(
         v.X % DetailPeriod, v.Y % DetailPeriod, v.Z % DetailPeriod);
 
-    // Platforma najbliższa kamery, względem niej.
-    static Vector3D NearestPad(
-        Body body, in BodyAxes axes, Vector3D camera)
+    // Burzę pyłową przynosi pora roku albo burzowa prognoza.
+    static void AddDust(ref BodyData data, Body body, double time)
     {
-        Vector3D nearest = -camera;
+        if (body.Atmosphere?.Dust is not { } dust) return;
+        float foretold = Math.Clamp(
+            data.Forecast - (float)Forecast.Rain, 0, 1);
+        data.DustStorm = dust.Storms is { } storms
+            ? Math.Max(storms.At(time), foretold) : 0;
+        data.DustColor = dust.Color.Linear;
+        data.Scatter = new(
+            dust.DepthIn(data.DustStorm) / data.ScaleHeight);
+    }
+
+    static bool HasPad(Body body) =>
+        Array.Exists(body.LaunchSites, site => site.Orbit <= 0);
+
+    // Platforma najbliższa kamery i wyrównany teren wokół niej.
+    static void AddPad(
+        ref BodyData data, Body body, in BodyAxes axes, Vector3D camera)
+    {
+        data.Pad = (-camera).ToSingle();
         double shortest = double.MaxValue;
         foreach (LaunchSite site in body.LaunchSites)
         {
+            if (site.Orbit > 0) continue;
             Vector3D spot = site.Direction;
-            double height = body.Radius + body.GroundAt(spot);
-            Vector3D pad = axes.ToWorld(spot) * height - camera;
+            double level = body.LevelOf(site);
+            Vector3D pad = axes.ToWorld(spot) * (body.Radius + level)
+                - camera;
             if (pad.Length >= shortest) continue;
-            (nearest, shortest) = (pad, pad.Length);
+            shortest = pad.Length;
+            (data.Pad, data.PadAt, data.PadLevel, data.PadClear) =
+                (pad.ToSingle(), spot.ToSingle(), (float)level,
+                    (float)site.Clear);
         }
-        return nearest;
     }
 
-    static void Add(ref BodyData data, Surface surface)
+    static void Add(ref BodyData data, Surface surface, Color? wanted)
     {
+        // Zanim mapy trafią na kartę, ciało ma jeden, średni kolor.
+        // Potem ten kolor mówi, jaka ma być średnia mapy.
+        Vector3 average = surface.Color.Average;
+        data.Lowland = data.Highland = wanted?.Linear ?? average;
+        data.MapTint =
+            data.Lowland / Vector3.Max(average, new Vector3(1e-3f));
+        (data.LandBias, data.IceFrom) = (1, 2);
         data.HasLights = surface.Lights == null ? 0 : 1;
         if (surface.Height is not { } height) return;
-        data.HighestGround = (float)height.Highest;
+        data.HighestGround = Math.Max(
+            data.HighestGround, (float)height.Highest);
         data.LowestGround  = height.Low;
         data.GroundRange   = height.Range;
     }
@@ -328,6 +471,21 @@ struct SceneData
         data.Ice          = look.Ice.Linear;
     }
 
+    static void Add(ref BodyData data, GasStorms storms)
+    {
+        data.Jet          = storms.Jet;
+        data.ThunderFrom  = float.DegreesToRadians(storms.ThunderFrom);
+        data.ThunderTo    = float.DegreesToRadians(storms.ThunderTo);
+        data.ThunderShare = storms.ThunderShare;
+        data.GasContrast  = storms.Contrast;
+        if (storms.Spot is not { } spot) return;
+        data.SpotAt      = spot.Direction.ToSingle();
+        data.SpotWidth   = spot.Width;
+        data.SpotHeight  = spot.Height;
+        data.SpotTint    = spot.Tint.Linear;
+        data.SpotThunder = spot.Thunder;
+    }
+
     static void Add(ref BodyData data, Clouds clouds)
     {
         data.CloudBottom     = clouds.Bottom;
@@ -336,6 +494,13 @@ struct SceneData
         data.CloudExtinction = clouds.Extinction;
         data.Cirrus          = clouds.Cirrus;
         data.CloudBands      = clouds.Bands;
+        bool everywhere = clouds.CirrusNorth <= clouds.CirrusSouth;
+        data.CirrusSouth =
+            everywhere ? -2 : MathF.Sin(float.DegreesToRadians(
+                clouds.CirrusSouth));
+        data.CirrusNorth =
+            everywhere ? 2 : MathF.Sin(float.DegreesToRadians(
+                clouds.CirrusNorth));
     }
 
     static void Add(ref BodyData data, Atmosphere air)
@@ -347,5 +512,7 @@ struct SceneData
         data.Scatter       = new Vector3(air.Scatter) * micro;
         data.Haze          = air.Haze * micro;
         data.Ozone         = air.Ozone;
+        if (air.Mist is { } mist)
+            (data.MistAt, data.MistDepth) = (mist.Altitude, mist.Depth);
     }
 }

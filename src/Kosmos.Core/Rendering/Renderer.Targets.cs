@@ -32,6 +32,7 @@ public sealed unsafe partial class Renderer
         public Vector2 VolumeUsed;
         public Vector2 PreviousUsed;
         public Vector2 SceneUsed;
+        public Vector2 SmoothUsed;
         public float History;
         public int FrameNumber;
         public int Step;
@@ -68,7 +69,7 @@ public sealed unsafe partial class Renderer
 
     IEnumerable<Target> AllTargets =>
         [.. shadow, .. volume, .. smoothed.SelectMany(layers => layers),
-            .. scene, .. glow];
+            .. scene, .. glow, .. modelImages];
 
     void RecreateTargets()
     {
@@ -84,14 +85,18 @@ public sealed unsafe partial class Renderer
         ];
         scene = CreateTargets(1, Divided(1));
         glow = CreateTargets(2, eighth);
+        CreateModelTargets();
         for (int i = 0; i < FrameCount; i++) AttachTargets(i);
         MakeReadable(AllTargets);
         ForgetPast();
     }
 
-    void DestroyTargets()
+    void DestroyTargets() =>
+        Destroy([.. AllTargets, .. modelSamples, .. modelDepth]);
+
+    void Destroy(IEnumerable<Target> targets)
     {
-        foreach (Target target in AllTargets)
+        foreach (Target target in targets)
         {
             vkDestroyImageView(device, target.View, null);
             vkDestroyImage(device, target.Image, null);
@@ -106,14 +111,19 @@ public sealed unsafe partial class Renderer
     };
 
     Target[] CreateTargets(int count, Extent2D size) =>
-        [.. Enumerable.Range(0, count).Select(_ => CreateTarget(size))];
+        [
+            .. Enumerable.Range(0, count).Select(_ => CreateTarget(
+                size, LightFormat,
+                ImageUsage.ColorAttachment | ImageUsage.Sampled)),
+        ];
 
-    Target CreateTarget(Extent2D size)
+    Target CreateTarget(
+        Extent2D size, Format format, ImageUsage usage, uint samples = 1)
     {
         var info = new ImageCreateInfo
         {
             imageType   = ImageType.Type2D,
-            format      = LightFormat,
+            format      = format,
             extent      = new()
             {
                 width  = size.width,
@@ -122,8 +132,8 @@ public sealed unsafe partial class Renderer
             },
             mipLevels   = 1,
             arrayLayers = 1,
-            samples     = 1,
-            usage       = ImageUsage.ColorAttachment | ImageUsage.Sampled,
+            samples     = samples,
+            usage       = usage,
         };
         ulong image;
         Check(vkCreateImage(device, &info, null, &image));
@@ -131,19 +141,21 @@ public sealed unsafe partial class Renderer
         return new(
             image,
             memory,
-            CreateView(image, ImageViewType.Type2D, LightFormat),
+            CreateView(image, ImageViewType.Type2D, format),
             size);
     }
 
     // Shadery widzą też obrazy, których akurat nie czytają, więc od początku
     // wszystkie muszą być w stanie do czytania.
-    void MakeReadable(IEnumerable<Target> targets)
+    void MakeReadable(
+        IEnumerable<Target> targets, ImageAspect aspect = ImageAspect.Color)
     {
         nint commands = frames[0].Commands;
         BeginCommands(commands);
         foreach (Target target in targets)
             Transition(
-                commands, target.Image, ImageUse.Created, ImageUse.Sampled);
+                commands, target.Image, ImageUse.Created, ImageUse.Sampled,
+                aspect);
         SubmitAndWait(commands);
     }
 
@@ -157,6 +169,7 @@ public sealed unsafe partial class Renderer
         Attach(set, SceneColorBinding, scene);
         Attach(set, GlowBinding, glow);
         Attach(set, ShadowBinding, shadow);
+        Attach(set, ModelImagesBinding, modelImages);
     }
 
     void Attach(ulong set, uint binding, Target[] targets)
@@ -180,19 +193,22 @@ public sealed unsafe partial class Renderer
         vkUpdateDescriptorSets(device, 1, &write, 0, null);
     }
 
-    void DrawPasses()
+    void DrawPasses(ModelList models)
     {
         Extent2D volumeArea = Scaled(
             volume[0].Size,
             MathF.Min(resolution.Scale * VolumeDivisor / 2, 1));
         Extent2D sceneArea = Scaled(scene[0].Size, Scale);
-        passData.PreviousUsed = passData.VolumeUsed;
+        Extent2D smoothArea = Scaled(smoothed[0][0].Size, Scale);
+        passData.PreviousUsed = passData.SmoothUsed;
+        passData.SmoothUsed = Fraction(smoothArea, smoothed[0][0].Size);
         passData.VolumeUsed = Fraction(volumeArea, volume[0].Size);
         passData.SceneUsed = Fraction(sceneArea, scene[0].Size);
 
         Pass(Pipeline.Shadow, shadow, shadow[0].Size);
         Pass(Pipeline.Volume, volume, volumeArea);
-        Pass(Pipeline.Smooth, smoothed[frameIndex], volumeArea);
+        Pass(Pipeline.Smooth, smoothed[frameIndex], smoothArea);
+        DrawModels(models, sceneArea);
         Pass(Pipeline.Scene, scene, sceneArea);
         // Zmniejszenie, a potem rozmycie w poziomie i w pionie.
         for (int step = 0; step < 3; step++)
@@ -224,7 +240,8 @@ public sealed unsafe partial class Renderer
                 commands, targets[i].Image,
                 ImageUse.Overwritten, ImageUse.Drawn);
         }
-        BeginRendering(commands, new(views, targets.Length), area);
+        BeginRendering(
+            commands, new ReadOnlySpan<ulong>(views, targets.Length), area);
         Draw(pipeline, passData, vertices: 3);
         vkCmdEndRendering(commands);
         foreach (Target target in targets)

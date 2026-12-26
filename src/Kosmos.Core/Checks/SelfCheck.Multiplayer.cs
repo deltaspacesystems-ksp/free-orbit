@@ -43,10 +43,7 @@ public static partial class SelfCheck
     }
 
     static Loadout LaunchFrom(World world, string rocketId) => new(
-        rocketId,
-        Array.FindIndex(
-            world.System.Bodies, body => body.LaunchSites.Length > 0),
-        Site: 0);
+        rocketId, world.System.Home, Site: 0);
 
     static Host OpenGame(Content core)
     {
@@ -88,7 +85,8 @@ public static partial class SelfCheck
     // Kręci grą wszystkich, aż coś się stanie; zawieszenie to błąd testu.
     static void Until(Host host, Guest[] guests, Func<bool> done)
     {
-        const int patience = 10;        // s
+        // s; 600 taktów trwa tu 9 s, bo Sleep(1) w Windows śpi do 16 ms.
+        const int patience = 30;
         var clock = Stopwatch.StartNew();
         while (!done())
         {

@@ -1,0 +1,12 @@
+{
+  "name": "Wiązka dziewięciu Orlików",
+  "about": "Osiem silników w kręgu i jeden na środku, w stalowej ramie.",
+  "kind": "Engine",
+  "model": "wiazka-orlik",
+  "length": 2.6,
+  "radius": 1.85,
+  "mass": 6800,
+  "thrust": 7600000,
+  "isp": 300,
+  "exit": 1.6
+}

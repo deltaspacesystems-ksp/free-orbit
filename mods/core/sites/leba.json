@@ -1,0 +1,33 @@
+{
+  "buildings": [
+    { "model": "wyrzutnia-mala" },
+    { "model": "maszt-ostrosup", "east": 26, "north": 22, "scale": 0.7 },
+    { "model": "maszt-ostrosup", "east": -26, "north": 22, "scale": 0.7 },
+    { "model": "droga", "east": 40, "north": -60, "count": 6, "stepNorth": -100 },
+    { "model": "droga", "east": 90, "north": -310, "turn": 90, "count": 3, "stepEast": 100 },
+    { "model": "bunkier", "east": -70, "north": -30, "turn": 70 },
+    { "model": "bunkier", "east": 95, "north": -55, "turn": -70, "scale": 0.8 },
+    { "model": "barak", "east": 75, "north": -150, "count": 3, "stepNorth": -45 },
+    { "model": "barak", "east": 110, "north": -150, "count": 2, "stepNorth": -45 },
+    { "model": "magazyn", "east": -40, "north": -190, "turn": 90 },
+    { "model": "hangar", "east": -60, "north": -290, "turn": 90, "scale": 0.55, "tint": "#C6D2C4" },
+    { "model": "radar-kopula", "east": 150, "north": -120, "scale": 0.8 },
+    { "model": "antena-srednia", "east": 150, "north": -90, "turn": 30 },
+    { "model": "centrum-kontroli", "east": 150, "north": -250, "scale": 0.6 },
+    { "model": "latarnia-morska", "east": -150, "north": 160, "turn": 30 },
+    { "model": "zbiorniki-lezace", "east": 60, "north": -85, "scale": 0.7 },
+    { "model": "cysterna", "east": 38, "north": -120 },
+    { "model": "parking", "east": 165, "north": -340, "scale": 0.7 },
+    { "model": "samochod", "east": 150.35, "north": -346, "turn": 180, "tint": "#8C1F1B" },
+    { "model": "samochod", "east": 156.35, "north": -334, "tint": "#D8D8D4" },
+    { "model": "samochod", "east": 162.35, "north": -346, "tint": "#2B4C7E" },
+    { "model": "samochod", "east": 168.35, "north": -334, "turn": 180, "tint": "#1E2022" },
+    { "model": "samochod", "east": 174.35, "north": -346, "tint": "#9A9C9E" },
+    { "model": "samochod", "east": 180.35, "north": -334, "tint": "#D8D8D4" },
+    { "model": "samochod", "east": 152.35, "north": -346, "turn": 180, "tint": "#6B1A1A" },
+    { "model": "maszty-flag", "east": 60, "north": -270 },
+    { "model": "straznica", "east": 52, "north": -560 },
+    { "model": "droga", "east": 40, "north": -660 },
+    { "model": "ogrodzenie", "east": -100, "north": 60, "count": 5, "stepEast": 50 }
+  ]
+}

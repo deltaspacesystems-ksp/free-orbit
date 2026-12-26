@@ -1,0 +1,29 @@
+// Położenie na starcie: 21 czerwca 2026, z przybliżonych elementów orbity.
+{
+  "name": "Bennu",
+  "radius": 245.0,
+  "surfaceGravity": 8.14994e-05,
+  "orbit": {
+    "around": "slonce",
+    "distance": 168505545600.0,
+    "eccentricity": 0.20375,
+    "inclination": 6.035,
+    "node": 259.038,
+    "periapsis": 66.223,
+    "phase": 103.584
+  },
+  "spin": {
+    "day": 15459.90150177853,
+    "tilt": 173.32,
+    "winterAt": 328.044,
+    "phase": 155.38
+  },
+  "maps": "bennu",
+  "color": "#3B3B3B",
+  "launchSites": [
+    {
+      "name": "Orbita Bennu",
+      "latitude": 0, "longitude": 0, "orbit": 98
+    }
+  ]
+}

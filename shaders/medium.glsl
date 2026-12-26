@@ -82,7 +82,7 @@ float mieGlow(float turn) {
 // a kolejne rzędy są słabsze, ale wchodzą głębiej i są mniej kierunkowe.
 // depth to grubość optyczna w stronę gwiazdy.
 float mediumGlow(float depth, float turn) {
-    const int orders = 5;
+    const int orders = 4;
     float again = 0.0;
     float part = 0.55;
     for (int i = 1; i < orders; i++) {
@@ -95,26 +95,34 @@ float mediumGlow(float depth, float turn) {
     // więc krawędzie kłębów są ciemniejsze niż ich środek.
     float edge = 1.0 - 0.4 * exp(-1.5 * depth);
     again *= mix(edge, 1.0, clamp(0.5 + 0.7 * turn, 0.0, 1.0));
-    return exp(-depth) * mieGlow(turn) + again * 2.8;
+    return exp(-depth) * mieGlow(turn) + again * 4.4;
 }
 
 // Barwa wymieszana w chmurze: jej cienie są szare, a nie niebieskie
-// od nieba ani brązowe od niskiego słońca.
-vec3 whitened(vec3 light) {
-    return mix(light, vec3(dot(light, vec3(0.3, 0.5, 0.2))), 0.6);
+// od nieba ani brązowe od niskiego słońca. part 1 to zupełna szarość.
+vec3 grayed(vec3 light, float part) {
+    return mix(light, vec3(dot(light, vec3(0.3, 0.5, 0.2))), part);
 }
 
 // Ile rozproszonego światła nieba dochodzi przez grubość optyczną depth.
 // Maleje wolniej niż wykładniczo, bo światło błądzi w chmurze.
 float skyThrough(float depth) {
-    return 1.0 / (1.0 + 0.35 * depth + 0.065 * depth * depth);
+    return 0.55 * exp(-0.5 * depth) + 0.45 * exp(-0.12 * depth);
 }
 
 // Przesunięcie próbek inne w każdym pikselu i klatce, żeby zamiast warstw
-// był szum, który znika po uśrednieniu. Złoty podział rozkłada kolejne
-// klatki równo.
+// był szum, który znika po uśrednieniu. Między pikselami losowe, bo każdy
+// regularny wzór zgrywa się z sampleOffset i zostawia kręgi albo kreski.
+// Złoty podział rozkłada kolejne klatki równo.
 float jitter(int frame) {
-    float mixed = dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715));
-    float still = fract(52.9829189 * fract(mixed));
+    uvec2 pixel = uvec2(gl_FragCoord.xy);
+    uint mixed = (pixel.x * 1597334677u) ^ (pixel.y * 3812015801u);
+    mixed = (mixed ^ (mixed >> 15)) * 2246822519u;
+    mixed ^= mixed >> 13;
+    // Każde 3 x 3 piksele dzielą krok po równo między siebie, więc średnia
+    // z sąsiadów w smooth.frag prawie nie ma ziarna.
+    uint part = (pixel.x % 3u) * 3u + (pixel.y % 3u) * 7u;
+    float still =
+        (float(part % 9u) + float(mixed >> 8) / 16777216.0) / 9.0;
     return fract(still + 0.61803399 * float(frame % 1024));
 }

@@ -14,9 +14,7 @@ static class Server
     public static void Run(Content content, int port)
     {
         var world = new World(content);
-        int body = Array.FindIndex(
-            world.System.Bodies, candidate => candidate.LaunchSites.Length > 0);
-        world.WaitForMorning(body, site: 0);
+        world.WaitForMorning(world.System.Home, site: 0);
         using var host = new Host(world, Forecast.Cumulus, world.Time);
         host.Listen(port);
         Console.WriteLine($"Serwer czeka na porcie {host.Port}.");

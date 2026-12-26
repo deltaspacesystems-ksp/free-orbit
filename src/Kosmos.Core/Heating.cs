@@ -5,9 +5,7 @@ namespace Kosmos;
 /// uderzeniowa ściska powietrze i grzeje je do tysięcy stopni; poszycie
 /// oddaje to ciepło, świecąc.
 /// </summary>
-// shortcut: jedna temperatura na cały statek, bez promieniowania samej
-// plazmy, które liczy się dopiero powyżej ok. 11 km/s; rozdzielić, gdy dojdą
-// części.
+// shortcut: jedna temperatura na cały statek; rozdzielić, gdy dojdą części.
 static class Heating
 {
     /// <summary>Temperatura powietrza i poszycia w cieniu, K.</summary>
@@ -21,6 +19,16 @@ static class Heating
     // Promień krzywizny tego, co czoło stawia powietrzu, w promieniach
     // kadłuba. Im bardziej tępe, tym dalej odsuwa gorącą falę.
     const double NoseBluntness = 0.3, SideBluntness = 1, BaseBluntness = 1.8;
+
+    // Powyżej 9 km/s sama plazma świeci tak mocno, że grzeje poszycie.
+    // Wzór Taubera i Suttona dla Ziemi; tabela zależy od prędkości, od
+    // Slowest co SpeedStep m/s, a wynik jest w W/cm².
+    const double PlasmaGlow = 4.736e4, Slowest = 9000, SpeedStep = 500;
+    static readonly double[] glowAt =
+    [
+        1.5, 9.7, 35, 81, 151, 238, 359, 495, 660, 850, 1065, 1313, 1550,
+        1780, 2040,
+    ];
 
     /// <summary>
     /// Ciepło w W/m², które wnika w najgorętsze miejsce poszycia; ujemne, gdy
@@ -40,7 +48,8 @@ static class Heating
         double density,
         double skin) =>
         Transfer(hullRadius, noseFirst, speed, density)
-            * (Stagnation(speed) - skin);
+            * (Stagnation(speed) - skin)
+        + Glow(hullRadius, noseFirst, speed, density);
 
     /// <summary>Temperatura poszycia po czasie seconds, K.</summary>
     public static double After(
@@ -55,7 +64,9 @@ static class Heating
         double gained = seconds / SkinHeat
             * Transfer(hullRadius, noseFirst, speed, density);
         double heated =
-            (skin + gained * Stagnation(speed)) / (1 + gained);
+            (skin + gained * Stagnation(speed)) / (1 + gained)
+            + seconds / SkinHeat
+                * Glow(hullRadius, noseFirst, speed, density);
         double lost =
             seconds / SkinHeat * Radiation * heated * heated * heated;
         return Math.Max(heated / (1 + lost), Ambient);
@@ -70,10 +81,33 @@ static class Heating
     static double Transfer(
         double hullRadius, double noseFirst, double speed, double density)
     {
-        double bluntness = noseFirst > 0
-            ? double.Lerp(SideBluntness, NoseBluntness, noseFirst)
-            : double.Lerp(SideBluntness, BaseBluntness, -noseFirst);
         return SuttonGraves * 2 * AirHeat * speed
-            * Math.Sqrt(density / (bluntness * hullRadius));
+            * Math.Sqrt(density / Curvature(hullRadius, noseFirst));
+    }
+
+    // Promień krzywizny czoła, m.
+    static double Curvature(double hullRadius, double noseFirst) =>
+        hullRadius * (noseFirst > 0
+            ? double.Lerp(SideBluntness, NoseBluntness, noseFirst)
+            : double.Lerp(SideBluntness, BaseBluntness, -noseFirst));
+
+    // Światło plazmy, które pada na poszycie, W/m². Tępe czoło, które chroni
+    // przed gorącym powietrzem, dostaje go więcej, bo warstwa jest grubsza.
+    static double Glow(
+        double hullRadius, double noseFirst, double speed, double density)
+    {
+        if (speed <= Slowest || density <= 0) return 0;
+        double at = Math.Min(
+            (speed - Slowest) / SpeedStep, glowAt.Length - 1.001);
+        int below = (int)at;
+        double strength =
+            double.Lerp(glowAt[below], glowAt[below + 1], at - below);
+        double thickness = Math.Min(
+            1.072e6 * Math.Pow(speed, -1.88) * Math.Pow(density, -0.325),
+            0.6);
+        const double perSquareMeter = 1e4;      // z W/cm²
+        return perSquareMeter * PlasmaGlow * strength
+            * Math.Pow(Curvature(hullRadius, noseFirst), thickness)
+            * Math.Pow(density, 1.22);
     }
 }

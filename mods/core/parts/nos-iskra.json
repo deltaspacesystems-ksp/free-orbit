@@ -1,0 +1,10 @@
+{
+  "name": "Nos 1,1 m",
+  "about": "Mała owiewka z przyrządami.",
+  "kind": "Nose",
+  "model": "nos-iskra",
+  "length": 1.6,
+  "radius": 0.55,
+  "mass": 60,
+  "heatLimit": 1700
+}

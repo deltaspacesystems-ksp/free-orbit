@@ -41,7 +41,7 @@ readonly record struct Tone(
 }
 
 /// <summary>
-/// Interfejs rysowany od nowa w każdej klatce: wywołanie
+/// Interfejs na Dear ImGui, rysowany od nowa w każdej klatce: wywołanie
 /// <see cref="Button"/> rysuje przycisk i od razu mówi, czy go kliknięto.
 /// </summary>
 /// <remarks>
@@ -50,12 +50,12 @@ readonly record struct Tone(
 /// </remarks>
 /// <example>
 /// <code>
-/// ui.Begin(controls.Pointer);
+/// ui.Begin(controls, seconds);
 /// if (ui.Button(new(30, 30, 180, 32), "Start", Tone.Main)) Launch();
 /// ui.End();
 /// </code>
 /// </example>
-sealed class Ui(Renderer renderer)
+sealed class Ui
 {
     // Najmniejsze okno, w którym wszystko się mieści, w jednostkach.
     const float SmallestWidth = 1240, SmallestHeight = 720;
@@ -66,20 +66,37 @@ sealed class Ui(Renderer renderer)
     // Zaokrąglenie przycisków.
     const float Round = 6;
 
-    readonly List<Shape> shapes = [];
+    // Kąty, pod którymi leżą kopie napisu udające jego miękki cień.
+    static readonly Vector2[] Around =
+    [
+        new(1, 0), new(0.7f, 0.7f), new(0, 1), new(-0.7f, 0.7f),
+        new(-1, 0), new(-0.7f, -0.7f), new(0, -1), new(0.7f, -0.7f),
+    ];
+
+    readonly Renderer renderer;
 
     // Miejsca zajęte przez interfejs. Wciśnięcie sprawdza te z poprzedniej
     // klatki, bo ruch kamery liczy się przed rysowaniem.
     readonly List<Area> taken = [];
 
-    // Podpis pola, do którego trafia pisanie, i czy było w tej klatce.
-    string? focusedField;
-    bool fieldDrawn;
-
-    string typed = "";
     Pointer pointer;
-    Vector2 pressedAt;
+    Vector2 pressedAt;      // w jednostkach ekranu, bez przesunięcia
     bool pressedHere;
+
+    // Przesunięcie i powiększenie tego, co jest teraz rysowane.
+    Vector2 shift;
+    float zoom = 1, leastShadow;
+    bool live = true;
+
+    /// <summary>Uruchamia ImGui dla ekranu tego renderera.</summary>
+    public Ui(Renderer renderer)
+    {
+        this.renderer = renderer;
+        Gui.Start(Typeface.All.Select(face => face.Read()));
+    }
+
+    /// <summary>Krój pisma; zmiana działa od następnej klatki.</summary>
+    public Typeface Face { get; set; } = Typeface.All[0];
 
     /// <summary>Piksele ekranu na jednostkę.</summary>
     public float Scale => Math.Max(0.5f, Math.Min(
@@ -97,28 +114,68 @@ sealed class Ui(Renderer renderer)
     /// </summary>
     public bool OwnsPointer { get; private set; }
 
-    /// <summary>Czy klawisze trafiają teraz do pola tekstowego.</summary>
-    public bool Typing => focusedField != null;
+    /// <summary>Czy kółko myszy jest nad interfejsem.</summary>
+    public bool OwnsWheel { get; private set; }
 
-    Vector2 Place => new Vector2(pointer.X, pointer.Y) / Scale;
+    /// <summary>Czy klawisze trafiają teraz do pola tekstowego.</summary>
+    public static bool Typing => Gui.Typing;
 
     /// <summary>
-    /// Przyjmuje ruchy wskaźnika i wpisany tekst. Wołać raz na klatkę, przed
+    /// Czy w tej klatce zapytano prawym przyciskiem o coś poza interfejsem.
+    /// </summary>
+    public bool Asked => pointer.Asked && !OwnsWheel;
+
+    /// <summary>Czy wciśnięto przycisk poza interfejsem.</summary>
+    public bool PressedOutside => pointer.Pressed && !OwnsPointer;
+
+    /// <summary>Wskaźnik w jednostkach ekranu.</summary>
+    public Vector2 Hand => OnScreen;
+
+    /// <summary>
+    /// Ile wskaźnik przesunął się od wciśnięcia; brak = nic nie jest
+    /// wciśnięte.
+    /// </summary>
+    public Vector2? Pull => pressedHere ? OnScreen - pressedAt : null;
+
+    /// <summary>Czy właśnie w tej klatce wciśnięto to miejsce.</summary>
+    public bool Grabbed(Area area) => pointer.Pressed && Over(area);
+
+    Vector2 OnScreen => new Vector2(pointer.X, pointer.Y) / Scale;
+
+    Vector2 Place => Local(OnScreen);
+
+    Vector2 Local(Vector2 onScreen) => (onScreen - shift) / zoom;
+
+    // Piksele na jednostkę tego, co jest teraz rysowane.
+    float Unit => Scale * zoom;
+
+    /// <summary>
+    /// Przesuwa i powiększa wszystko, co będzie narysowane dalej, razem
+    /// z miejscami do klikania.
+    /// </summary>
+    /// <param name="by">Gdzie na ekranie trafia punkt (0, 0).</param>
+    /// <param name="size">Powiększenie.</param>
+    /// <param name="shadow">Najsłabszy cień pod napisami, 0 do 1.</param>
+    /// <param name="live">Czy przyciski reagują na wskaźnik.</param>
+    public void Move(Vector2 by, float size, float shadow, bool live) =>
+        (shift, zoom, leastShadow, this.live) = (by, size, shadow, live);
+
+    /// <summary>
+    /// Przyjmuje ruchy wskaźnika i klawisze. Wołać raz na klatkę, przed
     /// kamerą.
     /// </summary>
-    public void Begin(in Pointer moved, string? written = null)
+    public void Begin(in Controls controls, float seconds)
     {
-        typed = written ?? "";
-        // Kliknięcie gdziekolwiek kończy pisanie, a pole, którego już nie
-        // widać, nie może dalej zabierać klawiszy.
-        if (moved.Pressed || !fieldDrawn) focusedField = null;
-        fieldDrawn = false;
         if (pointer.Released) pressedHere = OwnsPointer = false;
-        pointer = moved;
-        shapes.Clear();
+        pointer = controls.Pointer;
+        Gui.UseFont(Array.IndexOf(Typeface.All, Face));
+        Gui.Frame(
+            new(renderer.Width, renderer.Height), seconds, pointer,
+            controls.Zoom, controls.Editing, controls.Typed ?? "");
+        OwnsWheel = taken.Exists(area => area.Contains(OnScreen));
         if (pointer.Pressed)
         {
-            pressedAt = Place;
+            pressedAt = OnScreen;
             pressedHere = true;
             OwnsPointer = taken.Exists(area => area.Contains(pressedAt));
         }
@@ -126,45 +183,43 @@ sealed class Ui(Renderer renderer)
     }
 
     /// <summary>Rysuje wszystko, co zebrało się od Begin.</summary>
-    public void End() => renderer.Shapes(shapes);
+    public void End() => renderer.Interface();
 
-    void Add(Shape shape, Area area)
+    // Miejsce na ekranie w pikselach.
+    Area Pixels(Area area)
     {
-        shape.Place =
-            new Vector4(area.X, area.Y, area.Width, area.Height) * Scale;
-        shapes.Add(shape);
+        area = Moved(area);
+        return new(
+            area.X * Scale, area.Y * Scale, area.Width * Scale,
+            area.Height * Scale);
     }
+
+    Vector2 Pixels(Vector2 point) => (point * zoom + shift) * Scale;
+
+    Area Moved(Area area) => new(
+        area.X * zoom + shift.X, area.Y * zoom + shift.Y,
+        area.Width * zoom, area.Height * zoom);
 
     /// <summary>Prostokąt o rogach zaokrąglonych promieniem round.</summary>
     public void Box(Area area, Vector4 color, float round = 0) =>
-        Shade(area, color, Vector4.One, round);
+        Gui.Box(Pixels(area), color, round * Unit);
 
     /// <summary>Prostokąt, który gaśnie ku krawędziom.</summary>
     /// <param name="area">Gdzie.</param>
     /// <param name="color">Kolor.</param>
     /// <param name="kept">
     /// Ile krycia zostaje po lewej (X), po prawej (Y), u góry (Z) i u dołu
-    /// (W), 0 do 1.
+    /// (W), 0 do 1; więcej niż 1 gaśnie dopiero dalej od krawędzi.
     /// </param>
-    /// <param name="round">Promień rogów.</param>
-    public void Shade(
-        Area area, Vector4 color, Vector4 kept, float round = 0) =>
-        Add(
-            new()
-            {
-                Kind  = ShapeKind.Box,
-                Color = color,
-                Edge  = kept,
-                A     = round * Scale,
-            },
-            area);
+    public void Shade(Area area, Vector4 color, Vector4 kept) =>
+        Gui.Shade(Pixels(area), color, kept);
 
     /// <summary>Wypełnione koło.</summary>
     public void Dot(Vector2 center, float radius, Vector4 color) =>
-        Box(Area.Around(center, radius), color, radius);
+        Gui.Dot(Pixels(center), radius * Unit, color);
 
     /// <summary>To miejsce nie przepuszcza kliknięć.</summary>
-    public void Take(Area area) => taken.Add(area);
+    public void Take(Area area) => taken.Add(Moved(area));
 
     /// <summary>
     /// Łuk; kąty w radianach od góry, zgodnie z ruchem wskazówek zegara.
@@ -176,16 +231,9 @@ sealed class Ui(Renderer renderer)
         float from,
         float to,
         Vector4 color) =>
-        Add(
-            new()
-            {
-                Kind  = ShapeKind.Arc,
-                Color = color,
-                A     = from,
-                B     = to,
-                C     = thickness * Scale,
-            },
-            Area.Around(center, radius));
+        Gui.Arc(
+            Pixels(center), (radius - thickness / 2) * Unit, from, to,
+            thickness * Unit, color);
 
     /// <summary>Kula sztucznego horyzontu.</summary>
     /// <param name="center">Środek.</param>
@@ -195,21 +243,14 @@ sealed class Ui(Renderer renderer)
     /// </param>
     public void Ball(Vector2 center, float radius, Quaternion attitude)
     {
-        Area area = Area.Around(center, radius);
-        taken.Add(area);
-        Add(
-            new()
-            {
-                Kind  = ShapeKind.Ball,
-                Color = Vector4.One,
-                Edge  = attitude.AsVector4(),
-            },
-            area);
+        Take(Area.Around(center, radius));
+        Gui.Ball(Pixels(center), radius * Unit, attitude);
     }
 
     /// <summary>Szerokość napisu w jednostkach ekranu.</summary>
-    public static float Measure(string text, float size) =>
-        Typeface.Measure(text) * size;
+    public float Measure(string text, float size) => Icons.Has(text)
+        ? size
+        : Gui.Measure(text, size * Unit * Face.Line) / Unit;
 
     /// <summary>Napis.</summary>
     /// <param name="text">Treść.</param>
@@ -232,29 +273,61 @@ sealed class Ui(Renderer renderer)
         float shadow = 0)
     {
         float width = Measure(text, size);
-        float shift = align switch
+        float before = align switch
         {
             Align.Center => width / 2,
             Align.Right  => width,
             _            => 0,
         };
-        Typeface.Write(
-            shapes, text, new Vector2(x - shift, y) * Scale, size * Scale,
-            shadow, color);
+        Vector2 corner = Pixels(new Vector2(x - before, y));
+        shadow = Math.Max(shadow, leastShadow) * color.W;
+        if (Icons.Has(text)) DrawIcon(text, corner, size, color, shadow);
+        else DrawText(text, corner, size, color, shadow);
         return width;
     }
 
+    void DrawIcon(
+        string icon, Vector2 corner, float size, Vector4 color,
+        float shadow)
+    {
+        if (shadow > 0)
+            Icons.Draw(
+                icon, corner, size * Unit, 2,
+                new(0, 0, 0, 0.6f * shadow));
+        Icons.Draw(icon, corner, size * Unit, 0, color);
+    }
+
+    void DrawText(
+        string text, Vector2 corner, float size, Vector4 color,
+        float shadow)
+    {
+        float full = size * Unit * Face.Line;
+        corner.Y -= size * Unit * Face.Above;
+        // Pismo na granicy pikseli, bo inaczej poziome kreski szarzeją.
+        corner = new(MathF.Round(corner.X), MathF.Round(corner.Y));
+        if (shadow > 0)
+            foreach (Vector2 side in Around)
+                Gui.Text(
+                    text, corner + side * (1 + 0.04f * full), full,
+                    new(0, 0, 0, 0.22f * shadow));
+        Gui.Text(text, corner, full, color);
+    }
+
     /// <summary>Czy wskaźnik jest nad tym miejscem.</summary>
-    public bool Over(Area area) => area.Contains(Place);
+    public bool Over(Area area) => live && area.Contains(Place);
 
     /// <summary>
     /// Czy kliknięto to miejsce: wskaźnik wciśnięty i puszczony w środku.
     /// </summary>
-    public bool Clicked(Area area)
+    /// <param name="area">Gdzie.</param>
+    /// <param name="name">
+    /// Nazwa, inna niż pozostałe; potrzebna temu, co samo się rusza.
+    /// </param>
+    public bool Clicked(Area area, string? name = null)
     {
-        taken.Add(area);
-        return pointer.Released && pressedHere
-            && area.Contains(pressedAt) && area.Contains(Place);
+        Take(area);
+        int id = name?.GetHashCode() ?? HashCode.Combine(area.X, area.Y);
+        return live && Gui.Button(id, Pixels(area)).Clicked;
     }
 
     /// <summary>Przycisk z napisem.</summary>
@@ -297,25 +370,36 @@ sealed class Ui(Renderer renderer)
     public void Field(Area area, string label, ref string text, int longest)
     {
         const float margin = 10, size = 9, labelSize = 7.5f;
-        bool focused = focusedField == label;
         Text(label, area.X + margin, area.Y - 15, labelSize, Palette.Muted);
-        if (Plate(
-            area, Tone.List with { Plain = Tone.List.Over }, focused,
-            out Vector4 ink))
-            focusedField = label;
-        if (focusedField == label) fieldDrawn = true;
-        if (focused)
-            foreach (char character in typed)
-            {
-                if (character == '\b') text = text[..^Math.Min(text.Length, 1)];
-                else if (text.Length < longest && character >= ' '
-                    && Typeface.Knows(character)) text += character;
-            }
-        float top = area.Center.Y - size / 2;
-        float width = Text(text, area.X + margin, top, size, ink);
-        if (focused)
-            Box(new(area.X + margin + width + 2, top - 3, 1.2f, size + 6),
-                Palette.Light);
+        Take(area);
+        Gui.Field(
+            label.GetHashCode(), Pixels(area), size * Unit * Face.Line,
+            margin * Unit, Round * Unit,
+            Tone.List with { Plain = Tone.List.Over }, ref text, longest);
+    }
+
+    /// <summary>
+    /// Przewijany obszar: w środku rysuje się tak samo jak poza nim, a co
+    /// wystaje, jest ucięte.
+    /// </summary>
+    /// <param name="name">Nazwa, inna niż pozostałe.</param>
+    /// <param name="area">Widoczna część.</param>
+    /// <param name="content">Wysokość całej treści.</param>
+    /// <param name="focus">
+    /// Miejsce treści, które ma być widać; brak = zostaje, jak jest.
+    /// </param>
+    /// <param name="draw">
+    /// Rysuje treść od podanego y, zależnego od przewinięcia.
+    /// </param>
+    public void Scroll(
+        string name, Area area, float content, float? focus,
+        Action<float> draw)
+    {
+        float scrolled = Gui.BeginScroll(
+            name.GetHashCode(), Pixels(area), content * Unit, focus * Unit,
+            Palette.Light with { W = 0.2f });
+        draw(area.Y - scrolled / Unit);
+        Gui.EndScroll();
     }
 
     /// <summary>Tło przycisku, na którym można narysować cokolwiek.</summary>
@@ -361,8 +445,8 @@ sealed class Ui(Renderer renderer)
         Vector2 center, float radius, double value, Vector4 color)
     {
         const float grip = 10;
-        Vector2 pressed = pressedAt - center;
-        bool held = pressedHere && pressed.X < 0
+        Vector2 pressed = Local(pressedAt) - center;
+        bool held = live && pressedHere && pressed.X < 0
             && Math.Abs(pressed.Length() - radius) < grip;
         if (held)
         {

@@ -1,0 +1,9 @@
+{
+  "name": "Międzyczłon 3,7 m",
+  "about": "Z włókna węglowego. Popychacze rozdzielają człony.",
+  "kind": "Coupler",
+  "model": "miedzyczlon-orlik",
+  "length": 4.2,
+  "radius": 1.85,
+  "mass": 1500
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Rama pięciu Bielików",
+  "about": "Pięć silników wodorowych pod ciężką rakietą.",
+  "kind": "Engine",
+  "model": "wiazka-husarz",
+  "length": 4.6,
+  "radius": 3.5,
+  "mass": 9000,
+  "thrust": 7400000,
+  "isp": 445,
+  "exit": 2.7
+}

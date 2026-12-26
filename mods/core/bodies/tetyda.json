@@ -1,0 +1,29 @@
+{
+  "name": "Tetyda",
+  "radius": 531100.0,
+  "surfaceGravity": 0.1461,
+  "orbit": {
+    "around": "saturn",
+    "distance": 294670000.0,
+    "eccentricity": 0.0001,
+    "inclination": 1.09,
+    "equatorial": true,
+    "node": 0,
+    "phase": 250
+  },
+  "spin": {
+    "day": 163186.8617,
+    "tilt": 28.547,
+    "winterAt": 334.458,
+    "phase": 69.479
+  },
+  "maps": "tetyda",
+  "relief": { "craters": 0.9, "rocks": 0.3 },
+  "color": "#868581",
+  "launchSites": [
+    {
+      "name": "Orbita Tetydy",
+      "latitude": 0, "longitude": 0, "orbit": 210000
+    }
+  ]
+}

@@ -9,7 +9,13 @@ namespace Kosmos.Interface;
 /// </summary>
 sealed class NavigationBall(Ui ui)
 {
-    const float IconSize = 13, LetterSize = 7.5f;
+    const float IconSize = 13, LetterSize = 7.5f, NumberSize = 5;
+
+    // Przy brzegu kuli liczby wpadałyby na litery.
+    const double NumberFacing = 0.6;
+
+    // Znaki muszą być czytelne i na niebie, i na gruncie.
+    const float MarkShadow = 0.8f;
 
     // O tyle stopni nad horyzontem stoją litery.
     const double LetterPitch = 9;
@@ -17,9 +23,19 @@ sealed class NavigationBall(Ui ui)
     static readonly (string Letter, double Angle)[] Compass =
         [("N", 0), ("E", 90), ("S", 180), ("W", 270)];
 
+    static readonly double[] Pitches = [-60, -30, 30, 60];
+
     // Kierunki świata w miejscu, nad którym jest statek.
     readonly record struct Place(Vector3D East, Vector3D North, Vector3D Up)
     {
+        // Kierunek o podanym kursie i wzniesieniu, w stopniach.
+        public Vector3D Toward(double heading, double pitch)
+        {
+            var (sin, cos) = Math.SinCos(double.DegreesToRadians(heading));
+            var (rise, flat) = Math.SinCos(double.DegreesToRadians(pitch));
+            return (North * cos + East * sin) * flat + Up * rise;
+        }
+
         public Vector3D ToLocal(Vector3D v) =>
             new(Dot(v, East), Dot(v, North), Dot(v, Up));
     }
@@ -44,40 +60,60 @@ sealed class NavigationBall(Ui ui)
             Turning.FromAxes(
                 Seen(new(1, 0, 0)), nose, Seen(new(0, 0, 1))));
 
-        void Mark(string sign, Vector3D direction, Vector4 color, float size)
+        // Facing: jak bardzo znak musi być zwrócony do nas, 0 brzeg kuli.
+        void Mark(
+            string sign,
+            Vector3D direction,
+            Vector4 color,
+            float size,
+            double facing = 0.1)
         {
             Vector3D ship = Turning.RotateBack(rotation, direction.Unit);
-            if (ship.Y < 0.1) return;
+            if (ship.Y < facing) return;
             ui.Text(
                 sign,
                 center.X + (float)ship.X * radius * 0.94f,
                 center.Y - (float)ship.Z * radius * 0.94f - size / 2,
-                size, color, Align.Center);
+                size, color, Align.Center, MarkShadow);
+        }
+        void Pair(
+            char along, char against, Vector3D direction, Vector4 color)
+        {
+            Mark($"{along}", direction, color, IconSize);
+            Mark($"{against}", -direction, color, IconSize);
         }
 
         foreach (var (letter, angle) in Compass)
         {
-            double heading = double.DegreesToRadians(angle);
-            double rise = double.DegreesToRadians(LetterPitch);
             Mark(
-                letter,
-                (place.North * Math.Cos(heading)
-                    + place.East * Math.Sin(heading)) * Math.Cos(rise)
-                    + place.Up * Math.Sin(rise),
-                Palette.Light, LetterSize);
+                letter, place.Toward(angle, LetterPitch), Palette.Light,
+                LetterSize);
+            foreach (double pitch in Pitches)
+                Mark(
+                    $"{Math.Abs(pitch)}", place.Toward(angle, pitch),
+                    Palette.Light with { W = 0.7f }, NumberSize,
+                    NumberFacing);
         }
-        Mark($"{Typeface.Vertical}", place.Up, Palette.Muted, IconSize);
-        if (craft.Heading.Length > 1)
+        if (craft.NearGround)
         {
-            Mark(
-                $"{Typeface.Prograde}", craft.Heading,
-                Palette.Light, IconSize);
-            Mark(
-                $"{Typeface.Retrograde}", -craft.Heading,
-                Palette.Light, IconSize);
+            Mark($"{Icons.Vertical}", place.Up, Palette.Muted, IconSize);
         }
+        else
+        {
+            Vector3D normal = Cross(craft.Position, craft.Velocity);
+            Pair(
+                Icons.Normal, Icons.Antinormal, normal,
+                Palette.Normal);
+            Pair(
+                Icons.RadialOut, Icons.RadialIn,
+                Cross(craft.Velocity, normal), Palette.Radial);
+        }
+        if (craft.Heading.Length > 1)
+            Pair(
+                Icons.Prograde, Icons.Retrograde, craft.Heading,
+                Palette.Motion);
         ui.Text(
-            $"{Typeface.Nose}", center.X, center.Y - 8, 16,
+            $"{Icons.Nose}", center.X, center.Y - 8, 16,
             Palette.Signal, Align.Center);
         return DescribeNose(nose);
     }

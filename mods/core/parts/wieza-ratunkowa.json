@@ -1,0 +1,9 @@
+{
+  "name": "Wieża ratunkowa",
+  "about": "W razie wybuchu porywa kapsułę w pół sekundy.",
+  "kind": "Booster",
+  "model": "wieza-ratunkowa",
+  "length": 7.4,
+  "radius": 0.36,
+  "mass": 4000
+}

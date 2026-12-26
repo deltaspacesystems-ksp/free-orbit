@@ -1,0 +1,8 @@
+{
+  "name": "Statecznik",
+  "about": "Ustawia rakietę nosem w stronę lotu.",
+  "kind": "Wing",
+  "model": "statecznik",
+  "mass": 45,
+  "finSpan": 1.1
+}

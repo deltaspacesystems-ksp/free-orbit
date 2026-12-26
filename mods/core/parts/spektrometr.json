@@ -1,0 +1,8 @@
+{
+  "name": "Spektrometr",
+  "about": "Rozkłada światło planety i mówi, z czego jest jej powietrze.",
+  "kind": "Science",
+  "model": "spektrometr",
+  "mass": 22,
+  "power": -28
+}

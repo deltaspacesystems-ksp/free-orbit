@@ -1,0 +1,10 @@
+{
+  "name": "Osłona cieplna 3,9 m",
+  "about": "Żywica w plastrze miodu. Zwęgla się i unosi ciepło.",
+  "kind": "Shield",
+  "model": "oslona-cieplna",
+  "length": 0.35,
+  "radius": 1.95,
+  "mass": 1100,
+  "heatLimit": 3000
+}

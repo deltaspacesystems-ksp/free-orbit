@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Numerics;
 using System.Text;
 
@@ -8,44 +9,93 @@ namespace Kosmos;
 /// </summary>
 public static partial class SelfCheck
 {
-    /// <summary>Uruchamia wszystkie testy i wypisuje wyniki.</summary>
+    // Wynik grupy trafia na ekran w całości, bo grupy liczą się naraz.
+    [ThreadStatic] static StringWriter? report;
+
+    /// <summary>Uruchamia testy i wypisuje wyniki.</summary>
+    /// <param name="modsFolder">Folder z modami gry.</param>
+    /// <param name="only">Nazwa jednej grupy; null = wszystkie.</param>
     /// <returns>Kod wyjścia procesu: 0, gdy wszystko przeszło.</returns>
-    public static int Run(string modsFolder)
+    public static int Run(string modsFolder, string? only = null)
     {
         Console.OutputEncoding = Encoding.UTF8;
         Content core = Content.Load(modsFolder);
-        Check(
-            "zawartość gry",
-            core.Errors.Count == 0,
-            $"mody: {string.Join(", ", core.Mods)}; "
-            + $"ciał {core.Bodies.Count}, rakiet {core.Rockets.Count}");
-        try
+        (string Name, Action Check)[] groups =
+        [
+            ("zawartosc", () => CheckContent(core)),
+            ("cialo", () => CheckSingleBody(core)),
+            ("orbity", () => CheckManyBodies(core)),
+            ("lot", () => CheckFlight(core)),
+            ("ziemia", () => CheckEarth(core)),
+            ("slad", CheckWake),
+            ("siec", () => CheckNetwork(core)),
+            ("gracze", () => CheckMultiplayer(core)),
+            ("mody", () => CheckMods(modsFolder)),
+            ("kod", () => CheckCode(modsFolder)),
+            ("obraz", () => CheckVisuals(core)),
+            ("mapy", () => CheckMaps(core)),
+            ("pierscienie", CheckRingSpot),
+            ("gaz", () => CheckGas(core)),
+        ];
+        var chosen = groups.Where(g => only == null || g.Name == only)
+            .ToArray();
+        if (chosen.Length == 0)
         {
-            CheckSingleBody(core);
-            CheckManyBodies(core);
-            CheckFlight(core);
-            CheckEarth(core);
-            CheckNetwork(core);
-            CheckMultiplayer(core);
-            CheckMods(modsFolder);
-            CheckVisuals(core);
-        }
-        catch (CheckFailedException)
-        {
+            Console.WriteLine("Nie ma takiej grupy. Są: "
+                + string.Join(", ", groups.Select(g => g.Name)));
             return 1;
         }
-        Console.WriteLine("Wszystko OK");
-        return 0;
+        // Własny wątek dla każdej, bo niektóre same czekają na inne.
+        Task<bool>[] running =
+        [
+            .. chosen.Select(g => Task.Factory.StartNew(
+                () => RunGroup(g.Name, g.Check),
+                TaskCreationOptions.LongRunning)),
+        ];
+        bool passed = running.Select(group => group.Result).ToArray()
+            .All(fine => fine);
+        if (passed) Console.WriteLine("Wszystko OK");
+        return passed ? 0 : 1;
     }
+
+    static bool RunGroup(string name, Action check)
+    {
+        long start = Stopwatch.GetTimestamp();
+        report = new();
+        bool passed = true;
+        try
+        {
+            check();
+        }
+        catch (Exception e)
+        {
+            passed = false;
+            if (e is not CheckFailedException)
+                report.WriteLine($"BŁĄD {name}: {e}");
+        }
+        double seconds = Stopwatch.GetElapsedTime(start).TotalSeconds;
+        lock (Console.Out)
+            Console.WriteLine($"--- {name}, {seconds:F1} s\n{report}");
+        return passed;
+    }
+
+    static void CheckContent(Content core) => Check(
+        "zawartość gry",
+        core.Errors.Count == 0,
+        $"mody: {string.Join(", ", core.Mods)}; "
+            + $"ciał {core.Bodies.Count}, rakiet {core.Rockets.Count}");
 
     sealed class CheckFailedException : Exception;
 
     static void Check(string name, bool passed, string detail)
     {
         string mark = passed ? "OK  " : "BŁĄD";
-        Console.WriteLine($"{mark} {name}: {detail}");
+        Note($"{mark} {name}: {detail}");
         if (!passed) throw new CheckFailedException();
     }
+
+    static void Note(string line) =>
+        (report ?? Console.Out).WriteLine(line);
 
     static int IndexOf(StarSystem system, string name) =>
         Array.FindIndex(system.Bodies, body => body.Name == name);
@@ -58,7 +108,11 @@ public static partial class SelfCheck
         double throttle,
         Attitude hold = Attitude.Free)
     {
-        world.Apply(craft.Id, new(steer, throttle, hold));
+        // Pusty człon odpada, dopóki następny ma czym lecieć.
+        bool spent = craft.Fuel == 0 && craft.Rocket.Next?.Thrust > 0;
+        world.Apply(craft.Id, new(
+            steer, throttle, hold,
+            (byte)(craft.Dropped + (spent ? 1 : 0))));
         world.Advance();
     }
 }

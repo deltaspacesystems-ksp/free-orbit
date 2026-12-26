@@ -1,0 +1,9 @@
+{
+  "name": "Rozdzielacz 2 m",
+  "about": "Pierścień z ładunkami, które przecinają go na pół.",
+  "kind": "Coupler",
+  "model": "rozdzielacz-20",
+  "length": 0.35,
+  "radius": 1.0,
+  "mass": 90
+}

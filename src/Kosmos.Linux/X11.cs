@@ -11,7 +11,8 @@ static unsafe class X11
     public const string VulkanLibrary = "libvulkan.so.1";
     const string Library = "libX11.so.6";
 
-    public const uint LeftButton = 1, WheelUp = 4, WheelDown = 5;
+    public const uint LeftButton = 1, RightButton = 3;
+    public const uint WheelUp = 4, WheelDown = 5;
 
     // Lewy albo prawy przycisk, Button1Mask i Button3Mask.
     public const uint DragButtonsHeld = (1 << 8) | (1 << 10);

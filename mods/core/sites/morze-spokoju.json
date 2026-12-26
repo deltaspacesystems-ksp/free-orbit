@@ -1,0 +1,30 @@
+{
+  "buildings": [
+    { "model": "ladowisko" },
+    { "model": "ladowisko", "east": -120, "north": 60, "turn": 90 },
+    { "model": "habitat-walec", "east": 70, "north": -46, "turn": 20 },
+    { "model": "habitat-walec", "east": 92, "north": -60, "turn": 110 },
+    { "model": "habitat-kopula", "east": 62, "north": -84, "turn": 30 },
+    { "model": "lacznik", "east": 74, "north": -70, "turn": 70 },
+    { "model": "habitat-zasypany", "east": 112, "north": -100, "turn": -30 },
+    { "model": "habitat-zasypany", "east": 60, "north": -126, "turn": 10 },
+    { "model": "pole-sloneczne", "east": 130, "north": -20, "count": 3, "stepNorth": -24 },
+    { "model": "pole-sloneczne", "east": 162, "north": -20, "count": 3, "stepNorth": -24 },
+    { "model": "reaktor", "east": -40, "north": -190 },
+    { "model": "wytwornia-paliwa", "east": -62, "north": -40, "turn": 15 },
+    { "model": "zbiorniki-lezace", "east": -86, "north": -52, "turn": 15, "scale": 0.6 },
+    { "model": "wiertnia", "east": -90, "north": -90, "turn": 40 },
+    { "model": "lazik", "east": 38, "north": -42, "turn": 60 },
+    { "model": "lazik", "east": -46, "north": -66, "turn": -20 },
+    { "model": "lazik", "east": 84, "north": -30, "turn": 140 },
+    { "model": "skrzynie", "east": 34, "north": 28, "turn": 10 },
+    { "model": "skrzynie", "east": 52, "north": -20 },
+    { "model": "antena-bazy", "east": 100, "north": -28, "turn": 200 },
+    { "model": "antena-bazy", "east": 30, "north": -110, "turn": 150 },
+    { "model": "maszt-swiatel", "east": 26, "north": -26, "turn": 45 },
+    { "model": "maszt-swiatel", "east": -28, "north": -24 },
+    { "model": "maszt-swiatel", "east": 58, "north": -60 },
+    { "model": "flaga", "east": 26, "north": 20, "turn": 15 },
+    { "model": "obserwatorium", "east": 30, "north": -160, "turn": 60 }
+  ]
+}

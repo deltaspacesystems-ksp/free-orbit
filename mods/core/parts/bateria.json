@@ -1,0 +1,8 @@
+{
+  "name": "Bateria litowa",
+  "about": "Osiem ogniw w grzanej skrzynce.",
+  "kind": "Battery",
+  "model": "bateria",
+  "mass": 52,
+  "charge": 36000
+}

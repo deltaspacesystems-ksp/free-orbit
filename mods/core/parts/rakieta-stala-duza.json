@@ -1,0 +1,13 @@
+{
+  "name": "Silnik na paliwo stałe Dzik",
+  "about": "Pięć stalowych segmentów. Raz zapalony, gaśnie dopiero pusty.",
+  "kind": "Booster",
+  "model": "rakieta-stala-duza",
+  "length": 38,
+  "radius": 1.85,
+  "mass": 68000,
+  "fuel": 420000,
+  "thrust": 11500000,
+  "isp": 268,
+  "exit": 1.9
+}

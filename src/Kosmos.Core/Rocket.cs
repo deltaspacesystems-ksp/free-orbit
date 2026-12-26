@@ -10,20 +10,29 @@ public sealed record Rocket
     /// <summary>Nazwa na ekranie.</summary>
     public required string Name { get; init; }
 
+    /// <summary>Jedno zdanie do menu.</summary>
+    public string About { get => field ?? ""; init; } = "";
+
+    /// <summary>
+    /// Części od dołu do góry. Z nich biorą się wtedy masy, ciąg i człony,
+    /// więc reszty pól nie trzeba podawać.
+    /// </summary>
+    public PartEntry[] Parts { get => field ?? []; init; } = [];
+
     /// <summary>Masa bez paliwa, kg.</summary>
-    public required double DryMass { get; init; }
+    public double DryMass { get; init; }
 
     /// <summary>Masa pełnych zbiorników, kg.</summary>
-    public required double FuelMass { get; init; }
+    public double FuelMass { get; init; }
 
     /// <summary>Pełny ciąg, N.</summary>
-    public required double Thrust { get; init; }
+    public double Thrust { get; init; }
 
     /// <summary>Impuls właściwy, s.</summary>
-    public required double Isp { get; init; }
+    public double Isp { get; init; }
 
     /// <summary>Współczynnik oporu razy pole przekroju, m².</summary>
-    public required double DragArea { get; init; }
+    public double DragArea { get; init; }
 
     /// <summary>Pole skrzydeł, m²; 0 = bez siły nośnej.</summary>
     public double WingArea { get; init; }
@@ -32,8 +41,62 @@ public sealed record Rocket
     // Generator JSON nie zna wartości początkowych, stąd ta w odczycie.
     public double HeatLimit { get => field == 0 ? 1500 : field; init; }
 
+    /// <summary>
+    /// Siła powietrza z boku, która łamie kadłub, N. Bez niej liczy się
+    /// 0,6 ciągu, ale co najmniej 6 g pustej rakiety.
+    /// </summary>
+    public double SideLimit
+    {
+        get => field == 0
+            ? Math.Max(0.6 * Thrust, 6 * StandardGravity * DryMass)
+            : field;
+        init;
+    }
+
+    /// <summary>
+    /// Środek masy bez paliwa, w długościach rakiety od podstawy; bez niego
+    /// 0,42, bo ciężkie silniki siedzą na dole.
+    /// </summary>
+    public double DryCenter { get => field == 0 ? 0.42 : field; init; }
+
     /// <summary>Wygląd i wymiary.</summary>
-    public required RocketLook Look { get; init; }
+    public RocketLook Look { get; init; } = null!;
+
+    /// <summary>Części na swoich miejscach; puste = rakieta bez części.
+    /// </summary>
+    [JsonIgnore]
+    public PlacedPart[] Placed { get; init; } = [];
+
+    /// <summary>Dane z pliku, z których policzono resztę.</summary>
+    [JsonIgnore]
+    internal Rocket? Source { get; init; }
+
+    /// <summary>To, co zostaje po odrzuceniu członu; brak = ostatni.
+    /// </summary>
+    [JsonIgnore]
+    public Rocket? Next { get; init; }
+
+    /// <summary>O ile wyżej niż cała rakieta zaczyna się ten człon, m.
+    /// </summary>
+    [JsonIgnore]
+    public double Floor { get; init; }
+
+    /// <summary>Dno zbiorników pracującego członu, m od podstawy.</summary>
+    [JsonIgnore]
+    public double FuelBottom
+    {
+        get => field > 0
+            ? field : RocketLook.NozzleLength * Look.Radius;
+        init;
+    }
+
+    /// <summary>Wysokość tych zbiorników, m.</summary>
+    [JsonIgnore]
+    public double FuelLength
+    {
+        get => field > 0 ? field : Look.TankLength;
+        init;
+    }
 
     /// <summary>Prędkość wylotowa gazów, m/s.</summary>
     [JsonIgnore]
@@ -44,7 +107,7 @@ public sealed record Rocket
 public sealed record RocketLook
 {
     // Długość dyszy w promieniach kadłuba, jak NOZZLE w rocket.glsl.
-    const float NozzleLength = 1.3f;
+    internal const float NozzleLength = 1.3f;
 
     /// <summary>Promień kadłuba.</summary>
     public required float Radius { get; init; }

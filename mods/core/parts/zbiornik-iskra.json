@@ -1,0 +1,10 @@
+{
+  "name": "Zbiornik 1,1 m",
+  "about": "Mały zbiornik na naftę i ciekły tlen.",
+  "kind": "Tank",
+  "model": "zbiornik-iskra",
+  "length": 4.4,
+  "radius": 0.55,
+  "mass": 380,
+  "fuel": 4300
+}

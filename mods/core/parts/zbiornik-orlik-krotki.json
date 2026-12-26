@@ -1,0 +1,10 @@
+{
+  "name": "Zbiornik 3,7 m krótki",
+  "about": "Drugi człon średniej rakiety.",
+  "kind": "Tank",
+  "model": "zbiornik-orlik-krotki",
+  "length": 9,
+  "radius": 1.85,
+  "mass": 3300,
+  "fuel": 92000
+}

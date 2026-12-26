@@ -6,30 +6,8 @@
 // sprzed rakiety, zza niej i to, co zostaje ze światła tła.
 layout(set = 0, binding = 6) uniform sampler2D volume[3];
 
-#include "noise.glsl"
-#include "noisevolume.glsl"
-#include "atmosphere.glsl"
-#include "medium.glsl"
-#include "clouds.glsl"
-#include "lightning.glsl"
-#include "shadow.glsl"
-#include "cloudmarch.glsl"
-#include "rain.glsl"
-#include "air.glsl"
-#include "rocketspace.glsl"
-#include "rocket.glsl"
-#include "plume.glsl"
-#include "plasma.glsl"
-#include "terrain.glsl"
-#include "tower.glsl"
-#include "ground.glsl"
-#include "water.glsl"
-#include "trees.glsl"
-#include "groundlight.glsl"
-#include "stars.glsl"
-
-layout(location = 0) in vec2 ndc;
-layout(location = 0) out vec4 outColor;
+// Siatki z przebiegu model.frag.
+layout(set = 0, binding = 21) uniform sampler2D modelImages[2];
 
 // To, co uzbierało się wzdłuż promienia od najdalszego ciała.
 struct Pixel {
@@ -37,6 +15,39 @@ struct Pixel {
     vec3 sky;           // samo światło atmosfery, gasi gwiazdy tła
     float hit;          // odległość tego, co nieprzezroczyste
 };
+
+#include "noise.glsl"
+#include "noisevolume.glsl"
+#include "atmosphere.glsl"
+#include "medium.glsl"
+#include "clouds.glsl"
+#include "lightning.glsl"
+#include "shadow.glsl"
+#include "cloudshadow.glsl"
+#include "cloudmarch.glsl"
+#include "models.glsl"
+#include "modelshade.glsl"
+#include "rain.glsl"
+#include "air.glsl"
+#include "rocketspace.glsl"
+#include "rocket.glsl"
+#include "plume.glsl"
+#include "plasma.glsl"
+#include "relief.glsl"
+#include "terrain.glsl"
+#include "ground.glsl"
+#include "water.glsl"
+#include "trees.glsl"
+#include "ringdepth.glsl"
+#include "gasflow.glsl"
+#include "gasclouds.glsl"
+#include "ringrocks.glsl"
+#include "rings.glsl"
+#include "groundlight.glsl"
+#include "stars.glsl"
+
+layout(location = 0) in vec2 ndc;
+layout(location = 0) out vec4 outColor;
 
 // Dalekie ciało jest małe na ekranie, więc jego powietrze i chmury liczą
 // się od razu w pełnej rozdzielczości.
@@ -47,7 +58,9 @@ void addDistantAir(int index, vec3 ray, float ground, inout Pixel pixel) {
     if (!hitSphere(body, body.atmosphereTop, ray, entry, leave)) return;
     if (leave <= 0.0) return;
     vec3 center = body.up * (body.radius + body.altitude);
-    Medium clouds = marchClouds(index, center, ray, ground, 0.0, 0.5);
+    Medium clouds = body.deckDepth > 0.0
+        ? marchGas(index, center, ray, ground, 0.0, 0.5)
+        : marchClouds(index, center, ray, ground, 0.0, 0.5);
     Air air = marchAir(
         index, center, ray, max(entry, 0.0), min(leave, ground),
         clouds.at, clouds.through, 0.5);
@@ -72,43 +85,15 @@ void drawBody(int index, vec3 ray, inout Pixel pixel) {
     }
     if (index < scene.bodyCount - 1)
         addDistantAir(index, ray, ground, pixel);
+    drawRings(body, ray, ground, pixel);
 }
 
-RocketLight lightOnRocket(int index, vec3 ray, float at) {
-    Body body = scene.bodies[index];
-    float altitude = body.altitude;
-    float sunHeight = dot(body.up, body.toStar);
-    vec3 star = sunlight(body, altitude, sunHeight)
-        * eclipse(index, ray * at, body.toStar)
-        * cloudShadow(
-            index, body.up * (body.radius + altitude), altitude, sunHeight);
-
-    // Grunt odbija 30% światła, a z wysokości zajmuje mniej nieba.
-    float seen = body.radius / (body.radius + altitude);
-    vec3 ground = scene.starColor * SUN / PI * 0.3
-        * max(sunHeight, 0.0) * seen * seen;
-    // Bez atmosfery scaleHeight to 0, a światło gwiazd zostaje.
-    float rarer = altitude / max(3.0 * body.scaleHeight, 1.0);
-    vec3 sky = NIGHT_SKY + skyLight(body, sunHeight) * exp(-rarer);
-    return RocketLight(
-        star, toRocket(body.toStar), toRocket(body.up), sky, ground);
-}
-
-// Rakieta z płomieniem na tle behind, za bliższą częścią chmur i dymu: near
-// to jej światło i przezroczystość. limit skraca się do kadłuba.
-vec3 drawRocket(vec3 worldRay, vec3 behind, vec4 near, inout float limit) {
+// Płomień i wybuch rakiety na tle behind, za bliższą częścią chmur i dymu:
+// near to jej światło i przezroczystość, a limit odległość tego, co zasłania.
+vec3 drawFire(vec3 worldRay, vec3 behind, vec4 near, float limit) {
     vec3 origin = toRocket(ship.rocket);
     vec3 ray = toRocket(worldRay);
     if (ship.crashAge >= 0.0) return addExplosion(behind, origin, ray);
-
-    RocketHit hit = marchRocket(origin, ray, scene.pixelAngle);
-    if (hit.covered > 0.0 && hit.at < limit) {
-        RocketLight light =
-            lightOnRocket(scene.bodyCount - 1, worldRay, hit.at);
-        vec3 lit = shadeRocket(origin + ray * hit.at, ray, light);
-        behind = mix(behind, near.rgb + lit * near.a, hit.covered);
-        if (hit.covered >= 1.0) limit = hit.at;
-    }
     float shift = jitter(pass.frameNumber);
     vec3 up = toRocket(scene.bodies[scene.bodyCount - 1].up);
     vec3 fire = plumeLight(origin, ray, up, limit, shift);
@@ -116,6 +101,22 @@ vec3 drawRocket(vec3 worldRay, vec3 behind, vec4 near, inout float limit) {
     // pomarańczowy. Czysty gaz w próżni niczego nie zasłania.
     float soot = 1.0 - exp(-0.7 * fire.r * ship.plumeBurning);
     return behind * (1.0 - soot * near.a) + near.a * fire;
+}
+
+// Części i budynki z ich siatek: krycie i odległość.
+struct Models {
+    vec4 light;         // rgb pomnożone przez krycie a
+    float at;           // m, NEVER = nic tu nie ma
+};
+
+Models modelsHere(float ground) {
+    ivec2 pixel = ivec2(gl_FragCoord.xy);
+    vec4 light = texelFetch(modelImages[0], pixel, 0);
+    if (light.a <= 0.0) return Models(vec4(0.0), NEVER);
+    float at = texelFetch(modelImages[1], pixel, 0).r / light.a;
+    // Siatka leżąca na gruncie wygrywa z nim mimo błędów zaokrągleń.
+    if (at > ground * 1.0005 + 0.3) return Models(vec4(0.0), NEVER);
+    return Models(light, at);
 }
 
 // Rakiety innych graczy o numerach od first do last. Chmury zapisane są
@@ -130,8 +131,7 @@ vec3 drawFleet(
         vec4 veil = behindClouds
             ? vec4(near.rgb + far.rgb, dot(through, vec3(0.333)))
             : near;
-        float reach = limit;
-        color = drawRocket(ray, color, veil, reach);
+        color = drawFire(ray, color, veil, limit);
     }
     if (last > first) ship = ownShip();
     return color;
@@ -153,7 +153,10 @@ vec2 volumePlace(vec3 ray) {
     vec2 up = vec2(dot(body.up, scene.right), dot(body.up, scene.up));
     vec2 aside = up / max(length(up), 1e-3) * sign(aboveHorizon);
     vec2 pixel = 2.0 / (size * pass.volumeUsed);
-    return placeIn(ndc + aside * missing * pixel, pass.volumeUsed, size);
+    // Chmura zasłania horyzont, a przesunięcie ucięłoby ją w pół.
+    missing *= smoothstep(0.5, 1.0, texture(
+        volume[2], placeIn(ndc, pass.smoothUsed, size)).a);
+    return placeIn(ndc + aside * missing * pixel, pass.smoothUsed, size);
 }
 
 void main() {
@@ -167,12 +170,8 @@ void main() {
 
     Pixel pixel = Pixel(vec3(0.0), vec3(0.0), NEVER);
     for (int i = 0; i < scene.bodyCount; i++) drawBody(i, ray, pixel);
-    // Tuż przed gruntem wieżę przesłania to samo powietrze i dym co grunt,
-    // a na tle dali i nieba tylko to, co jest przed rakietą.
     float ground = pixel.hit;
-    vec4 tower = drawTower(scene.bodyCount - 1, ray, pixel.hit);
-    float onGround = smoothstep(4.0, 2.0, ground / pixel.hit);
-    pixel.color = mix(pixel.color, tower.rgb, tower.a * onGround);
+    Models models = modelsHere(ground);
     if (pixel.hit >= NEVER) {
         float skyBrightness =
             dot(pixel.sky + far + near.rgb, vec3(0.333));
@@ -182,18 +181,27 @@ void main() {
     // Piorun stoi pośród deszczu, więc gasi go mniej więcej połowa zasłony.
     vec3 color = near.rgb + far + pixel.color * through
         + boltLight(ray, ground) * sqrt(through);
-    color = mix(
-        color, near.rgb + tower.rgb * near.a, tower.a * (1.0 - onGround));
+    if (models.at < NEVER) {
+        // Tuż przed tłem model przesłania to samo powietrze i dym co tło,
+        // a tuż za rakietą tylko to, co jest przed nią.
+        float behind = clamp(models.at / exp2(distant.a), 0.0, 1.0);
+        vec3 veil = near.rgb + far * behind;
+        vec3 kept = mix(vec3(near.a), through, behind);
+        color = color * (1.0 - models.light.a)
+            + veil * models.light.a + models.light.rgb * kept;
+        if (models.light.a > 0.5) pixel.hit = min(pixel.hit, models.at);
+    }
     int others = int(fleet.count.x);
     int farther = int(fleet.count.y);
     color = drawFleet(
         0, farther, ray, color, near, distant, through, pixel.hit);
     if (length(ship.rocket) < ROCKET_VISIBLE) {
         float limit = pixel.hit;
-        color = drawRocket(ray, color, near, limit);
-        color += near.a * plasmaLight(
+        color = drawFire(ray, color, near, limit);
+        vec4 plasma = marchPlasma(
             toRocket(ship.rocket), toRocket(ray), limit,
             jitter(pass.frameNumber));
+        color = mix(color, color * plasma.a + plasma.rgb, near.a);
     }
     color = drawFleet(
         farther, others, ray, color, near, distant, through, pixel.hit);

@@ -1,0 +1,8 @@
+{
+  "name": "Antena paraboliczna",
+  "about": "Łączność z drugiego końca układu.",
+  "kind": "Antenna",
+  "model": "antena-paraboliczna",
+  "mass": 75,
+  "power": -110
+}

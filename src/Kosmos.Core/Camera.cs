@@ -53,12 +53,30 @@ sealed class Camera(float yaw, float pitch)
     const float DragSpeed = 0.005f;         // radiany na piksel
     const float ZoomSpeed = 0.15f;
     const float MaxPitch = 1.5f;            // tuż przed zenitem
-    const float TanHalfView = 0.5f;
     const double AboveGround = 1.5;         // m
 
     // Środek obrazu w długościach rakiety od jej podstawy: nisko, żeby
     // płomienia nie zasłaniały przyrządy u dołu ekranu.
-    const double Aim = 0.15;
+    const double LowAim = 0.15;
+
+    /// <summary>Środek obrazu, w długościach rakiety od podstawy.
+    /// </summary>
+    public double Aim { get; set; } = LowAim;
+
+    /// <summary>
+    /// Kąt widzenia w pionie, stopnie. Większy pokazuje więcej otoczenia
+    /// i mocniej czuć prędkość.
+    /// </summary>
+    public float ViewAngle { get; set; } = 60;
+
+    float TanHalfView => MathF.Tan(float.DegreesToRadians(ViewAngle) / 2);
+
+    /// <summary>
+    /// Z jakiej odległości przedmiot o takiej wysokości zajmuje podaną część
+    /// ekranu, m.
+    /// </summary>
+    public float DistanceFor(float height, float share) =>
+        height / (2 * TanHalfView * share);
 
     /// <summary>Odległość od środka obrazu, m.</summary>
     public float Distance { get; set; } = 1;
@@ -76,6 +94,17 @@ sealed class Camera(float yaw, float pitch)
             Distance * MathF.Exp(-controls.Zoom * ZoomSpeed),
             nearest,
             farthest);
+    }
+
+    /// <summary>Ustawia kamerę w wybranym miejscu.</summary>
+    /// <param name="around">Obrót; 0 patrzy na północ, rad.</param>
+    /// <param name="above">Wzniesienie, rad.</param>
+    /// <param name="distance">Odległość, m.</param>
+    public void Stand(float around, float above, float distance)
+    {
+        yaw = around;
+        pitch = Math.Clamp(above, -MaxPitch, MaxPitch);
+        Distance = distance;
     }
 
     /// <summary>Powoli krąży, na przykład za menu.</summary>
@@ -117,7 +146,7 @@ sealed class Camera(float yaw, float pitch)
     }
 
     // Wszystko oprócz origin podane względem origin, dla dokładności.
-    static View Look(
+    View Look(
         Vector3D origin,
         Vector3D eye,
         Vector3D target,

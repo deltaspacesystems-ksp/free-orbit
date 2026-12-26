@@ -1,0 +1,11 @@
+{
+  "name": "Moduł mieszkalny",
+  "about": "Ciśnieniowy dom na orbicie: koje, stół i osłona od okruchów.",
+  "kind": "Structure",
+  "model": "modul-mieszkalny",
+  "length": 6.4,
+  "radius": 2.1,
+  "mass": 11500,
+  "charge": 20000,
+  "power": -600
+}

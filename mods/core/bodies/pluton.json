@@ -1,0 +1,30 @@
+// Położenie na starcie: 21 czerwca 2026, z przybliżonych elementów orbity.
+{
+  "name": "Pluton",
+  "radius": 1188300.0,
+  "surfaceGravity": 0.615846,
+  "orbit": {
+    "around": "slonce",
+    "distance": 5906440597000.0,
+    "eccentricity": 0.2488273,
+    "inclination": 17.14001206,
+    "node": 7.281,
+    "periapsis": 113.765,
+    "phase": 80.264
+  },
+  "spin": {
+    "day": 551856.0671,
+    "tilt": 112.82,
+    "winterAt": 34.328,
+    "phase": 33.812
+  },
+  "maps": "pluton",
+  "relief": { "craters": 0.25, "hills": 0.4, "rocks": 0.2 },
+  "color": "#868178",
+  "launchSites": [
+    {
+      "name": "Sputnik Planitia", "latitude": 25.0, "longitude": 175.0,
+      "complex": "sputnik-planitia", "clear": 140, "deck": 0.3, "deckRadius": 18
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+// Położenie na starcie: 21 czerwca 2026, z przybliżonych elementów orbity.
+{
+  "name": "Mars",
+  "radius": 3389500.0,
+  "surfaceGravity": 3.72787,
+  "orbit": {
+    "around": "slonce",
+    "distance": 227943822400.0,
+    "eccentricity": 0.0933941,
+    "inclination": 1.84969142,
+    "node": 306.536,
+    "periapsis": 286.497,
+    "phase": 53.964
+  },
+  "spin": {
+    "day": 88642.66376127371,
+    "tilt": 26.72,
+    "winterAt": 249.884,
+    "phase": 208.707
+  },
+  "maps": "mars",
+  "relief": { "craters": 0.4, "hills": 0.45, "rocks": 0.8 },
+  "color": "#866D50",
+  "launchSites": [
+    {
+      "name": "Jezero", "latitude": 18.4446, "longitude": 77.4509,
+      "complex": "jezero", "clear": 170, "deck": 0.3, "deckRadius": 18
+    },
+    {
+      "name": "Olympus Mons", "latitude": 18.0, "longitude": -128.0,
+      "complex": "olympus-mons", "clear": 150, "deck": 0.3, "deckRadius": 18
+    },
+    { "name": "Orbita Marsa", "latitude": 0, "longitude": 0, "orbit": 300000 }
+  ],
+  "atmosphere": {
+    "height": 125000,
+    "scaleHeight": 11100,
+    "density": 0.02,
+    "scatter": [0, 0, 0],
+    "haze": 0,
+    "wind": 8,
+    "dust": {
+      "color": "#FCE0B4",
+      "depth": 0.5,           // zwykle; NASA JPL, miejsce lądowania Opportunity
+      "storms": {
+        "depth": 10.8,        // 10 czerwca 2018, Opportunity
+        "every": 3.5,         // NASA: raz na 3-4 lata marsjańskie
+        "year": 59355072,
+        "season": 0.716       // od długości słonecznej 185 stopni, jak w 2018
+      }
+    }
+  },
+  // Pas chmur lodowych w porze aphelium: 10 S - 30 N, do 20 km (CRISM).
+  "clouds": {
+    "bottom": 10000,
+    "top": 19000,
+    "coverage": 0,
+    "extinction": 0,
+    "cirrus": 0.75,
+    "cirrusSouth": -10,
+    "cirrusNorth": 30
+  }
+}

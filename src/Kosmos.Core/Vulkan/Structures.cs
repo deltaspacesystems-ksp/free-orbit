@@ -438,6 +438,30 @@ unsafe struct PipelineMultisampleStateCreateInfo()
     public uint alphaToOneEnable;
 }
 
+unsafe struct PipelineDepthStencilStateCreateInfo()
+{
+    readonly StructureType sType =
+        StructureType.PipelineDepthStencilStateCreateInfo;
+    public void* pNext;
+    public uint flags;
+    public uint depthTestEnable;
+    public uint depthWriteEnable;
+    public CompareOp depthCompareOp;
+    public uint depthBoundsTestEnable;
+    public uint stencilTestEnable;
+    // Dwa VkStencilOpState po siedem uint; szablonu nie używamy.
+    fixed uint stencil[14];
+    public float minDepthBounds;
+    public float maxDepthBounds;
+}
+
+unsafe struct BufferCopy
+{
+    public ulong srcOffset;
+    public ulong dstOffset;
+    public ulong size;
+}
+
 unsafe struct PipelineColorBlendAttachmentState
 {
     public uint blendEnable;
@@ -578,7 +602,7 @@ unsafe struct RenderingAttachmentInfo()
     public void* pNext;
     public ulong imageView;
     public ImageLayout imageLayout;
-    public uint resolveMode;
+    public ResolveMode resolveMode;
     public ulong resolveImageView;
     public ImageLayout resolveImageLayout;
     public AttachmentLoadOp loadOp;

@@ -1,0 +1,10 @@
+{
+  "name": "Kadłub samolotu 1,7 m",
+  "about": "Kadłub z paliwem i mocowaniem skrzydeł.",
+  "kind": "Tank",
+  "model": "zbiornik-jaskolka",
+  "length": 7.2,
+  "radius": 0.85,
+  "mass": 900,
+  "fuel": 15000
+}

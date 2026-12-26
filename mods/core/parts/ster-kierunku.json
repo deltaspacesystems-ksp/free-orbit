@@ -1,0 +1,8 @@
+{
+  "name": "Ster kierunku",
+  "about": "Pionowy płat na grzbiecie samolotu.",
+  "kind": "Wing",
+  "model": "ster-kierunku",
+  "mass": 85,
+  "finSpan": 0.9
+}

@@ -229,6 +229,15 @@ static unsafe class Vk
         BufferImageCopy* regions);
 
     [DllImport(Library)]
+    public static extern void vkCmdCopyImageToBuffer(
+        nint commandBuffer,
+        ulong image,
+        ImageLayout layout,
+        ulong buffer,
+        uint count,
+        BufferImageCopy* regions);
+
+    [DllImport(Library)]
     public static extern Result vkCreateDescriptorSetLayout(
         nint device,
         DescriptorSetLayoutCreateInfo* createInfo,
@@ -373,6 +382,27 @@ static unsafe class Vk
         uint instances,
         uint firstVertex,
         uint firstInstance);
+
+    [DllImport(Library)]
+    public static extern void vkCmdDrawIndexed(
+        nint commandBuffer,
+        uint indices,
+        uint instances,
+        uint firstIndex,
+        int vertexOffset,
+        uint firstInstance);
+
+    [DllImport(Library)]
+    public static extern void vkCmdBindIndexBuffer(
+        nint commandBuffer, ulong buffer, ulong offset, uint indexType);
+
+    [DllImport(Library)]
+    public static extern void vkCmdCopyBuffer(
+        nint commandBuffer,
+        ulong source,
+        ulong destination,
+        uint count,
+        BufferCopy* regions);
 
     [DllImport(Library)]
     public static extern Result vkCreateQueryPool(

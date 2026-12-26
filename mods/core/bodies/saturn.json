@@ -1,0 +1,60 @@
+// Położenie na starcie: 21 czerwca 2026, z przybliżonych elementów orbity.
+{
+  "name": "Saturn",
+  "radius": 58232000.0,
+  "surfaceGravity": 11.186,
+  "orbit": {
+    "around": "slonce",
+    "distance": 1426666414000.0,
+    "eccentricity": 0.05386179,
+    "inclination": 2.48599187,
+    "node": 10.639,
+    "periapsis": 338.936,
+    "phase": 274.812
+  },
+  "spin": {
+    "day": 38362.39999823659,
+    "tilt": 28.05,
+    "winterAt": 336.504,
+    "phase": 56.539
+  },
+  "maps": "saturn",
+  "color": "#867867",
+  "ground": "gas",
+  "gas": {
+    "cloudTop": 110000,
+    "cloudBottom": -90000,
+    "depth": 60,
+    "floor": -280000,
+    "storms": {
+      "contrast": 0.6,
+      "jet": 500,             // 1800 km/h na równiku, NASA
+      "thunderFrom": 33,      // "aleja burz" przy 35 stopniach, Cassini
+      "thunderTo": 37,
+      "thunderShare": 0.4,
+      // Wielka burza z grudnia 2010: 35 N, 10 000 km, ponad 10 piorunów/s.
+      "spot": {
+        "latitude": 35, "longitude": 14,
+        "width": 8000000, "height": 5000000,
+        "tint": "#FFFFFF", "thunder": 1
+      }
+    }
+  },
+  "atmosphere": {
+    "height": 1000000,
+    "scaleHeight": 59500,
+    "density": 0.19,
+    "scatter": [0.1, 0.12, 0.16],
+    "haze": 0.03,
+    "wind": 0
+  },
+  "rings": {
+    "inner": 74658000.0,
+    "outer": 136775000.0,
+    "thickness": 1000
+  },
+  "launchSites": [
+    { "name": "Pierścienie Saturna", "latitude": 0, "longitude": 0, "orbit": 47484000 },
+    { "name": "Nad chmurami Saturna", "latitude": 35, "longitude": 0, "orbit": 1100000 }
+  ]
+}

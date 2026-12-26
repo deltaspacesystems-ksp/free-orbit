@@ -10,6 +10,50 @@ public static partial class SelfCheck
     {
         foreach (string rocket in core.Rockets.Keys) CheckLaunch(core, rocket);
         CheckWings(core);
+        CheckBalance(core);
+        CheckTumble(core);
+    }
+
+    // Lecąc ukośnie, rakieta ze statecznikami sama wraca nosem do przodu,
+    // a goły kadłub się przewraca.
+    static void CheckBalance(Content core)
+    {
+        double Righting(string rocketId, double fuel)
+        {
+            Rocket rocket = core.Rockets[rocketId];
+            double attack = double.DegreesToRadians(4);
+            Vector3D flow = new(0, Math.Cos(attack), Math.Sin(attack));
+            // Moment wokół +X obraca nos (+Y) w stronę +Z, czyli lotu.
+            return Aerodynamics.On(
+                rocket, flow * 250, default, new(1.2, 1e5, 340),
+                Balance.Of(rocket, fuel * rocket.FuelMass).Center).Torque.X;
+        }
+        double fins = Righting("pionier", 0.5);
+        double wings = Righting("jaskolka", 0);
+        double bare = Righting("husarz", 0.5);
+        Check(
+            "stateczniki prostują lot",
+            fins > 0 && wings > 0 && bare < 0,
+            $"Pionier {fins / 1000:F0} kN·m, Jaskółka {wings / 1000:F0}, "
+            + $"goły Husarz {bare / 1000:F0}");
+    }
+
+    // Rakieta rzucona bokiem w gęste powietrze ma się złamać.
+    static void CheckTumble(Content core)
+    {
+        var world = new World(core);
+        Craft craft = world.Spawn("pionier", IndexOf(world.System, "Nova"));
+        craft.Place(
+            craft.Reference,
+            new(0, craft.Body.Radius + 2000, 0),
+            new(700, 0, 0));
+        double before = craft.DynamicPressure;
+        for (int i = 0; i < 100 && !craft.Crashed; i++)
+            Fly(world, craft, default, 0, Attitude.Vertical);
+        Check(
+            "bok w gęstym powietrzu łamie rakietę",
+            craft.Damage == Damage.Stress,
+            $"przy naporze {before / 1000:F0} kPa: {craft.Damage}");
     }
 
     // Prosty autopilot wchodzi na orbitę, więc gra jest do przejścia.
@@ -20,7 +64,11 @@ public static partial class SelfCheck
         double radius = craft.Body.Radius, air = craft.Body.AtmosphereTop;
         double Apoapsis() => craft.Orbit.Apoapsis - radius;
         double Periapsis() => craft.Orbit.Periapsis - radius;
-        bool CanBurn() => !craft.Crashed && craft.Fuel > 0;
+        // Stacja i lądownik nie są do startu z planety.
+        if (craft.Rocket.Thrust < 1.2 * craft.Mass
+            * craft.Body.SurfaceGravity) return;
+        bool CanBurn() => !craft.Crashed
+            && (craft.Fuel > 0 || craft.Rocket.Next?.Thrust > 0);
         bool Climbing() => Dot(craft.Position, craft.Velocity) > 0;
 
         while (CanBurn() && Apoapsis() < air + 20_000)

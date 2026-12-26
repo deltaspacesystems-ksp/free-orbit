@@ -1,0 +1,12 @@
+{
+  "name": "Silnik Bielik",
+  "about": "Wodór i tlen, spalanie w dwóch stopniach. Gazy są prawie niewidoczne.",
+  "kind": "Engine",
+  "model": "silnik-wodorowy",
+  "length": 4.6,
+  "radius": 1.3,
+  "mass": 3500,
+  "thrust": 2180000,
+  "isp": 445,
+  "exit": 1.2
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Nos z osłoną cieplną",
+  "about": "Ceramiczne płytki: czarne od brzucha, białe od góry.",
+  "kind": "Nose",
+  "model": "nos-husarz",
+  "length": 8.4,
+  "radius": 3.5,
+  "mass": 3000,
+  "heatLimit": 1750
+}

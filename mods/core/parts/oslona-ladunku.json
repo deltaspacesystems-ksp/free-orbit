@@ -1,0 +1,10 @@
+{
+  "name": "Osłona ładunku 5,2 m",
+  "about": "Dwie połówki z włókna węglowego chronią ładunek do 110 km.",
+  "kind": "Nose",
+  "model": "oslona-ladunku",
+  "length": 13.1,
+  "radius": 2.6,
+  "mass": 1900,
+  "heatLimit": 1200
+}

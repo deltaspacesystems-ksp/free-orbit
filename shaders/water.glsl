@@ -83,7 +83,7 @@ vec3 mirroredSky(
         at = clamp(at, -1.0, 1.0);
         shown += mix(sky, min(
             textureLod(
-                volume[1], placeIn(at, pass.volumeUsed, size), 0.0).rgb,
+                volume[1], placeIn(at, pass.smoothUsed, size), 0.0).rgb,
             vec3(BRIGHTEST_MIRROR)), seen);
     }
     return shown / float(MIRROR_ROWS * MIRROR_COLUMNS);
@@ -140,7 +140,13 @@ vec3 seaLight(
         * (1.0 - smoothstep(1.0, 5.0, ground.pixel));
     deep = mix(deep, vec3(0.62), foam);
     // Odblask jaśniejszy niż klisza wytrzyma zlałby się w białą plamę.
-    sparkle /= 1.0 + dot(sparkle, vec3(0.333)) / BRIGHTEST_SPARKLE;
+    float glare = dot(sparkle, vec3(0.333));
+    // Z bliska iskrzą osobne fale. Z orbity widać ich średnią, ogromną
+    // i jasną, więc jak oko ściskamy ją potęgą: środek nie jest płaski.
+    sparkle *= mix(
+        1.0 / (1.0 + glare / BRIGHTEST_SPARKLE),
+        0.2 * pow(max(glare, 1e-3), -0.45),
+        smoothstep(3.0, 40.0, ground.pixel));
     return deep * lit * (1.0 - mirror)
         + (sky * mirror + sparkle) * (1.0 - foam);
 }

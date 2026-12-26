@@ -1,0 +1,25 @@
+{
+  "name": "Zwiadowca",
+  "about": "Sonda z silnikiem jonowym pod osłoną. Doleci wszędzie, tylko powoli.",
+  "parts": [
+    { "part": "wiazka-orlik", "stage": 1 },
+    { "part": "zbiornik-orlik-dlugi" },
+    { "part": "noga-czlonu", "copies": 4, "ring": 1.86, "up": 0.4, "turn": 45 },
+    { "part": "miedzyczlon-orlik" },
+    { "part": "lotka-kratowa", "copies": 4, "ring": 1.86, "up": 3.6, "turn": 45 },
+    { "part": "silnik-orlik-prozniowy", "up": 0.8, "stage": 2 },
+    { "part": "zbiornik-orlik-krotki", "stage": 2 },
+    { "part": "silniczki", "copies": 4, "ring": 1.85, "up": 8.4, "turn": 45 },
+    { "part": "oslona-ladunku", "up": 9 },
+    { "part": "silnik-jonowy", "stage": 3 },
+    { "part": "butla-ksenonu" },
+    { "part": "rdzen-sondy" },
+    { "part": "panel-duzy", "copies": 2, "ring": 0.6, "up": 0.3, "turn": 90 },
+    { "part": "antena-paraboliczna", "ring": 0.6, "up": 0.3 },
+    { "part": "generator-rtg", "ring": 0.6, "up": 0.3, "turn": 180 },
+    { "part": "kola-reakcyjne" },
+    { "part": "teleskop" },
+    { "part": "magnetometr", "ring": 0.42, "up": 1.5, "turn": 45 },
+    { "part": "spektrometr", "ring": 0.42, "up": 0.9, "turn": -60 }
+  ]
+}

@@ -13,35 +13,21 @@ vec3 cityLights(Body body, Ground ground, float sunHeight) {
     return vec3(1.0, 0.62, 0.28) * shown * shown * streets * dark * 1.5;
 }
 
-// Jaką część gwiazdy zasłania rakieta; p i normal w układzie rakiety.
-float rocketShadow(vec3 p, vec3 normal, vec3 toStar) {
-    float size = rocketLength();
-    if (ship.crashAge >= 0.0 || dot(p, p) >= 25.0 * size * size)
-        return 0.0;
-    return marchRocket(p + normal * 0.05, toStar, scene.starAngle).covered;
-}
-
-// Cień i blask silników wszystkich rakiet na gruncie w punkcie spot
-// względem kamery.
-void lightFromShips(
-    vec3 spot, vec3 up, vec3 toStar, out float shadow, out vec3 glow
-) {
-    vec3 near = toRocket(ship.rocket + spot);
-    shadow = rocketShadow(near, toRocket(up), toRocket(toStar));
-    glow = engineLight(near);
+// Blask silników wszystkich rakiet na gruncie w punkcie spot względem
+// kamery.
+vec3 lightFromShips(vec3 spot) {
+    vec3 glow = engineLight(toRocket(ship.rocket + spot));
     for (int i = 0; i < int(fleet.count.x); i++) {
         ship = fleet.ships[i];
-        near = toRocket(ship.rocket + spot);
-        shadow = max(
-            shadow, rocketShadow(near, toRocket(up), toRocket(toStar)));
-        glow += engineLight(near);
+        glow += engineLight(toRocket(ship.rocket + spot));
     }
     if (fleet.count.x > 0.0) ship = ownShip();
+    return glow;
 }
 
 // Las rośnie tam, gdzie mapa jest zielona; z daleka zostaje sam kolor.
 float woodland(Body body, Ground ground, vec4 surface) {
-    if (body.atmosphereTop <= 0.0 || body.map < 0) return 0.0;
+    if (body.ground != LIVING) return 0.0;
     float green = surface.g / max(surface.r, 1e-3);
     return 0.85 * smoothstep(0.98, 1.22, green)
         * smoothstep(0.90, 1.0, surface.a)
@@ -54,22 +40,24 @@ vec3 shadeGround(int index, vec3 ray, float at) {
     Ground ground = groundAt(body, ray, at);
     vec2 place = fromPad(body, ground);
     vec4 surface = groundColor(body, ground, place);
-    vec3 plain = ground.normal;
-    if (max(abs(place.x), abs(place.y)) > PAD_HALF)
-        ground.normal = roughNormal(body, ground, surface.a);
+    // Drzewa stoją na gładszym zboczu niż to, które widać z bliska.
+    float bright = 1.0;
+    vec3 plain = carvedNormal(body, ground, max(ground.pixel, 6.0), bright);
+    ground.normal = carvedNormal(body, ground, ground.pixel, bright);
+    surface.rgb *= bright;
 
     float sunHeight = dot(ground.up, body.toStar);
     vec3 arriving = sunlight(body, ground.altitude, sunHeight)
         * eclipse(index, ray * at, body.toStar)
+        * ringShadow(body, ground.up)
         * cloudShadow(
             index, ground.up * (body.radius + ground.altitude),
             ground.altitude, sunHeight);
+    arriving *= terrainShadow(body, ray * at, ground.pixel, sunHeight);
     vec3 open = arriving;
-    float shadow;
-    vec3 fromEngines;
-    lightFromShips(ray * at, ground.up, body.toStar, shadow, fromEngines);
-    arriving *= 1.0 - shadow;
-    arriving *= 1.0 - towerShadow(body, ray * at);
+    vec3 fromEngines = lightFromShips(ray * at);
+    if (index == scene.bodyCount - 1)
+        arriving *= modelLight(ray * at, ground.up, body.toStar);
     vec3 skyAbove = skyLight(body, sunHeight) + flashLight(ray * at);
 
     vec3 water = vec3(0.0);
@@ -91,15 +79,15 @@ vec3 shadeGround(int index, vec3 ray, float at) {
         body, flatter, place, woodland(body, ground, surface));
     float shaded = treeShadow(forest);
     vec3 direct = color / PI * SUN * arriving * (1.0 - 0.85 * shaded)
-        * max(dot(ground.normal, body.toStar), 0.0);
+        * max(dot(ground.normal, body.toStar), 0.0)
+        * (body.atmosphereTop > 0.0
+            ? 1.0 : dustShine(ground.up, ray, body.toStar));
     vec3 engine = color / PI * fromEngines;
     vec3 land = direct + color * skyAbove * (1.0 - 0.4 * shaded) + engine;
     if (wet > 0.0) {
-        // Kałuże w zagłębieniach, a na betonie cienka warstwa wody.
+        // Kałuże w zagłębieniach.
         float hollow = fractalNoise(ground.detail, 12.0, 6, ground.pixel);
-        bool paved = max(abs(place.x), abs(place.y)) < PAD_HALF;
-        float flooded = wet * (paved ? 1.0 : 0.35)
-            * smoothstep(paved ? -0.2 : 0.05, 0.14, hollow);
+        float flooded = 0.35 * wet * smoothstep(0.05, 0.14, hollow);
         float facing = clamp(-dot(ray, ground.up), 0.0, 1.0);
         float mirror = 0.03 + 0.97 * pow(1.0 - facing, 5.0);
         vec3 bounced = reflect(ray, ground.up);

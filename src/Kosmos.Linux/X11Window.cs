@@ -112,6 +112,10 @@ sealed unsafe class X11Window : IWindow
                 when received->Button == LeftButton:
                 Input.ReleasePointer();
                 break;
+            case EventType.ButtonRelease
+                when received->Button == RightButton:
+                Input.ReleaseSecond();
+                break;
             case EventType.MotionNotify:
                 Input.MovePointer(
                     received->MouseX, received->MouseY,
@@ -141,6 +145,7 @@ sealed unsafe class X11Window : IWindow
     void HandleButton(uint button)
     {
         if (button == LeftButton) Input.PressPointer();
+        if (button == RightButton) Input.PressSecond();
         if (button == WheelUp) Input.Scroll(1);
         if (button == WheelDown) Input.Scroll(-1);
     }
@@ -160,14 +165,25 @@ sealed unsafe class X11Window : IWindow
         'n'    => Key.N,
         'p'    => Key.P,
         'm'    => Key.M,
+        'c'    => Key.C,
+        'v'    => Key.V,
         '1'    => Key.Digit1,
         '2'    => Key.Digit2,
         '3'    => Key.Digit3,
         ','    => Key.Comma,
         '.'    => Key.Period,
+        ' '    => Key.Space,
+        0xFF08 => Key.Backspace,
         0xFF09 => Key.Tab,
         0xFF0D => Key.Enter,
         0xFF1B => Key.Escape,
+        0xFF50 => Key.Home,
+        0xFF51 => Key.Left,
+        0xFF52 => Key.Up,
+        0xFF53 => Key.Right,
+        0xFF54 => Key.Down,
+        0xFF57 => Key.End,
+        0xFFFF => Key.Delete,
         0xFFC2 => Key.F5,
         0xFFC6 => Key.F9,
         0xFFE1 or 0xFFE2 => Key.Shift,

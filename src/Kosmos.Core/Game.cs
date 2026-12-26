@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using Kosmos.Interface;
 using Kosmos.Network;
 using Kosmos.Rendering;
@@ -23,7 +24,8 @@ public sealed class Game
     // Granice przybliżenia: w metrach, w długościach rakiety i w promieniach
     // ciała na środku mapy.
     const float FarthestFlight = 2e6f, FarthestMap = 1e12f;
-    const float NearestFlight = 1.15f, NearestMap = 1.15f;
+    // W promieniach rakiety i w promieniach ciała.
+    const float NearestFlight = 2.5f, NearestMap = 1.15f;
 
     static readonly int[] Warps =
         [1, 2, World.MaxPreciseWarp, 10, 100, 1000, 10_000, World.MaxWarp];
@@ -34,7 +36,12 @@ public sealed class Game
         Network,
         Flight,
         Paused,
+        Arranging,
+        Settings,
     }
+
+    // Ciała z mapami i ile szczegółów widać, od największego na ekranie.
+    readonly List<(Surface Surface, double Wanted)> seenMaps = [];
 
     readonly Renderer renderer;
     readonly Content content;
@@ -45,10 +52,18 @@ public sealed class Game
     readonly Camera mapCamera = new(yaw: 0.5f, pitch: 0.7f);
     readonly Ui ui;
     readonly MapScreen map;
+    readonly Layout layout;
+    readonly string? settingsFile;
+    readonly Arranger arranger;
     readonly FlightScreen instruments;
     readonly MenuScreen menu;
     readonly SmokeTrail smoke = new();
+    readonly WakeFlow wake = new();
+    bool wakeChanged;
+    float wakeClock;
     readonly Fleet fleet = new();
+    readonly SceneModels models;
+    readonly PartMenu partMenu;
 
     Session session;
     Guest? joining;         // gra, z którą dopiero się łączymy
@@ -60,7 +75,8 @@ public sealed class Game
     Trajectory path;
     InterpolatedState state;
 
-    Screen screen;
+    Settings settings;
+    Screen screen, beforeSettings;
     bool mapOpen;
     int focus;              // numer ciała na środku mapy
     int launchSite, rocket;
@@ -68,6 +84,8 @@ public sealed class Game
     double? liftoff;        // czas świata, brak = jeszcze stoi
     Attitude hold;
     double throttle;
+    byte stage;             // ile członów gracz kazał odrzucić
+    UInt128 switches;       // przełączone części, jak w CraftInput
     double untilTick;       // sekundy gry jeszcze nieprzerobione na takty
     float clock, crashAge;
     Forecast forecast = Forecast.Cumulus;
@@ -88,20 +106,41 @@ public sealed class Game
     public bool Finished { get; private set; }
 
     /// <summary>Zaczyna od menu, z pierwszą rakietą na platformie.</summary>
-    public Game(Renderer renderer, Content content)
+    /// <param name="renderer">Czym rysować.</param>
+    /// <param name="content">Zawartość z modów.</param>
+    /// <param name="playerFolder">
+    /// Folder na układ przyrządów i ustawienia; brak = nic nie jest
+    /// zapamiętywane.
+    /// </param>
+    public Game(
+        Renderer renderer, Content content, string? playerFolder = null)
     {
         this.renderer = renderer;
         this.content = content;
+        models = new(content);
+        renderer.LoadModels([.. content.Models.Values]);
         ui = new(renderer);
         map = new(renderer, ui);
-        instruments = new(ui, Do);
+        string? FileFor(string name) =>
+            playerFolder == null ? null : Path.Combine(playerFolder, name);
+        layout = new(FileFor("uklad.json"));
+        settingsFile = FileFor("ustawienia.json");
+        settings = PlayerFile.Read(
+            settingsFile, PlayerJson.Default.Settings) ?? new();
+        ui.Face = Typeface.All[settings.FaceNumber];
+        flightCamera.ViewAngle = Settings.ViewAngles[settings.ViewNumber];
+        arranger = new(ui, layout);
+        instruments = new(ui, arranger, Do);
+        partMenu = new(ui, Toggle);
         menu = new(ui, renderer, Do);
 
-        Body[] bodies = new StarSystem(content.Bodies).Bodies;
+        var system = new StarSystem(content.Bodies);
+        Body[] bodies = system.Bodies;
         launchSites =
         [
             .. bodies.SelectMany((body, i) => body.LaunchSites
-                .Select((_, site) => (i, site))),
+                .Select((_, site) => (i, site)))
+                .OrderBy(at => at.i != system.Home),
         ];
         siteChoices =
         [
@@ -110,14 +149,16 @@ public sealed class Game
         ];
         rockets = [.. content.Rockets.Keys];
         rocketChoices = [.. content.Rockets.Values.Select(Describe)];
-        renderer.LoadMaps([.. bodies.Select(b => b.Surface).OfType<Surface>()]);
         StartAlone();
     }
 
     static MenuScreen.Choice Describe(Body body, LaunchSite site) => new(
         site.Name,
         body.Name,
-        $"{Math.Abs(site.Latitude):F1}° "
+        site.Orbit > 0
+            ? $"orbita na {Readout.Distance(site.Orbit)}, "
+                + $"ciążenie {body.SurfaceGravity:F1} m/s²"
+            : $"{Math.Abs(site.Latitude):F1}° "
             + (site.Latitude < 0 ? "S" : "N")
             + $", {Math.Abs(site.Longitude):F1}° "
             + (site.Longitude < 0 ? "W" : "E")
@@ -138,11 +179,11 @@ public sealed class Game
     [MemberNotNull(
         nameof(session), nameof(world), nameof(ship), nameof(path),
         nameof(state))]
-    void StartAlone()
+    void StartAlone(double morning = 0.38)
     {
         var fresh = new World(content);
         var (body, site) = launchSites[launchSite];
-        fresh.WaitForMorning(body, site);
+        fresh.WaitForMorning(body, site, morning);
         fresh.Spawn(rockets[rocket], body, site);
         Begin(
             new Host(fresh, forecast, fresh.Time, playerName, Chosen), null);
@@ -162,7 +203,8 @@ public sealed class Game
         invitation = null;
         fleet.Clear();
         Enter(started);
-        flightCamera.Distance = ship.Rocket.Look.Length * 2.7f;
+        flightCamera.Distance = flightCamera.DistanceFor(
+            ship.Rocket.Look.Length, share: 0.37f);
         mapOpen = false;
     }
 
@@ -177,6 +219,9 @@ public sealed class Game
         state = new(world);
         hold = ship.Input.Hold;
         throttle = ship.Input.Throttle;
+        stage = ship.Input.Stage;
+        switches = ship.Input.Switches;
+        partMenu.Close();
         untilTick = 0;
         crashAge = 0;
         smoke.Clear();
@@ -247,7 +292,7 @@ public sealed class Game
     public void Do(Command command)
     {
         // Litery idą wtedy do pola tekstowego.
-        if (ui.Typing && command is not (Command.Confirm or Command.Pause))
+        if (Ui.Typing && command is not (Command.Confirm or Command.Pause))
             return;
         switch (screen)
         {
@@ -265,6 +310,18 @@ public sealed class Game
                 break;
             case Screen.Paused:
                 DoInPause(command);
+                break;
+            case Screen.Arranging when command is
+                Command.Pause or Command.Confirm:
+                FinishArranging();
+                break;
+            case Screen.Arranging:
+                break;
+            case Screen.Settings when command is
+                Command.Pause or Command.Confirm:
+                screen = beforeSettings;
+                break;
+            case Screen.Settings:
                 break;
             default:
                 DoInFlight(command);
@@ -298,6 +355,36 @@ public sealed class Game
         screen = Screen.Flight;
     }
 
+    void Arrange() =>
+        (screen, arranger.Open) = (Screen.Arranging, true);
+
+    void OpenSettings() =>
+        (beforeSettings, screen) = (screen, Screen.Settings);
+
+    void DrawSettings()
+    {
+        int face = settings.FaceNumber, viewAngle = settings.ViewNumber;
+        menu.DrawSettings(ref face, ref viewAngle);
+        if (face == settings.FaceNumber
+            && viewAngle == settings.ViewNumber) return;
+        ui.Face = Typeface.All[face];
+        settings = settings with
+        {
+            Font      = ui.Face.Name,
+            ViewAngle = Settings.ViewAngles[viewAngle],
+        };
+        flightCamera.ViewAngle = settings.ViewAngle;
+        if (!PlayerFile.Save(
+            settingsFile, settings, PlayerJson.Default.Settings))
+            Notify("Nie udało się zapisać ustawień");
+    }
+
+    void FinishArranging()
+    {
+        (screen, arranger.Open) = (Screen.Flight, false);
+        if (!layout.Save()) Notify("Nie udało się zapisać układu");
+    }
+
     void DoInFlight(Command command)
     {
         switch (command)
@@ -307,6 +394,9 @@ public sealed class Game
                 break;
             case Command.CutThrottle:
                 throttle = 0;
+                break;
+            case Command.Stage when ship.Rocket.Next != null && !ship.Crashed:
+                stage = (byte)(ship.Dropped + 1);
                 break;
             case Command.WarpUp:
                 session.Wish = Warps.FirstOrDefault(
@@ -351,6 +441,9 @@ public sealed class Game
         }
     }
 
+    void Toggle(PlacedPart part) =>
+        switches ^= UInt128.One << part.Number;
+
     void ToggleHold(Attitude wanted) =>
         hold = hold == wanted ? Attitude.Free : wanted;
 
@@ -393,7 +486,54 @@ public sealed class Game
     void Leave()
     {
         screen = Screen.Menu;
+        arranger.Open = false;
         StartAlone();
+    }
+
+    /// <summary>Zaczyna lot w wybranym miejscu, do prób obrazu.</summary>
+    /// <param name="height">Wysokość, m; 0 = na platformie.</param>
+    /// <param name="speed">Prędkość na wschód, m/s.</param>
+    /// <param name="lean">Kąt nosa do kierunku lotu, rad.</param>
+    /// <param name="weather">Pogoda wokół platformy.</param>
+    /// <param name="site">Numer platformy, jak w menu.</param>
+    /// <param name="star">Sinus wysokości gwiazdy.</param>
+    /// <param name="name">Rakieta; brak = pierwsza z listy.</param>
+    /// <param name="dropped">Ile członów już odpadło.</param>
+    /// <param name="open">Czy wszystkie części są rozłożone.</param>
+    internal void Rehearse(
+        double height, double speed, double lean, Forecast weather, int site,
+        double star, string? name, int dropped, bool open)
+    {
+        rocket = Math.Max(Array.IndexOf(rockets, name), 0);
+        launchSite = Math.Clamp(site, 0, launchSites.Length - 1);
+        forecast = weather;
+        StartAlone(star);
+        screen = Screen.Flight;
+        (stage, switches) =
+            ((byte)dropped, open ? UInt128.MaxValue : UInt128.Zero);
+        if (dropped > 0 || open)
+        {
+            Steer(0, default);
+            AdvanceWorld(2 * (float)World.Tick);
+        }
+        if (height <= 0) return;
+        Vector3D up = ship.Position.Unit, east = ship.Body.EastAt(up);
+        ship.Fuel = 0;
+        ship.Place(
+            ship.Reference, up * (ship.Body.Radius + height),
+            ship.Body.GroundVelocityAt(ship.Position) + east * speed);
+        ship.Rotation = Turning.Swing(
+            ship.Rotation, ship.Nose,
+            east * Math.Cos(lean) + up * Math.Sin(lean));
+        Enter(world.Time);
+    }
+
+    /// <summary>Ustawia kamerę lotu, kąty w radianach.</summary>
+    internal void Watch(
+        float yaw, float pitch, float distance, double aim)
+    {
+        flightCamera.Stand(yaw, pitch, distance);
+        flightCamera.Aim = aim;
     }
 
     /// <summary>Przesuwa świat i rysuje jedną klatkę.</summary>
@@ -406,10 +546,10 @@ public sealed class Game
     {
         seconds = MathF.Min(seconds, LongestFrame);
         notice.Left -= seconds;
-        ui.Begin(controls.Pointer, controls.Typed);
+        ui.Begin(controls, seconds);
         ContinueJoining();
         MoveCamera(seconds, controls);
-        if (screen != Screen.Paused || session.Shared)
+        if (!Halted || session.Shared)
         {
             clock = (clock + seconds) % 1000;
             Steer(seconds, screen == Screen.Flight ? controls : default);
@@ -420,15 +560,22 @@ public sealed class Game
         renderer.End();
     }
 
-    bool InMenu => screen is Screen.Menu or Screen.Network;
+    bool InMenu => Behind is Screen.Menu or Screen.Network;
+
+    // Ustawienia otwierają się i z menu, i z pauzy.
+    Screen Behind => screen == Screen.Settings ? beforeSettings : screen;
+
+    // W grze w sieci czas i tak płynie dalej.
+    bool Halted => Behind is Screen.Paused or Screen.Arranging;
 
     void MoveCamera(float seconds, in Controls controls)
     {
-        if (screen == Screen.Paused) return;
+        if (Halted) return;
         if (InMenu) flightCamera.Drift(MenuDrift * seconds);
         Controls moves = ui.OwnsPointer
             ? controls with { DragX = 0, DragY = 0 }
             : controls;
+        if (ui.OwnsWheel) moves = moves with { Zoom = 0 };
         if (mapOpen)
             mapCamera.Move(
                 moves,
@@ -437,7 +584,7 @@ public sealed class Game
         else
             flightCamera.Move(
                 moves,
-                ship.Rocket.Look.Length * NearestFlight,
+                ship.Rocket.Look.Radius * NearestFlight,
                 FarthestFlight);
     }
 
@@ -451,7 +598,8 @@ public sealed class Game
             throttle = 0;
         }
         if (controls.Steer != default) hold = Attitude.Free;
-        session.Steer(new(controls.Steer, throttle, hold));
+        session.Steer(
+            new(controls.Steer, throttle, hold, stage, switches));
     }
 
     void AdvanceWorld(float seconds)
@@ -498,6 +646,7 @@ public sealed class Game
         }
         ship = world.Find(session.ShipId)!;
         state.Follow(world);
+        if (world.ModScreen.TakeNotice() is { } news) Notify(news);
     }
 
     void Render()
@@ -513,12 +662,21 @@ public sealed class Game
                 -flightCamera.Distance * view.TanX
                     * MenuScreen.SheetWidth / ui.Width);
         SceneData.Effects effects = DescribeEffects(view);
+        ModelList drawn = DescribeModels(view, effects.PixelAngle);
+        StreamMaps(view.Position, effects.PixelAngle);
         renderer.Scene(
-            SceneData.Describe(world, ship, state, view, effects),
+            SceneData.Describe(
+                world, ship, state, view, effects, renderer.MapNumber) with
+            {
+                BuiltHalf = (float)(models.Built?.Half ?? 0),
+                BuiltUp   = models.Built?.Cells ?? default,
+            },
             smoke.Describe(
                 view.Position - state.Positions[ship.Reference],
                 ship.Body.AxesAt(state.Time)),
-            fleet.Describe(world, ship, state, view));
+            fleet.Describe(world, ship, state, view),
+            wakeChanged ? wake.Texels : default,
+            drawn);
         DrawInterface(view);
         if (notice.Left > 0)
             ui.Text(
@@ -527,11 +685,49 @@ public sealed class Game
         ui.End();
     }
 
+    ModelList DescribeModels(in View view, double pixelAngle)
+    {
+        models.List.Begin(view, pixelAngle);
+        PlacedPart? hovered = screen == Screen.Flight && !mapOpen
+            ? partMenu.Watch(ship, state, view, models)
+            : null;
+        models.AddSites(world, state, view.Position);
+        models.AddCrafts(
+            world, ship, state, view.Position, hovered?.Number);
+        models.List.Finish();
+        return models.List;
+    }
+
+    // Punkt mapy ma być nie większy niż piksel w najbliższym miejscu ciała.
+    void StreamMaps(Vector3D camera, double pixelAngle)
+    {
+        Body[] bodies = world.System.Bodies;
+        Span<int> order = stackalloc int[bodies.Length];
+        SceneData.SortLargestFirst(order, bodies, state.Positions, camera);
+        seenMaps.Clear();
+        foreach (int number in order)
+        {
+            Body body = bodies[number];
+            if (body.Surface is not { } surface) continue;
+            double height = Math.Max(
+                (camera - state.Positions[number]).Length - body.Radius, 1);
+            seenMaps.Add(
+                (surface, 2 * body.Radius / (height * pixelAngle)));
+        }
+        renderer.StreamMaps(CollectionsMarshal.AsSpan(seenMaps));
+        if (renderer.MapTrouble is { } trouble) Notify(trouble);
+    }
+
     void DrawInterface(in View view)
     {
         if (screen == Screen.Menu)
         {
             DrawMenu();
+            return;
+        }
+        if (screen == Screen.Settings)
+        {
+            DrawSettings();
             return;
         }
         if (screen == Screen.Network)
@@ -561,11 +757,17 @@ public sealed class Game
         {
             menu.DrawPause(
                 saved != null && !session.Shared, invitation, session.Shared,
-                Leave, () => Finished = true);
+                Arrange, OpenSettings, Leave, () => Finished = true);
+        }
+        else if (screen == Screen.Arranging)
+        {
+            instruments.Draw(flight, throttle);
+            menu.DrawArranging(layout.Reset);
         }
         else
         {
             throttle = instruments.Draw(flight, throttle);
+            if (!mapOpen) partMenu.Draw(world, ship);
             if (ship.Crashed && crashAge > LossDelay)
                 menu.DrawLoss(ship.Damage, Leave);
         }
@@ -574,11 +776,23 @@ public sealed class Game
     void DrawMenu()
     {
         var before = (rocket, launchSite, forecast);
-        bool network = menu.DrawMain(
+        menu.DrawMain(
             rocketChoices, ref rocket, siteChoices, ref launchSite,
-            ref forecast, content.Errors);
+            ref forecast, content.Errors, () => screen = Screen.Network,
+            OpenSettings);
         if (before != (rocket, launchSite, forecast)) StartAlone();
-        if (network) screen = Screen.Network;
+    }
+
+    // Symulacja śladu liczy się tylko wtedy, gdy jest co rysować.
+    void FlowWake(Reentry reentry)
+    {
+        double lean = Math.Sqrt(Math.Max(
+            1 - reentry.AirFlow.Y * reentry.AirFlow.Y, 0));
+        RocketLook look = ship.Rocket.Look;
+        double straight = Math.Max(look.Length / (2 * look.Radius) - 1, 0);
+        wakeChanged = reentry.Plasma > 0
+            && wake.Advance(clock - wakeClock, 1 + straight * lean);
+        wakeClock = clock;
     }
 
     // Dolicza też to, co pamiętamy między klatkami: widok i smugę.
@@ -587,6 +801,8 @@ public sealed class Game
         BodyAxes shipAxes = ship.Body.AxesAt(state.Time);
         Vector3D center = state.Positions[ship.Reference];
         Plume plume = Plume.From(ship.Rocket, ship.Body, ship.Altitude);
+        var reentry = Reentry.From(ship, state.RotationOf(ship), crashAge);
+        FlowWake(reentry);
         smoke.Update(
             ship, state.Positions[ship.Slot] - center, shipAxes, plume.Exit,
             world.Time);
@@ -605,11 +821,12 @@ public sealed class Game
             (axes.ToWorld(pastRight), axes.ToWorld(pastUp)),
             (camera - axes.ToWorld(pastCamera)).ToSingle(),
             plume,
-            Reentry.From(ship, state.RotationOf(ship), crashAge),
+            reentry,
             ChangingWeather.At(
                 session.Forecast, world.Time - session.WeatherSince),
             smoke.Count,
-            smoke.FromAnchor(view.Position - center, shipAxes));
+            smoke.FromAnchor(view.Position - center, shipAxes),
+            wake.Phase);
         (pastRight, pastUp) =
             (axes.ToLocal(view.Right), axes.ToLocal(view.Up));
         (pastCamera, pastBody) = (axes.ToLocal(camera), body);

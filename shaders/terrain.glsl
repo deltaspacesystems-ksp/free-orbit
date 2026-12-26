@@ -1,14 +1,15 @@
 // Prawdziwa powierzchnia z map: kolory, wysokości i nocne światła. Każda mapa
 // to sześcian, który czyta się samym kierunkiem w układzie ciała.
 
-const int MAX_MAPPED = 4;       // jak Content.MaxMapped
 layout(set = 0, binding = 10) uniform samplerCube colorMaps[MAX_MAPPED];
 layout(set = 0, binding = 11) uniform samplerCube heightMaps[MAX_MAPPED];
 layout(set = 0, binding = 12) uniform samplerCube lightMaps[MAX_MAPPED];
 
-const int GROUND_STEPS = 40;
+const int GROUND_STEPS = 72;
+const int SHADOW_STEPS = 16;
 const int GROUND_REFINES = 5;
-const float STEEPEST = 0.15;    // tak stromy bywa grunt w skali punktu mapy
+// Tak stromy bywa grunt: w skali punktu mapy i na zboczach rzeźby.
+const float STEEPEST = 0.15, STEEPEST_CARVED = 0.40;
 
 // Ile metrów ma na gruncie punkt mapy o podanej krawędzi ściany.
 float texelSize(Body body, int size) {
@@ -42,9 +43,10 @@ vec3 fromCube(vec2 st, float face) {
     return vec3(-st.x, -st.y, -1.0);
 }
 
-// Wysokość gruntu, m; q to kierunek w układzie ciała, a pixel to rozmiar
+// Wysokość z samej mapy, m; q to kierunek w układzie ciała, a pixel to rozmiar
 // tego, co widać, m.
-float groundHeight(Body body, vec3 q, float pixel) {
+float mapHeight(Body body, vec3 q, float pixel) {
+    if (body.map < 0 || body.groundRange <= 0.0) return 0.0;
     int size = textureSize(heightMaps[body.map], 0).x;
     float value;
     vec3 place = onCube(q);
@@ -69,32 +71,102 @@ float groundHeight(Body body, vec3 q, float pixel) {
     return body.lowestGround + value * body.groundRange;
 }
 
-// O ile promień jest nad gruntem w odległości at, m.
+// Miejsce pod punktem podanym względem kamery: kierunek od środka ciała
+// i to samo miejsce na kuli o jego promieniu, modulo DETAIL_PERIOD.
+struct Spot { vec3 q; vec3 at; float altitude; };
+
+Spot spotUnder(Body body, vec3 fromCamera) {
+    float altitude = altitudeOf(body, fromCamera);
+    float toCenter = body.radius + altitude;
+    vec3 up = toBody(body, body.up);
+    vec3 off = toBody(body, fromCamera);
+    vec3 q = normalize(up * (body.radius + body.altitude) + off);
+    // Bez odejmowania wielkich liczb, które gubi centymetry.
+    vec3 at = body.anchor + body.radius / toCenter
+        * (up * (body.altitude - altitude) + off);
+    return Spot(q, at, altitude);
+}
+
+// Ile dzikiego terenu jest w tym miejscu, jak LaunchSite.WildnessAt.
+float wildnessAt(Body body, vec3 q) {
+    if (body.padClear <= 0.0) return 1.0;
+    float away = length(q - body.padAt) * body.radius;
+    return smoothstep(body.padClear, 2.5 * body.padClear, away);
+}
+
+// Wysokość gruntu z mapy, z rzeźbą i z wyrównaniem przy platformie, m.
+float groundHeight(Body body, Spot spot, float pixel) {
+    float ground = mapHeight(body, spot.q, pixel);
+    if (body.craters + body.hills <= 0.0) return ground;
+    float wild = wildnessAt(body, spot.q);
+    if (wild <= 0.0) return body.padLevel;
+    ground += reliefAt(
+        body, spot.q, spot.at, ground, pixel, 0, RAISED).height;
+    return mix(body.padLevel, ground, wild);
+}
+
+// O ile punkt względem kamery jest nad gruntem, m.
+float gapOver(Body body, vec3 fromCamera, float pixel) {
+    Spot spot = spotUnder(body, fromCamera);
+    return spot.altitude - groundHeight(body, spot, pixel);
+}
+
 float gapAbove(Body body, vec3 ray, float at, float pixelAngle) {
-    vec3 p = body.up * (body.radius + body.altitude) + ray * at;
-    return altitudeAt(body, ray, at)
-        - groundHeight(body, toBody(body, p), at * pixelAngle);
+    return gapOver(body, ray * at, at * pixelAngle);
+}
+
+// Jaka część światła gwiazdy mija góry i wały kraterów między tym punktem
+// a gwiazdą.
+float terrainShadow(Body body, vec3 fromCamera, float pixel, float rise) {
+    bool carved = body.craters + body.hills > 0.0;
+    if (!carved || rise > 0.75 || pixel > 1500.0) return 1.0;
+    float light = 1.0;
+    float at = max(2.5 * pixel, 0.05);
+    float farthest = min((body.highestGround - body.lowestGround)
+        / max(rise, 0.02), 60000.0);
+    for (int i = 0; i < SHADOW_STEPS && at < farthest; i++) {
+        vec3 p = fromCamera + body.toStar * at;
+        float gap = gapOver(body, p, max(pixel, 0.03 * at));
+        // Półcień: tarcza gwiazdy ma pół stopnia, a mapa bywa schodkowa.
+        light = min(light, 0.5 + gap / (0.03 * at + 0.5 * pixel));
+        if (light <= 0.0) return 0.0;
+        at *= 1.0 + max(0.45, 12.0 / float(SHADOW_STEPS));
+    }
+    return smoothstep(0.0, 1.0, light);
+}
+
+// Jak daleko jest planeta gazowa: 0 = widać jej chmury 3D, 1 = tylko mapę.
+float gasFar(Body body) {
+    return body.ground == GAS
+        ? smoothstep(0.1, 0.3, body.altitude / body.radius) : 0.0;
 }
 
 // Odległość do gruntu wzdłuż promienia albo NEVER. pixelAngle to kąt
 // widzenia piksela, bo dokładniej niż piksel trafiać nie trzeba.
 float hitGround(Body body, vec3 ray, float pixelAngle) {
     float entry, leave;
-    bool flatGround = body.map < 0 || body.groundRange <= 0.0
+    bool carved = body.craters + body.hills > 0.0;
+    bool flatGround = !carved && (body.map < 0 || body.groundRange <= 0.0)
         || body.altitude * pixelAngle > body.highestGround;
     if (flatGround) {
-        bool hit = hitSphere(body, 0.0, ray, entry, leave);
+        // Planeta gazowa kończy się głęboko pod chmurami.
+        float level = body.ground == GAS
+            ? body.lowestGround * (1.0 - gasFar(body)) : 0.0;
+        bool hit = hitSphere(body, level, ray, entry, leave);
         return hit && entry > 0.0 ? entry : NEVER;
     }
     if (!hitSphere(body, body.highestGround, ray, entry, leave)
         || leave <= 0.0) return NEVER;
     float at = max(entry, 0.0);
     float end = leave;
-    if (hitSphere(body, body.lowestGround - 1.0, ray, entry, leave)
+    float lowest = body.lowestGround - 1.0
+        - (carved ? 520.0 * (body.craters + body.hills) : 0.0);
+    if (hitSphere(body, lowest, ray, entry, leave)
         && entry > 0.0) end = entry;
 
-    float finest = 0.4
+    float finest = carved ? 0.05 : 0.4
         * texelSize(body, textureSize(heightMaps[body.map], 0).x);
+    float steepest = carved ? STEEPEST_CARVED : STEEPEST;
     float toCenter = body.radius + body.altitude;
     float before = at;
     float gapBefore = 0.0;
@@ -123,8 +195,9 @@ float hitGround(Body body, vec3 ray, float pixelAngle) {
         gapBefore = gap;
         float sinking =
             -(toCenter * dot(ray, body.up) + at) / body.radius;
-        float safe = gap / max(sinking + STEEPEST, 0.02);
-        at = min(at + max(safe, max(finest, at * pixelAngle)), end + 1.0);
+        float safe = gap / max(sinking + steepest, 0.02);
+        at = min(at + max(safe, max(
+            finest, at * (carved ? 0.012 : pixelAngle))), end + 1.0);
     }
     return at;
 }
@@ -138,7 +211,7 @@ vec3 groundNormal(Body body, vec3 q, float pixel) {
         ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0)));
     vec3 across = cross(q, aside);
     float step = reach / body.radius;
-    #define HEIGHT(off) groundHeight(body, normalize(q + (off) * step), reach)
+    #define HEIGHT(off) mapHeight(body, normalize(q + (off) * step), reach)
     vec2 slope = vec2(
         HEIGHT(aside) - HEIGHT(-aside),
         HEIGHT(across) - HEIGHT(-across)) / (2.0 * reach);

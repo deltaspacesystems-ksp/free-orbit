@@ -1,0 +1,22 @@
+{
+  "name": "Husarz Ciężki",
+  "about": "Trzydzieści pięć meganiutonów na starcie. Na Księżyc i dalej.",
+  "parts": [
+    { "part": "wiazka-husarz", "stage": 2 },
+    { "part": "zbiornik-husarz" },
+    { "part": "rakieta-stala-duza", "copies": 2, "ring": 5.5, "up": -6.2, "turn": 90, "stage": 1 },
+    { "part": "adapter-70-37", "stage": 2 },
+    { "part": "miedzyczlon-orlik" },
+    { "part": "silnik-orlik-prozniowy", "up": 0.8, "stage": 3 },
+    { "part": "zbiornik-orlik-krotki", "stage": 3 },
+    { "part": "silniczki", "copies": 4, "ring": 1.85, "up": 8.4, "turn": 45 },
+    { "part": "oslona-silnika", "up": 9 },
+    { "part": "modul-serwisowy", "stage": 4 },
+    { "part": "panel-skladany", "copies": 2, "ring": 1.86, "up": 1.7, "turn": 90 },
+    { "part": "antena-paraboliczna", "ring": 1.86, "up": 1.5, "turn": 20 },
+    { "part": "oslona-cieplna", "stage": 5 },
+    { "part": "kapsula-orzel" },
+    { "part": "spadochron", "up": 2.62 },
+    { "part": "wieza-ratunkowa", "stage": 3 }
+  ]
+}

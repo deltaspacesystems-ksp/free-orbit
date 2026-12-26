@@ -1,0 +1,21 @@
+{
+  "buildings": [
+    { "model": "platforma-na-palach" },
+    { "model": "platforma-na-palach", "east": 34, "north": -30.5 },
+    { "model": "habitat-walec", "east": 34, "north": -24, "up": 4 },
+    { "model": "habitat-walec", "east": 34, "north": -38, "turn": 180, "up": 4 },
+    { "model": "platforma-na-palach", "east": 64, "north": -30.5 },
+    { "model": "wytwornia-paliwa", "east": 64, "north": -30.5, "turn": 90, "up": 4 },
+    { "model": "zbiorniki-stojace", "east": 96, "north": -30, "turn": 90, "scale": 0.6 },
+    { "model": "kula-cisnieniowa", "east": 10, "north": -52 },
+    { "model": "antena-duza", "east": 60, "north": -80, "turn": 190, "scale": 0.7 },
+    { "model": "reaktor", "east": -60, "north": -70 },
+    { "model": "reaktor", "east": -60, "north": -96 },
+    { "model": "reflektory", "east": -30, "north": 24, "turn": 140, "scale": 0.6 },
+    { "model": "reflektory", "east": 26, "north": 26, "turn": 220, "scale": 0.6 },
+    { "model": "lazik", "east": -26, "north": -30, "turn": 30 },
+    { "model": "radar-kopula", "east": 100, "north": -70, "scale": 0.8 },
+    { "model": "skrzynie", "east": -10, "north": -34 },
+    { "model": "sonda-historyczna", "east": -60, "north": 40, "turn": 15 }
+  ]
+}

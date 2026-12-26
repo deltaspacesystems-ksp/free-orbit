@@ -1,0 +1,10 @@
+{
+  "name": "Butla ksenonu",
+  "about": "Ksenon dla silnika jonowego, w butli z włókna węglowego.",
+  "kind": "Tank",
+  "model": "butla-ksenonu",
+  "length": 0.9,
+  "radius": 0.45,
+  "mass": 60,
+  "fuel": 420
+}

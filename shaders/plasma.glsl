@@ -1,12 +1,37 @@
-// Rozżarzone powietrze przy wejściu w atmosferę: fala uderzeniowa przed
-// rakietą i świecący ślad za nią. Wszystko w układzie rakiety.
+// Rozżarzone powietrze przy wejściu w atmosferę: oślepiająca fala uderzeniowa
+// przed rakietą i gładkie zasłony światła, które spływają z jej krawędzi.
+// Wszystko w układzie rakiety.
 
-const int PLASMA_STEPS = 28;
+const int PLASMA_STEPS = 96;
 const float WAKE_LENGTH = 9.0;          // w długościach rakiety
 
-// Odległość od rakiety rozciągniętej wzdłuż opływu na długość wake: ujemna
-// w środku. behind to odległość za rakietą, m.
-float wakeDistance(vec3 p, float wake, out float behind) {
+// Fala uderzeniowa, w promieniach kadłuba: jak daleko stoi przed czołem,
+// jak szeroko się otwiera, jak szybko i ile rozchodzi się dalej na metr.
+const float SHOCK_STANDOFF = 0.28;
+const float SHOCK_WIDTH = 2.3;
+const float SHOCK_OPENING = 1.7;
+const float SHOCK_SPREAD = 0.05;
+
+// Symulacja z WakeFlow.cs: plastry w poprzek śladu, od najmłodszego.
+layout(set = 0, binding = 18) uniform sampler3D wakeFlow;
+const float WAKE_SLICES = 72.0;
+const float WAKE_MARGIN = 3.0;          // w połowach grubości śladu
+const float WAKE_HOTTEST = 2.0;
+
+// Miejsce w opływie wokół rakiety.
+struct Stream {
+    float gap;          // m do brzegu, ujemne w środku
+    float width;        // m, połowa grubości śladu w tym miejscu
+    float sheet;        // m, grubość świecącej zasłony na brzegu
+    float behind;       // m za rakietą
+    float facing;       // 1 od czoła, -1 w cieniu za kadłubem
+    float shock;        // m do fali uderzeniowej, ujemne za nią
+    float head;         // 1 = powietrze uderza w falę prostopadle, 0 = z boku
+    float past;         // m od wierzchołka fali wzdłuż opływu
+};
+
+// Rakieta rozciągnięta wzdłuż opływu na długość wake.
+Stream streamAt(vec3 p, float wake) {
     float r = ship.hullRadius;
     float size = rocketLength() - 2.0 * r;
     vec3 off = p - vec3(0.0, r, 0.0);
@@ -14,76 +39,142 @@ float wakeDistance(vec3 p, float wake, out float behind) {
     float along = dot(off, scene.airFlow);
     float place = (off.y - slant * along) / max(1.0 - slant * slant, 0.03);
     place = clamp(place, 0.0, size);
-    behind = clamp(along - slant * place, 0.0, wake);
+
+    // Fala to łuk wokół kadłuba: w przekroju szerokość² = A(1 - e^-t) i dalej
+    // powolne rozchodzenie. Odległość od niej przybliża gradient.
+    float front = mix(
+        slant < 0.0 ? size : 0.0, place,
+        smoothstep(0.02, 0.12, 1.0 - slant * slant));
+    vec3 beside = off - scene.airFlow * along
+        - (vec3(0.0, 1.0, 0.0) - scene.airFlow * slant) * front;
+    float past = along - slant * front + r * (1.0 + SHOCK_STANDOFF);
+    float opened = past / (SHOCK_OPENING * r);
+    float ahead = exp(-max(opened, 0.0));
+    float wide = SHOCK_WIDTH * r;
+    float later = SHOCK_SPREAD * max(past, 0.0);
+    float square = wide * wide * (opened < 0.0 ? opened : 1.0 - ahead)
+        + 2.0 * wide * later + later * later;
+    float slope = wide * wide * ahead / (SHOCK_OPENING * r)
+        + (past > 0.0 ? 2.0 * SHOCK_SPREAD * (wide + later) : 0.0);
+    float away = dot(beside, beside);
+    float steep = sqrt(4.0 * away + slope * slope);
+    float shock = (away - square) / max(steep, 1e-3);
+
+    float behind = clamp(along - slant * place, 0.0, wake);
     vec3 flowed = off - scene.airFlow * behind;
     place = clamp(flowed.y, 0.0, size);
-    // Ślad najpierw zwęża się za rakietą, a potem powoli rozszerza.
-    float width = r * (1.0 - 0.35 * smoothstep(0.0, 6.0 * r, behind))
-        + 0.035 * behind;
-    return length(flowed - vec3(0.0, place, 0.0)) - width;
+    vec3 outward = flowed - vec3(0.0, place, 0.0);
+    float far = length(outward);
+    float width = r + 0.06 * behind;
+    return Stream(
+        far - width, width, 0.16 * r + 0.075 * behind, behind,
+        -dot(outward, scene.airFlow) / max(far, 1e-3),
+        shock, slope / max(steep, 1e-3), max(past, 0.0));
 }
 
-// Światło z metra plazmy w punkcie p.
-vec3 plasmaGlow(vec3 p, float wake) {
+// Żar z symulacji, około 1 w smugach i 0 między nimi. x to miejsce wzdłuż
+// cienia kadłuba, a y w poprzek.
+float flowHeat(vec3 p, Stream stream, float wake) {
     float r = ship.hullRadius;
-    float behind;
-    float gap = wakeDistance(p, wake, behind);
-    float age = behind / wake;
-    float layer = r * (0.22 + 0.05 * behind / r);
-    if (gap > 4.0 * layer) return vec3(0.0);
-
-    // Opływ rozciąga kłęby w długie smugi.
-    vec3 flowing = p - scene.airFlow
-        * (0.8 * dot(p, scene.airFlow) + scene.clock * 25.0 * r);
-    float ragged = textureLod(
-        noiseVolume, flowing / (r * 17.0), 0.0).g * 0.6
-        + textureLod(noiseVolume, flowing / (r * 5.0), 0.0).g * 0.4;
-    float torn = smoothstep(0.0, 3.0 * r, behind);
-    gap += (ragged - 0.55) * 1.8 * layer * torn;
-
-    // Przed rakietą cienka i jasna warstwa, za nią brzeg śladu, w którym
-    // gaz wciąż się miesza i świeci.
-    float outside = max(gap, 0.0) / layer;
-    float inside = max(-gap, 0.0) / (layer * mix(1.5, 4.0, torn));
-    float shell = exp(-outside * outside * 1.8 - inside * inside);
-    float fading = mix(1.0, 0.16, torn) * exp(-age * 4.0)
-        * smoothstep(1.0, 0.6, age);
-    float streaks = mix(
-        1.0, 0.1 + 2.6 * smoothstep(0.5, 0.85, ragged), torn);
-
-    vec3 hot = mix(
-        vec3(1.0, 0.42, 0.12), vec3(1.0, 0.36, 0.34), scene.thinAir);
-    vec3 cool = mix(
-        vec3(1.0, 0.14, 0.02), vec3(0.62, 0.12, 0.42), scene.thinAir);
-    float heat = exp(-outside * 0.9) * exp(-age * 3.0);
-    return mix(cool, hot, heat) * shell * fading * streaks / layer;
+    float slant = scene.airFlow.y;
+    float lean = sqrt(max(1.0 - slant * slant, 1e-4));
+    vec3 across = lean > 0.02
+        ? (vec3(0.0, 1.0, 0.0) - scene.airFlow * slant) / lean
+        : vec3(1.0, 0.0, 0.0);
+    vec3 off = p - vec3(0.0, rocketLength() * 0.5, 0.0);
+    float straight = (rocketLength() * 0.5 - r) * lean;
+    vec2 place = vec2(
+        dot(off, across) / (straight + (1.0 + WAKE_MARGIN) * stream.width),
+        dot(off, cross(scene.airFlow, across))
+            / ((1.0 + WAKE_MARGIN) * stream.width));
+    // Dwa kolejne kroki przenikają się, a oba płyną z powietrzem.
+    float slice = stream.behind / wake * (WAKE_SLICES - 2.0);
+    float depth = (slice + 1.5 - scene.wakePhase) / WAKE_SLICES;
+    vec2 seen = textureLod(
+        wakeFlow, vec3(place * 0.5 + 0.5, depth), 0.0).rg;
+    return mix(seen.x, seen.y, scene.wakePhase) * WAKE_HOTTEST;
 }
 
-// Światło plazmy na promieniu, najdalej do limit.
-vec3 plasmaLight(vec3 origin, vec3 ray, float limit, float shift) {
-    if (scene.plasma <= 0.0) return vec3(0.0);
+// Światło (rgb) i zasłanianie (a) na metr drogi.
+vec4 plasmaAt(vec3 p, Stream stream, float wake) {
     float r = ship.hullRadius;
     float size = rocketLength();
-    float wake = size * WAKE_LENGTH * clamp(scene.plasma * 2.0, 0.3, 1.0);
+    float torn = smoothstep(0.0, 2.5 * r, stream.behind);
+
+    // Fala uderzeniowa: ostra z zewnątrz, a do środka gaśnie łagodnie. Im
+    // bardziej prostopadle uderza w nią powietrze, tym jest gorętsza.
+    float front = smoothstep(-0.2, 0.9, stream.facing) * (1.0 - torn);
+    float power = stream.head * stream.head;
+    float inward = max(-stream.shock, 0.0);
+    float outward = max(stream.shock, 0.0) / r;
+    float depth = r * 0.22 + 0.05 * stream.past;
+    float edge = exp(-outward / 0.025) * exp(-inward / depth) / depth
+        * exp(-stream.past / (1.1 * size));
+    float shock = edge * power;
+    float rim = edge * (0.10 + 0.5 * stream.head);
+    float halo = exp(-outward / 0.45) * (stream.shock > 0.0 ? 1.0 : 0.0)
+        * power / r;
+
+    // Gorące powietrze spływa z krawędzi zasłoną, która rozmywa się z drogą.
+    // Między zasłonami, w cieniu kadłuba, jest ciemniej.
+    float side = stream.gap / stream.sheet;
+    float sheet = exp(-side * side) / stream.sheet
+        * exp(-stream.behind / (1.6 * size));
+    float inner = smoothstep(0.0, 1.0, -stream.gap / stream.width)
+        / stream.width * smoothstep(0.0, 2.0 * size, stream.behind);
+    float veil = (0.95 * sheet * (0.35 + 0.65 * max(front, torn))
+            + 0.55 * inner)
+        * mix(1.0, 0.1 + 1.9 * flowHeat(p, stream, wake), torn)
+        * exp(-stream.behind / (2.6 * size));
+
+    vec3 copper = mix(
+        vec3(1.0, 0.30, 0.07), vec3(1.0, 0.33, 0.15), scene.thinAir);
+    vec3 peach = vec3(1.0, 0.50, 0.24);
+    vec3 warm = mix(peach, copper, smoothstep(0.0, 1.2 * size, stream.behind));
+    return vec4(
+        vec3(1.0, 0.60, 0.28) * shock * 3.2 + peach * rim * 0.8
+            + vec3(1.0, 0.34, 0.09) * halo * 0.35 + warm * veil,
+        0.5 * shock + 0.3 * rim + 0.6 * veil);
+}
+
+// Światło plazmy na promieniu, najdalej do limit, i ile przez nią widać.
+vec4 marchPlasma(vec3 origin, vec3 ray, float limit, float shift) {
+    if (scene.plasma <= 0.0) return vec4(0.0, 0.0, 0.0, 1.0);
+    float r = ship.hullRadius;
+    float size = rocketLength();
+    float wake = size * WAKE_LENGTH;
     vec3 middle = vec3(0.0, size * 0.5, 0.0);
-    float along = abs(scene.airFlow.y) * size * 0.5 + 2.0 * r;
+    float along = abs(scene.airFlow.y) * size * 0.5 + 3.2 * r;
     float aside = length(vec2(
         size * 0.5 * sqrt(max(1.0 - scene.airFlow.y * scene.airFlow.y, 0.0)),
-        2.5 * r)) + 0.05 * wake;
+        2.5 * r)) + 0.21 * wake + SHOCK_WIDTH * r;
     vec2 span = cylinderSpan(
         origin, ray, middle, scene.airFlow, -along, wake, aside);
     span.y = min(span.y, limit);
-    if (span.y <= span.x) return vec3(0.0);
 
-    // Najgęściej tam, gdzie promień mija rakietę.
-    float nearest = clamp(dot(middle - origin, ray), span.x, span.y);
-    vec3 sum = vec3(0.0);
-    for (int i = 0; i < PLASMA_STEPS; i++) {
-        float u = (float(i) + shift) / PLASMA_STEPS * 2.0 - 1.0;
-        float reach = u < 0.0 ? nearest - span.x : span.y - nearest;
-        float at = nearest + sign(u) * u * u * reach;
-        float stride = 4.0 * abs(u) * reach / PLASMA_STEPS;
-        sum += plasmaGlow(origin + ray * at, wake) * stride;
+    vec3 light = vec3(0.0);
+    float through = 1.0;
+    float at = span.x;
+    for (int i = 0; i < PLASMA_STEPS && at < span.y; i++) {
+        vec3 p = origin + ray * at;
+        Stream stream = streamAt(p, wake);
+        // Przed falą jest już tylko poświata.
+        float reach = 1.5 * r;
+        if (stream.shock > reach) {
+            at += max(0.7 * (stream.shock - reach), 0.15 * r);
+            continue;
+        }
+        // Gęsto przy fali i na zasłonie, rzadziej między nimi.
+        float stride = max(
+            0.05 * r + 0.006 * stream.past,
+            min(max(0.40 * stream.sheet, 0.30 * abs(stream.gap)),
+                0.35 * abs(stream.shock)));
+        stride = min(stride, span.y - at);
+        vec4 gas = scene.plasma
+            * plasmaAt(p + ray * stride * (0.25 + 0.5 * shift), stream, wake);
+        light += through * gas.rgb * stride;
+        through *= exp(-gas.a * stride);
+        at += stride;
     }
-    return sum * scene.plasma * 1.5;
+    return vec4(light, through);
 }

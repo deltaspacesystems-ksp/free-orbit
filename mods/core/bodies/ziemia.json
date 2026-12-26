@@ -14,27 +14,55 @@
     "winterAt": 347,          // miejsce na orbicie, gdzie na północy zaczyna się zima
     "phase": 22.6             // stopnie, dokąd patrzy południk 0 na starcie
   },
-  "maps": "ziemia",           // maps/ziemia.color, ziemia.height i ziemia.lights
+  "ground": "living",         // na mapie są morza i rośliny
+  "maps": "ziemia",
+  "relief": { "hills": 0.7 },           // maps/ziemia.color, ziemia.height i ziemia.lights
   "launchSites": [
-    { "name": "Canaveral", "latitude": 28.608, "longitude": -80.604 },
-    { "name": "Kourou", "latitude": 5.236, "longitude": -52.769 },
-    { "name": "Bajkonur", "latitude": 45.92, "longitude": 63.342 },
-    { "name": "Łeba", "latitude": 54.755, "longitude": 17.593 }
+    {
+      "name": "Canaveral", "latitude": 28.608, "longitude": -80.604,
+      "complex": "canaveral", "clear": 2000, "deck": 18, "deckRadius": 9
+    },
+    {
+      "name": "Kourou", "latitude": 5.236, "longitude": -52.769,
+      "complex": "kourou", "clear": 1100, "deck": 18, "deckRadius": 9
+    },
+    {
+      "name": "Bajkonur", "latitude": 45.92, "longitude": 63.342,
+      "complex": "bajkonur", "clear": 1400, "deck": 9, "deckRadius": 8
+    },
+    {
+      "name": "Łeba", "latitude": 54.755, "longitude": 17.593,
+      "complex": "leba", "clear": 700, "deck": 3, "deckRadius": 4
+    },
+    { "name": "Orbita Ziemi", "latitude": 20, "longitude": -80, "orbit": 400000 }
   ],
   "atmosphere": {
     "height": 120000,         // wyżej opór jest pomijalny
-    "scaleHeight": 7200,      // najlepiej pasuje do prawdziwej gęstości od 0 do 90 km
+    "scaleHeight": 8434,      // całe powietrze ściśnięte do gęstości przy gruncie
     "density": 1.225,
+    "layers": [               // Atmosfera Wzorcowa USA z 1976 roku
+      { "from": 0, "temperature": 288.15 },
+      { "from": 11000, "temperature": 216.65 },   // tropopauza
+      { "from": 20000, "temperature": 216.65 },
+      { "from": 32000, "temperature": 228.65 },
+      { "from": 47000, "temperature": 270.65 },   // stratopauza
+      { "from": 51000, "temperature": 270.65 },
+      { "from": 71000, "temperature": 214.65 },
+      { "from": 84852, "temperature": 186.87 },   // mezopauza
+      { "from": 98451, "temperature": 195.08 },
+      { "from": 108129, "temperature": 240 },
+      { "from": 117777, "temperature": 360 }
+    ],
     "scatter": [5.8, 13.5, 33.1],
-    "haze": 3,
-    "ozone": 1,
+    "haze": 1.2,
+    "ozone": 0.5,             // naprawdę 1, ale horyzont z orbity robił się różowy
     "wind": 10
   },
   "clouds": {
     "bottom": 1300,
-    "top": 10500,             // tu kończą się burze; zwykłe chmury są dużo niższe
+    "top": 12000,             // tu kończą się burze; zwykłe chmury są dużo niższe
     "coverage": 0.42,
-    "extinction": 0.035,
+    "extinction": 0.014,
     "cirrus": 0.3,
     "bands": 0.6              // chmurny równik, pogodne pustynie, sztormy około 60 stopni
   }

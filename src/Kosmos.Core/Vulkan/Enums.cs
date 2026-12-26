@@ -39,6 +39,7 @@ enum StructureType : uint
     PipelineViewportStateCreateInfo = 22,
     PipelineRasterizationStateCreateInfo = 23,
     PipelineMultisampleStateCreateInfo = 24,
+    PipelineDepthStencilStateCreateInfo = 25,
     PipelineColorBlendStateCreateInfo = 26,
     PipelineDynamicStateCreateInfo = 27,
     GraphicsPipelineCreateInfo = 28,
@@ -66,8 +67,12 @@ enum Format : uint
     R8G8B8A8Srgb = 43,
     B8G8R8A8Srgb = 50,
     R16Unorm = 70,
+    R16G16Sfloat = 83,
+    R16G16B16A16Unorm = 91,
     R16G16B16A16Sfloat = 97,
+    D32Sfloat = 126,
     Bc1RgbSrgb = 132,
+    Bc3RgbaUnorm = 137,
 }
 
 enum ColorSpace : uint
@@ -79,7 +84,9 @@ enum ImageLayout : uint
 {
     Undefined = 0,
     ColorAttachment = 2,
+    DepthAttachment = 3,
     ShaderReadOnly = 5,
+    TransferSource = 6,
     TransferDestination = 7,
     PresentSource = 1000001002,
 }
@@ -89,6 +96,7 @@ enum PipelineStages : uint
 {
     TopOfPipe = 0x1,
     FragmentShader = 0x80,
+    DepthTests = 0x300,         // wczesny i późny
     ColorAttachmentOutput = 0x400,
     Transfer = 0x1000,
     BottomOfPipe = 0x2000,
@@ -100,6 +108,8 @@ enum AccessFlags : uint
     None = 0,
     ShaderRead = 0x20,
     ColorAttachmentWrite = 0x100,
+    DepthAttachmentWrite = 0x400,
+    TransferRead = 0x800,
     TransferWrite = 0x1000,
 }
 
@@ -121,22 +131,28 @@ enum DescriptorType : uint
 enum BufferUsage : uint
 {
     TransferSource = 0x1,
+    TransferDestination = 0x2,
     UniformBuffer = 0x10,
     StorageBuffer = 0x20,
+    IndexBuffer = 0x40,
 }
 
 [Flags]
 enum ImageUsage : uint
 {
+    TransferSource = 0x1,
     TransferDestination = 0x2,
     Sampled = 0x4,
     ColorAttachment = 0x10,
+    DepthAttachment = 0x20,
+    Transient = 0x40,           // nigdy nie trafia do pamięci
 }
 
 [Flags]
 enum ImageAspect : uint
 {
     Color = 0x1,
+    Depth = 0x2,
 }
 
 [Flags]
@@ -164,6 +180,7 @@ enum ImageViewType : uint
     Type2D = 1,
     Type3D = 2,
     Cube = 3,
+    Type2DArray = 5,
 }
 
 enum Filter : uint
@@ -194,6 +211,18 @@ enum PrimitiveTopology : uint
     LineStrip = 2,
     TriangleList = 3,
     TriangleStrip = 4,
+}
+
+enum CompareOp : uint
+{
+    LessOrEqual = 3,
+    GreaterOrEqual = 6,
+}
+
+enum ResolveMode : uint
+{
+    None = 0,
+    Average = 2,
 }
 
 enum BlendFactor : uint

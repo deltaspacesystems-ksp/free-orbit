@@ -21,10 +21,11 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
     // Wcięcie tekstu w wierszach, takie samo dla podpisów.
     const float TextStart = Margin + 10;
 
-    // Lista gaśnie w prawo na tej szerokości.
+    // Tło listy jest ciemne pod napisami i dopiero za nimi gaśnie.
     const float ShadeWidth = 1.9f * SheetWidth;
+    const float ShadeStrength = 0.93f, ShadeSolid = 1.7f;
 
-    // Najwyżej tyle rakiet naraz; dalsze widać po przewinięciu wyborem.
+    // Najwyżej tyle rakiet naraz; dalsze widać po przewinięciu.
     const int RocketRows = 6;
 
     static readonly (string Keys, string Meaning)[] Help =
@@ -32,18 +33,33 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
         ("WSAD, QE", "obrót"),
         ("Shift, Ctrl", "ciąg"),
         ("Z, X", "pełny ciąg, stop"),
+        ("spacja", "odrzuca człon"),
         ("1, 2, 3", "przód, tył, pion"),
         (", .", "tempo czasu"),
         ("M, Tab", "mapa, następne ciało"),
         ("mysz, kółko", "kamera"),
+        ("prawy klik", "menu części"),
     ];
 
     // W kolejności Forecast, od Clear.
     static readonly string[] Forecasts =
     [
-        "czyste niebo", "kłębiaste chmury", "niskie warstwy", "deszcz",
-        "burza",
+        "czyste niebo", "kłębiaste chmury", "baranki", "wysokie kłęby",
+        "niskie warstwy", "deszcz", "burza",
     ];
+
+    static readonly Choice[] ViewAngles =
+        [.. Settings.ViewAngles.Select(angle => new Choice(
+            $"{angle}°", "", "Szerszy mocniej pokazuje prędkość"))];
+
+    static readonly Choice[] Faces =
+    [
+        .. Typeface.All.Select(face => new Choice(
+            face.Name, "", "Zażółć gęślą jaźń, 0123456789 m/s")),
+    ];
+
+    // Co było wybrane w poprzedniej klatce, po tytule listy.
+    readonly Dictionary<string, int> shownChoices = [];
 
     /// <summary>Jedna pozycja do wyboru na liście.</summary>
     /// <param name="Name">Nazwa.</param>
@@ -61,18 +77,21 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
     /// Pogoda na start; kliknięcie zmienia ją na następną.
     /// </param>
     /// <param name="errors">Pominięte mody z opisem błędu.</param>
-    /// <returns>Czy kliknięto grę w sieci.</returns>
-    public bool DrawMain(
+    /// <param name="network">Otwiera grę w sieci.</param>
+    /// <param name="settings">Otwiera ustawienia.</param>
+    public void DrawMain(
         IReadOnlyList<Choice> rockets,
         ref int rocket,
         IReadOnlyList<Choice> sites,
         ref int site,
         ref Forecast forecast,
-        IReadOnlyList<string> errors)
+        IReadOnlyList<string> errors,
+        Action network,
+        Action settings)
     {
         float y = DrawSheet("Free Orbit");
         y = List("Rakieta", rockets, ref rocket, y, RocketRows);
-        int fitting = (int)((ui.Height - 235 - y) / RowHeight);
+        int fitting = (int)((ui.Height - 262 - y) / RowHeight);
         y = List("Start", sites, ref site, y + 22, fitting);
         var weather = new Area(Margin, y + 16, Inside, RowHeight);
         if (ui.Button(weather, "Pogoda", Tone.List,
@@ -88,9 +107,27 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
             ui.Text(
                 $"Mod pominięty: {errors[i]}", SheetWidth + 16,
                 16 + 16 * i, SmallText, Palette.Signal, shadow: 0.7f);
-        return ui.Button(
-            start with { Y = start.Y - 34, Height = RowHeight },
-            "Gra w sieci", Tone.List, note: "");
+        Area row = start with { Y = start.Y - 61, Height = RowHeight };
+        if (ui.Button(row, "Gra w sieci", Tone.List, note: "")) network();
+        row = row with { Y = row.Bottom };
+        if (ui.Button(row, "Ustawienia", Tone.List, note: "")) settings();
+    }
+
+    /// <summary>Rysuje ustawienia.</summary>
+    /// <param name="face">Numer kroju pisma; kliknięcie go zmienia.</param>
+    /// <param name="viewAngle">
+    /// Numer kąta na liście <see cref="Settings.ViewAngles"/>.
+    /// </param>
+    public void DrawSettings(ref int face, ref int viewAngle)
+    {
+        float y = DrawSheet("Ustawienia");
+        y = List("Pismo", Faces, ref face, y, Faces.Length);
+        y = List(
+            "Kąt widzenia", ViewAngles, ref viewAngle, y + 14,
+            ViewAngles.Length);
+        var back = new Area(Margin, y + 22, Inside, RowHeight);
+        if (ui.Button(back, "Wróć", Tone.List, note: "Esc"))
+            act(Command.Pause);
     }
 
     /// <summary>Rysuje zakładanie gry w sieci i dołączanie.</summary>
@@ -132,7 +169,8 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
         ui.Take(new(0, 0, SheetWidth, ui.Height));
         ui.Shade(
             new(0, 0, ShadeWidth, ui.Height),
-            Palette.Shade with { W = 0.97f }, new(1, 0, 1, 1));
+            Palette.Shade with { W = ShadeStrength },
+            new(ShadeSolid, 0, 1, 1));
         ui.Text(title, TextStart, 34, 21, Palette.Light);
         ui.Text(
             $"obraz {renderer.Scale * 100:F0}%, "
@@ -142,7 +180,7 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
     }
 
     // Zwraca wysokość pod listą i opisem wybranej pozycji. Gdy pozycji jest
-    // za dużo, lista przesuwa się razem z wyborem.
+    // za dużo, lista się przewija, a po zmianie wyboru sama go pokazuje.
     float List(
         string title,
         IReadOnlyList<Choice> choices,
@@ -153,16 +191,28 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
         ui.Text(title, TextStart, y, SmallText, Palette.Muted);
         y += 18;
         int shown = Math.Clamp(fitting, 1, choices.Count);
-        int first = Math.Clamp(
-            chosen - shown / 2, 0, choices.Count - shown);
-        for (int number = first; number < first + shown; number++)
-        {
-            Choice choice = choices[number];
-            var row = new Area(Margin, y, Inside, RowHeight);
-            if (ui.Button(row, choice.Name, Tone.List, number == chosen,
-                choice.Note)) chosen = number;
-            y += RowHeight;
-        }
+        int before = chosen, picked = chosen;
+        bool moved = shownChoices.GetValueOrDefault(title, -1) != before;
+        shownChoices[title] = before;
+        // Pasek przewijania mieści się obok wierszy.
+        var area = new Area(Margin, y, Inside + 8, shown * RowHeight);
+        ui.Scroll(
+            title, area, choices.Count * RowHeight,
+            moved ? (before + 0.5f) * RowHeight : null,
+            top =>
+            {
+                for (int number = 0; number < choices.Count; number++)
+                {
+                    Choice choice = choices[number];
+                    var row = new Area(
+                        Margin, top + number * RowHeight, Inside,
+                        RowHeight);
+                    if (ui.Button(row, choice.Name, Tone.List,
+                        number == before, choice.Note)) picked = number;
+                }
+            });
+        chosen = picked;
+        y = area.Bottom;
         ui.Text(
             choices[chosen].Detail, TextStart, y + 9, SmallText,
             Palette.Muted);
@@ -175,12 +225,16 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
     /// Adres dla innych graczy albo null, gdy nie jest gospodarzem.
     /// </param>
     /// <param name="shared">Czy to gra w sieci, która trwa dalej.</param>
+    /// <param name="arrange">Układanie przyrządów.</param>
+    /// <param name="settings">Otwiera ustawienia.</param>
     /// <param name="leave">Polecenie wyjścia do menu.</param>
     /// <param name="quit">Zamknięcie gry.</param>
     public void DrawPause(
         bool hasSave,
         string? invitation,
         bool shared,
+        Action arrange,
+        Action settings,
         Action leave,
         Action quit)
     {
@@ -203,6 +257,8 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
         if (Next("Zapisz", "F5")) act(Command.QuickSave);
         if (hasSave && Next("Wczytaj zapis", "F9")) act(Command.QuickLoad);
         if (Next("Zacznij od nowa", "R")) act(Command.Restart);
+        if (Next("Ułóż przyrządy", "")) arrange();
+        if (Next("Ustawienia", "")) settings();
         if (Next(shared ? "Wyjdź z gry" : "Zmień rakietę", "")) leave();
         if (Next("Zamknij grę", "")) quit();
 
@@ -215,6 +271,22 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
         }
     }
 
+    /// <summary>Rysuje przyciski układania przyrządów.</summary>
+    /// <param name="reset">Powrót do układu domyślnego.</param>
+    public void DrawArranging(Action reset)
+    {
+        const float width = 116, gap = 5;
+        float middle = ui.Width / 2, top = ui.Height * 0.4f;
+        ui.Text(
+            "Przeciągnij przyrząd, a za prawy dolny róg go powiększ",
+            middle, top, 9.5f, Palette.Light, Align.Center, shadow: 0.8f);
+        var done = new Area(middle - width - gap, top + 28, width, 32);
+        if (ui.Button(done, "Gotowe", Tone.Main)) act(Command.Pause);
+        if (ui.Button(
+            done with { X = middle + gap }, "Domyślny",
+            Tone.Toggle with { Plain = Palette.Shade })) reset();
+    }
+
     /// <summary>Rysuje wiadomość po zniszczeniu statku.</summary>
     /// <param name="damage">Co się stało.</param>
     /// <param name="leave">Polecenie wyjścia do menu.</param>
@@ -225,11 +297,17 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
         ui.Shade(
             new(0, top - 60, ui.Width, height + 90),
             Palette.Shade with { W = 0.7f }, Vector4.One);
-        (string what, string advice) = damage == Damage.Heat
-            ? ("Rakieta spłonęła",
-                "Wchodź w atmosferę bokiem i pod małym kątem")
-            : ("Rakieta rozbita",
-                $"Ląduj pionowo, najwyżej {Craft.SafeTouchdown:F0} m/s");
+        (string what, string advice) = damage switch
+        {
+            Damage.Heat   => ("Rakieta spłonęła",
+                "Wchodź w atmosferę bokiem i pod małym kątem"),
+            Damage.Stress => ("Rakieta złamana",
+                "W gęstym powietrzu trzymaj nos w stronę lotu"),
+            Damage.Pressure => ("Rakieta zgnieciona",
+                "Planeta gazowa nie ma gruntu, im głębiej, tym ciaśniej"),
+            _             => ("Rakieta rozbita",
+                $"Ląduj pionowo, najwyżej {Craft.SafeTouchdown:F0} m/s"),
+        };
         ui.Text(what, middle, top, 21, Palette.Light, Align.Center);
         ui.Text(
             advice, middle, top + 40, 9, Palette.Light with { W = 0.6f },

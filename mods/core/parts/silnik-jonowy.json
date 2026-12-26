@@ -1,0 +1,13 @@
+{
+  "name": "Silnik jonowy Świetlik",
+  "about": "Ciąg jak ciężar kartki, za to przez lata. Pije ksenon i prąd.",
+  "kind": "Engine",
+  "model": "silnik-jonowy",
+  "length": 0.5,
+  "radius": 0.45,
+  "mass": 33,
+  "thrust": 236,
+  "isp": 4100,
+  "exit": 0.2,
+  "power": -6900
+}

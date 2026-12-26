@@ -1,0 +1,9 @@
+{
+  "name": "Panel składany Ważka",
+  "about": "Harmonijka z pięciu płyt. Rozłóż dopiero w próżni.",
+  "kind": "Solar",
+  "model": "panel-skladany",
+  "mass": 58,
+  "power": 2400,
+  "openModel": "panel-skladany-otwarty"
+}

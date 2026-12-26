@@ -43,7 +43,7 @@ public enum Pipeline
 /// <example>
 /// <code>
 /// if (!renderer.Begin(width, height)) return;
-/// renderer.Scene(scene, smoke);
+/// renderer.Scene(scene, smoke, fleet, wake);
 /// renderer.Line(points, color);
 /// renderer.End();
 /// </code>
@@ -52,23 +52,28 @@ public sealed unsafe partial class Renderer : IDisposable
 {
     const int FrameCount = 2;           // klatki przygotowywane naraz
     const int PushSize = 128;           // tyle gwarantuje każda karta
-    const int SceneSize = 4096;
+    const int SceneSize = 16384;
     const int MaxLinePoints = 32768;
     const int LinesSize = MaxLinePoints * 16;
     const int SmokeSize = 8960;
     const int FleetSize = 1024;
-    const int MaxShapes = 4096;
-    const int ShapesSize = MaxShapes * 64;
-    internal const int MaxStrokes = 16384;
-    const int StrokesSize = MaxStrokes * 16;
+    // Każda część zaczyna się od wielokrotności 256 B, tyle wolno wymagać
+    // karcie.
+    const int VerticesSize = 40_960 * Gui.VertexSize;
+    const int MaxIndices = 122_880;
+    const int IndicesSize = MaxIndices * 2;
+    const int MaxGuiCommands = 256;
+    const int LettersSize = Gui.AtlasSide * Gui.AtlasSide;
 
     // Bufor klatki to kolejne części; każda zaczyna się tam, gdzie kończy
     // się poprzednia.
     const int SmokeStart = SceneSize + LinesSize;
     const int FleetStart = SmokeStart + SmokeSize;
-    const int ShapesStart = FleetStart + FleetSize;
-    const int StrokesStart = ShapesStart + ShapesSize;
-    const int FrameSize = StrokesStart + StrokesSize;
+    const int VerticesStart = FleetStart + FleetSize;
+    const int IndicesStart = VerticesStart + VerticesSize;
+    const int WakeStart = IndicesStart + IndicesSize;
+    const int ModelsStart = WakeStart + WakeFlow.Bytes;
+    const int FrameSize = ModelsStart + ModelsSize;
     const ShaderStages AllStages =
         ShaderStages.Vertex | ShaderStages.Fragment;
 
@@ -79,9 +84,14 @@ public sealed unsafe partial class Renderer : IDisposable
     readonly ulong setLayout, setPool, pipelineLayout, commandPool;
     readonly ulong[] pipelines;
     readonly Frame[] frames;
-    readonly Texture noiseVolume;
+    readonly Texture noiseVolume, wakeVolume, reliefMaps;
     readonly ulong noiseSampler, screenSampler, timers;
     readonly float timerPeriod;
+
+    // Atlas liter ImGui, wspólny dla klatek: litery tylko się do niego
+    // dopisuje.
+    readonly ulong lettersBuffer, lettersMemory;
+    readonly nint letters;
 
     int frameIndex;
     int linePoints;
@@ -119,10 +129,19 @@ public sealed unsafe partial class Renderer : IDisposable
         setPool = CreateSetPool();
         commandPool = CreateCommandPool();
         frames = [CreateFrame(), CreateFrame()];
-        LoadStrokes();
+        (lettersBuffer, lettersMemory, letters) =
+            CreateBuffer(LettersSize, BufferUsage.StorageBuffer);
+        foreach (Frame frame in frames)
+            AttachBuffer(
+                frame.Set, LettersBinding, DescriptorType.StorageBuffer,
+                lettersBuffer, 0, LettersSize);
         noiseSampler = CreateSampler(SamplerAddressMode.Repeat);
         screenSampler = CreateSampler(SamplerAddressMode.ClampToEdge);
-        noiseVolume = UploadVolume(Noise.Volume(), Noise.Size);
+        noiseVolume = UploadVolume(
+            Noise.Volume(), Cube(Noise.Size), NoiseBinding, noiseSampler);
+        wakeVolume = UploadVolume(
+            new byte[WakeFlow.Bytes], WakeExtent, WakeBinding, screenSampler);
+        reliefMaps = UploadRelief();
         noMap = CreateNoMap();
         timers = CreateTimers();
         timerPeriod = NanosecondsPerTick();
@@ -137,9 +156,12 @@ public sealed unsafe partial class Renderer : IDisposable
             CreatePass("scene", LightFormat),
             CreatePass("glow", LightFormat),
             CreatePass("screen", surfaceFormat.format),
-            CreateOverlay("line"),
-            CreateOverlay("ui"),
+            CreateOverlay("line", PrimitiveTopology.TriangleStrip),
+            CreateOverlay("gui", PrimitiveTopology.TriangleList),
         ];
+        modelPipeline = CreateModelPipeline();
+        modelShadowPipeline = CreateModelShadowPipeline();
+        modelShadows = CreateModelShadows();
     }
 
     Frame CurrentFrame => frames[frameIndex];
@@ -156,6 +178,7 @@ public sealed unsafe partial class Renderer : IDisposable
         boundPipeline = null;
         linePoints = 0;
 
+        AttachNewMaps();
         nint commands = CurrentFrame.Commands;
         BeginCommands(commands);
         StartTimer(commands);
@@ -169,7 +192,6 @@ public sealed unsafe partial class Renderer : IDisposable
     static void BeginRendering(
         nint commands, ReadOnlySpan<ulong> views, Extent2D size)
     {
-        var area = new Rect2D { extent = size };
         // Każdy przebieg zakrywa cały prostokąt, więc czyszczenie jest
         // zbędne.
         var colors = stackalloc RenderingAttachmentInfo[views.Length];
@@ -181,13 +203,21 @@ public sealed unsafe partial class Renderer : IDisposable
                 loadOp      = AttachmentLoadOp.DontCare,
                 storeOp     = AttachmentStoreOp.Store,
             };
-        var rendering = new RenderingInfo
-        {
-            renderArea           = area,
-            layerCount           = 1,
-            colorAttachmentCount = (uint)views.Length,
-            pColorAttachments    = colors,
-        };
+        BeginRendering(
+            commands,
+            new RenderingInfo
+            {
+                colorAttachmentCount = (uint)views.Length,
+                pColorAttachments    = colors,
+            },
+            size);
+    }
+
+    static void BeginRendering(
+        nint commands, RenderingInfo rendering, Extent2D size)
+    {
+        var area = new Rect2D { extent = size };
+        (rendering.renderArea, rendering.layerCount) = (area, 1);
         var viewport = new Viewport
         {
             width    = size.width,
@@ -206,8 +236,16 @@ public sealed unsafe partial class Renderer : IDisposable
     /// <param name="scene">Układ taki jak Scene w common.glsl.</param>
     /// <param name="smoke">Układ taki jak Smoke w smoke.glsl.</param>
     /// <param name="fleet">Układ taki jak Fleet w rocketspace.glsl.</param>
-    public void Scene<T>(
-        in T scene, ReadOnlySpan<Vector4> smoke, ReadOnlySpan<Vector4> fleet)
+    /// <param name="wake">
+    /// Nowe <see cref="WakeFlow.Texels"/> albo nic, gdy są te same.
+    /// </param>
+    /// <param name="models">Części statków i budynki.</param>
+    internal void Scene<T>(
+        in T scene,
+        ReadOnlySpan<Vector4> smoke,
+        ReadOnlySpan<Vector4> fleet,
+        ReadOnlySpan<byte> wake,
+        ModelList models)
         where T : unmanaged
     {
         RequireFits<T>(SceneSize);
@@ -216,7 +254,9 @@ public sealed unsafe partial class Renderer : IDisposable
             CurrentFrame.Mapped + SmokeStart, SmokeSize / sizeof(Vector4)));
         fleet.CopyTo(new(
             CurrentFrame.Mapped + FleetStart, FleetSize / sizeof(Vector4)));
-        DrawPasses();
+        if (!wake.IsEmpty) RefreshWake(wake);
+        WriteModels(models);
+        DrawPasses(models);
 
         nint commands = CurrentFrame.Commands;
         StopTimer(commands);
@@ -261,24 +301,55 @@ public sealed unsafe partial class Renderer : IDisposable
     }
 
     /// <summary>
-    /// Rysuje interfejs, najwyżej raz na klatkę, na samym wierzchu.
+    /// Rysuje interfejs z ImGui, najwyżej raz na klatkę, na samym wierzchu.
     /// </summary>
-    internal void Shapes(List<Shape> shapes)
+    internal void Interface()
     {
-        int count = Math.Min(shapes.Count, MaxShapes);
-        CollectionsMarshal.AsSpan(shapes)[..count].CopyTo(
-            new(CurrentFrame.Mapped + ShapesStart, MaxShapes));
-        Draw(
-            Pipeline.Interface, new Vector2(Width, Height), vertices: 4,
-            (uint)count);
+        byte* mapped = CurrentFrame.Mapped;
+        Span<GuiCommand> commands = stackalloc GuiCommand[MaxGuiCommands];
+        int count = Gui.Draw(
+            new(mapped + VerticesStart, VerticesSize),
+            new(mapped + IndicesStart, MaxIndices),
+            commands,
+            new((void*)letters, LettersSize));
+        foreach (ref readonly GuiCommand command in commands[..count])
+        {
+            if (!SetScissor(command.Clip)) continue;
+            var push = new GuiPush
+            {
+                Command = command,
+                Screen  = new(Width, Height),
+            };
+            Draw(Pipeline.Interface, push, command.Count);
+        }
     }
 
-    // Kontury liter nigdy się nie zmieniają, więc wystarczy raz.
-    void LoadStrokes()
+    // Zwraca false, gdy z prostokąta nic nie widać.
+    bool SetScissor(Vector4 clip)
     {
-        foreach (Frame frame in frames)
-            Typeface.Lines.CopyTo(new Span<Vector4>(
-                frame.Mapped + StrokesStart, MaxStrokes));
+        int left = Math.Clamp((int)clip.X, 0, Width);
+        int top = Math.Clamp((int)clip.Y, 0, Height);
+        int right = Math.Clamp((int)clip.Z, 0, Width);
+        int bottom = Math.Clamp((int)clip.W, 0, Height);
+        if (right <= left || bottom <= top) return false;
+        var area = new Rect2D
+        {
+            offset = new() { x = left, y = top },
+            extent = new()
+            {
+                width  = (uint)(right - left),
+                height = (uint)(bottom - top),
+            },
+        };
+        vkCmdSetScissor(CurrentFrame.Commands, 0, 1, &area);
+        return true;
+    }
+
+    // Układ jak blok Push w gui.glsl.
+    struct GuiPush
+    {
+        public GuiCommand Command;
+        public Vector2 Screen;
     }
 
     /// <summary>Jedno wywołanie rysowania.</summary>
@@ -321,10 +392,14 @@ public sealed unsafe partial class Renderer : IDisposable
     {
         nint commands = CurrentFrame.Commands;
         vkCmdEndRendering(commands);
+        bool capturing = captureFile != null;
+        if (capturing) CopyForCapture(commands);
         Transition(
-            commands, CurrentImage.Image, ImageUse.Drawn, ImageUse.Shown);
+            commands, CurrentImage.Image,
+            capturing ? ImageUse.Copied : ImageUse.Drawn, ImageUse.Shown);
         Check(vkEndCommandBuffer(commands));
         Submit(commands);
+        if (capturing) WriteCapture();
         Present();
         frameIndex = (frameIndex + 1) % FrameCount;
     }
@@ -355,6 +430,7 @@ public sealed unsafe partial class Renderer : IDisposable
         vkDeviceWaitIdle(device);
         DestroySwapchain();
         DestroyTargets();
+        DestroyModels();
         vkDestroySampler(device, noiseSampler, null);
         vkDestroySampler(device, screenSampler, null);
         vkDestroyQueryPool(device, timers, null);
@@ -362,9 +438,12 @@ public sealed unsafe partial class Renderer : IDisposable
             vkDestroyPipeline(device, pipeline, null);
         vkDestroyPipelineLayout(device, pipelineLayout, null);
         Destroy(noiseVolume);
-        Destroy(noMap);
-        foreach (Texture map in maps) Destroy(map);
+        Destroy(reliefMaps);
+        Destroy(wakeVolume);
+        DestroyMaps();
         foreach (Frame frame in frames) Destroy(frame);
+        vkDestroyBuffer(device, lettersBuffer, null);
+        vkFreeMemory(device, lettersMemory, null);
         vkDestroyCommandPool(device, commandPool, null);
         vkDestroyDescriptorPool(device, setPool, null);
         vkDestroyDescriptorSetLayout(device, setLayout, null);

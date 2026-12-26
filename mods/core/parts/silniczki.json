@@ -1,0 +1,8 @@
+{
+  "name": "Silniczki sterujące",
+  "about": "Cztery dysze na hydrazynę: obracają statek w próżni.",
+  "kind": "Thruster",
+  "model": "silniczki",
+  "mass": 38,
+  "thrust": 0
+}

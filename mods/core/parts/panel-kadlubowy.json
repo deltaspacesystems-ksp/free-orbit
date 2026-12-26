@@ -1,0 +1,8 @@
+{
+  "name": "Panel na kadłubie",
+  "about": "Niczego nie rozkłada, więc nic się nie zatnie.",
+  "kind": "Solar",
+  "model": "panel-kadlubowy",
+  "mass": 9,
+  "power": 190
+}

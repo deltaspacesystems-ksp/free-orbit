@@ -1,0 +1,12 @@
+{
+  "name": "Kapsuła Iskierka",
+  "about": "Ciasna kapsuła dla jednej osoby, z karbowanej blachy.",
+  "kind": "Capsule",
+  "model": "kapsula-iskierka",
+  "length": 2.3,
+  "radius": 1.0,
+  "mass": 1350,
+  "charge": 7200,
+  "power": -120,
+  "heatLimit": 2300
+}

@@ -15,14 +15,6 @@ const float BOLT_EVERY = 2.3;               // s
 const float NEAREST_BOLT = 2500.0;          // m
 const float FARTHEST_BOLT = 20000.0;
 
-// Jedno wyładowanie to kilka błysków tym samym kanałem.
-float flicker(float age) {
-    if (age < 0.0) return 0.0;
-    return exp(-age * 14.0)
-        + 0.8 * step(0.12, age) * exp(-(age - 0.12) * 16.0)
-        + 0.5 * step(0.31, age) * exp(-(age - 0.31) * 12.0);
-}
-
 // Losuje miejsce i chwilę uderzenia; bije tylko z burzowej chmury.
 void addLightning(Body body, vec3 center) {
     float beat = scene.clock / BOLT_EVERY;

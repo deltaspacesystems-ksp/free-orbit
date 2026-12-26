@@ -1,0 +1,30 @@
+// Położenie na starcie: 21 czerwca 2026, z przybliżonych elementów orbity. Kolory z mapy wysokości, bo zdjęcia całości brak.
+{
+  "name": "Ceres",
+  "radius": 469700.0,
+  "surfaceGravity": 0.283875,
+  "orbit": {
+    "around": "slonce",
+    "distance": 413787710400.0,
+    "eccentricity": 0.0785,
+    "inclination": 10.588,
+    "node": 337.227,
+    "periapsis": 73.3,
+    "phase": 313.647
+  },
+  "spin": {
+    "day": 32667.01198924711,
+    "tilt": 8.45,
+    "winterAt": 268.184,
+    "phase": 161.663
+  },
+  "maps": "ceres",
+  "relief": { "craters": 0.9, "rocks": 0.6 },
+  "color": "#555452",
+  "launchSites": [
+    {
+      "name": "Occator", "latitude": 19.8, "longitude": -120.7,
+      "complex": "occator", "clear": 140, "deck": 0.3, "deckRadius": 18
+    }
+  ]
+}

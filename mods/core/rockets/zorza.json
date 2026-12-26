@@ -1,0 +1,17 @@
+{
+  "name": "Zorza",
+  "about": "Stacja orbitalna: dom, węzeł, skrzydła słoneczne i holownik.",
+  "parts": [
+    { "part": "modul-serwisowy", "stage": 1 },
+    { "part": "ogniwo-paliwowe", "copies": 2, "ring": 1.86, "up": 1.6, "turn": 20 },
+    { "part": "adapter-37-20" },
+    { "part": "port-cumowniczy", "up": 1.35 },
+    { "part": "wezel" },
+    { "part": "panel-duzy", "copies": 2, "ring": 1.75, "up": 1.6, "turn": 90 },
+    { "part": "modul-mieszkalny" },
+    { "part": "kratownica" },
+    { "part": "panel-duzy", "copies": 2, "ring": 0.6, "up": 1.5, "turn": 90 },
+    { "part": "antena-paraboliczna", "ring": 0.6, "up": 1.2 },
+    { "part": "port-cumowniczy" }
+  ]
+}

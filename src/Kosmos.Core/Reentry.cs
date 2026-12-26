@@ -29,11 +29,7 @@ readonly record struct Reentry(
         Craft craft, Quaternion rotation, float crashAge)
     {
         double speed = craft.AirVelocity.Length;
-        double hot = Math.Clamp(
-            (speed - Glows) / (GlowsFully - Glows), 0, 1);
-        double plasma = hot * Math.Sqrt(
-            Math.Clamp(craft.HeatFlux / BrightFlux, 0, 4))
-            * Math.Exp(-1.5 * crashAge);
+        double plasma = Strength(craft) * Math.Exp(-1.5 * crashAge);
         double thin = Math.Log(Dense / Math.Max(craft.AirDensity, 1e-12))
             / Math.Log(Dense / Thin);
         Vector3D flow = speed > 1 ? -craft.AirVelocity.Unit : -craft.Nose;
@@ -42,5 +38,14 @@ readonly record struct Reentry(
             plasma > 0.01 ? (float)plasma : 0,
             (float)Math.Clamp(thin, 0, 1),
             (float)craft.SkinTemperature);
+    }
+
+    // Jasność plazmy wokół statku, 0..2.
+    static double Strength(Craft craft)
+    {
+        double hot = Math.Clamp(
+            (craft.AirVelocity.Length - Glows) / (GlowsFully - Glows), 0, 1);
+        return hot * Math.Sqrt(
+            Math.Clamp(craft.HeatFlux / BrightFlux, 0, 4));
     }
 }

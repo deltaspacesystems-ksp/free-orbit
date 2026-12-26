@@ -1,0 +1,12 @@
+{
+  "name": "Silnik Pustułka",
+  "about": "Mały silnik na naftę, chłodzony odparowaniem.",
+  "kind": "Engine",
+  "model": "silnik-kestrel",
+  "length": 0.95,
+  "radius": 0.55,
+  "mass": 140,
+  "thrust": 90000,
+  "isp": 300,
+  "exit": 0.32
+}

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- To, czego używają mody w C#. Nigdy nie działa jako zwykły program:
+       wykonuje ją interpreter gry, razem z modem. -->
+  <PropertyGroup>
+    <AssemblyName>FreeOrbit.Api</AssemblyName>
+    <RootNamespace>FreeOrbit</RootNamespace>
+    <!-- Zawsze te same instrukcje, bo zapis gry zależy od ich układu. -->
+    <Optimize>true</Optimize>
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+</Project>

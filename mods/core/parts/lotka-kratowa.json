@@ -1,0 +1,8 @@
+{
+  "name": "Lotka kratowa",
+  "about": "Tytanowa krata steruje spadającym członem.",
+  "kind": "Wing",
+  "model": "lotka-kratowa",
+  "mass": 180,
+  "finSpan": 0.3
+}

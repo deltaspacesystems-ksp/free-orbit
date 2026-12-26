@@ -1,0 +1,8 @@
+{
+  "name": "Noga członu",
+  "about": "Z włókna węglowego, rozkłada się tuż przed lądowaniem.",
+  "kind": "Leg",
+  "model": "noga-czlonu",
+  "mass": 520,
+  "openModel": "noga-czlonu-otwarta"
+}

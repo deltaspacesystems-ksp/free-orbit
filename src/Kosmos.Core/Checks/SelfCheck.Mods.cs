@@ -85,7 +85,7 @@ public static partial class SelfCheck
             $"{system.Bodies.Length} ciała");
 
         foreach (string error in content.Errors)
-            Console.WriteLine($"       {error}");
+            Note($"       {error}");
         Check(
             "zepsute mody są pomijane z opisem",
             content.Errors.Count == 6 && content.Errors[0].Contains("thurst"),

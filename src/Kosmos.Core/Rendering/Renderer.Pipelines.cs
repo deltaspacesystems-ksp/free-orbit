@@ -32,10 +32,10 @@ public sealed unsafe partial class Renderer
             "scene", name, PrimitiveTopology.TriangleList,
             format, outputs, blend: false);
 
-    // Prostokąty kładzione na gotowy obraz.
-    ulong CreateOverlay(string name) =>
+    // Kształty kładzione na gotowy obraz.
+    ulong CreateOverlay(string name, PrimitiveTopology topology) =>
         CreatePipeline(
-            name, name, PrimitiveTopology.TriangleStrip,
+            name, name, topology,
             surfaceFormat.format, outputs: 1, blend: true);
 
     ulong CreatePipeline(
@@ -46,6 +46,8 @@ public sealed unsafe partial class Renderer
         int outputs,
         bool blend)
     {
+        var formats = stackalloc Format[outputs];
+        new Span<Format>(formats, outputs).Fill(format);
         ulong vertex = LoadShader($"{vertexName}.vert.spv");
         ulong fragment = LoadShader($"{name}.frag.spv");
         ulong created;
@@ -67,7 +69,7 @@ public sealed unsafe partial class Renderer
                 },
             };
             created = CreatePipeline(
-                stages, topology, format, outputs, blend);
+                stages, 2, topology, formats, outputs, blend);
         }
         vkDestroyShaderModule(device, vertex, null);
         vkDestroyShaderModule(device, fragment, null);
@@ -76,10 +78,13 @@ public sealed unsafe partial class Renderer
 
     ulong CreatePipeline(
         PipelineShaderStageCreateInfo* stages,
+        int stageCount,
         PrimitiveTopology topology,
-        Format format,
+        Format* formats,
         int outputs,
-        bool blend)
+        bool blend,
+        uint samples = 1,
+        CompareOp? nearer = null)
     {
         // Rozmiar okna podaje Begin, więc zmiana okna nie tworzy ich od nowa.
         var dynamicStates = stackalloc DynamicState[]
@@ -99,10 +104,7 @@ public sealed unsafe partial class Renderer
         };
         var blendStates =
             stackalloc PipelineColorBlendAttachmentState[outputs];
-        var formats = stackalloc Format[outputs];
         for (int i = 0; i < outputs; i++)
-        {
-            formats[i] = format;
             blendStates[i] = new()
             {
                 blendEnable         = blend ? 1u : 0,
@@ -112,7 +114,6 @@ public sealed unsafe partial class Renderer
                 dstAlphaBlendFactor = BlendFactor.OneMinusSourceAlpha,
                 colorWriteMask      = ColorComponents.All,
             };
-        }
         var blending = new PipelineColorBlendStateCreateInfo
         {
             attachmentCount = (uint)outputs,
@@ -130,23 +131,32 @@ public sealed unsafe partial class Renderer
         };
         var multisampling = new PipelineMultisampleStateCreateInfo
         {
-            rasterizationSamples = 1,
+            rasterizationSamples = samples,
+        };
+        // Bez głębi rysuje się w kolejności wywołań.
+        var depth = new PipelineDepthStencilStateCreateInfo
+        {
+            depthTestEnable  = nearer == null ? 0u : 1,
+            depthWriteEnable = nearer == null ? 0u : 1,
+            depthCompareOp   = nearer ?? default,
         };
         var rendering = new PipelineRenderingCreateInfo
         {
             colorAttachmentCount    = (uint)outputs,
             pColorAttachmentFormats = formats,
+            depthAttachmentFormat   = nearer == null ? 0 : DepthFormat,
         };
         var info = new GraphicsPipelineCreateInfo
         {
             pNext               = &rendering,
-            stageCount          = 2,
+            stageCount          = (uint)stageCount,
             pStages             = stages,
             pVertexInputState   = &vertexInput,
             pInputAssemblyState = &assembly,
             pViewportState      = &viewport,
             pRasterizationState = &rasterization,
             pMultisampleState   = &multisampling,
+            pDepthStencilState  = &depth,
             pColorBlendState    = &blending,
             pDynamicState       = &dynamic,
             layout              = pipelineLayout,
@@ -158,10 +168,17 @@ public sealed unsafe partial class Renderer
         return created;
     }
 
+    /// <summary>
+    /// Folder ze skompilowanymi shaderami, gdy mają być inne niż w programie;
+    /// ustawić przed utworzeniem renderera.
+    /// </summary>
+    internal static string? ShaderFolder { get; set; }
+
     ulong LoadShader(string file)
     {
-        using Stream stream = typeof(Renderer).Assembly
-            .GetManifestResourceStream(file)
+        using Stream stream = ShaderFolder != null
+            ? File.OpenRead(Path.Combine(ShaderFolder, file))
+            : typeof(Renderer).Assembly.GetManifestResourceStream(file)
             ?? throw new FileNotFoundException(
                 $"Brak shadera {file}. Uruchom shadery.ps1.");
         var code = new byte[stream.Length];

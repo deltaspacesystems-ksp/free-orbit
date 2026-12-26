@@ -12,6 +12,15 @@ namespace Kosmos;
 [JsonConverter(typeof(Converter))]
 public readonly record struct Color(Vector3 Linear)
 {
+    /// <summary>Czysta biel.</summary>
+    public static readonly Color White = new(Vector3.One);
+
+    /// <summary>Kolor z liczby 0xRRGGBB, takiej jak w plikach.</summary>
+    public static Color FromRgb(uint rgb) => new(new(
+        Converter.ToLinear(rgb >> 16),
+        Converter.ToLinear(rgb >> 8),
+        Converter.ToLinear(rgb)));
+
     internal sealed class Converter : JsonConverter<Color>
     {
         public override Color Read(
@@ -26,8 +35,7 @@ public readonly record struct Color(Vector3 Linear)
                 text.AsSpan(1), NumberStyles.AllowHexSpecifier, null,
                 out uint rgb))
                 throw new JsonException("kolor musi mieć postać \"#RRGGBB\"");
-            return new(
-                new(ToLinear(rgb >> 16), ToLinear(rgb >> 8), ToLinear(rgb)));
+            return FromRgb(rgb);
         }
 
         public override void Write(
@@ -37,7 +45,7 @@ public readonly record struct Color(Vector3 Linear)
             throw new NotSupportedException();
 
         // Krzywa sRGB dla najniższych 8 bitów.
-        static float ToLinear(uint channel)
+        internal static float ToLinear(uint channel)
         {
             float srgb = (channel & 255) / 255f;
             return srgb <= 0.04045f

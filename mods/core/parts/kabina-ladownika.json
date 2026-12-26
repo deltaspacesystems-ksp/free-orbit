@@ -1,0 +1,12 @@
+{
+  "name": "Kabina lądownika",
+  "about": "Lekka kabina dwuosobowa. Tylko do próżni, bez osłony cieplnej.",
+  "kind": "Capsule",
+  "model": "kabina-ladownika",
+  "length": 2.6,
+  "radius": 1.6,
+  "mass": 2200,
+  "charge": 28000,
+  "power": -250,
+  "heatLimit": 900
+}

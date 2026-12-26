@@ -1,0 +1,12 @@
+{
+  "name": "Kapsuła Orzeł",
+  "about": "Trzyosobowa kapsuła. Sama wraca tępym dnem do przodu.",
+  "kind": "Capsule",
+  "model": "kapsula-orzel",
+  "length": 3.3,
+  "radius": 1.95,
+  "mass": 5600,
+  "charge": 36000,
+  "power": -450,
+  "heatLimit": 2400
+}

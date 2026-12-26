@@ -1,0 +1,13 @@
+{
+  "name": "Silnik pomocniczy Szpak",
+  "about": "Smukły silnik z włókna węglowego do przyczepienia z boku.",
+  "kind": "Booster",
+  "model": "rakieta-stala-mala",
+  "length": 13,
+  "radius": 0.55,
+  "mass": 1700,
+  "fuel": 12000,
+  "thrust": 560000,
+  "isp": 275,
+  "exit": 0.42
+}

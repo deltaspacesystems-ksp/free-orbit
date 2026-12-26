@@ -1,0 +1,22 @@
+{
+  "buildings": [
+    { "model": "wyrzutnia-duza", "tint": "#E8D9C8" },
+    { "model": "wieza-obslugi", "east": 22, "up": 12, "tint": "#F2B27A" },
+    { "model": "maszt-ostrosup", "east": 84, "north": 66, "scale": 1.8 },
+    { "model": "maszt-ostrosup", "east": -84, "north": 66, "scale": 1.8 },
+    { "model": "maszt-ostrosup", "east": 84, "north": -66, "scale": 1.8 },
+    { "model": "maszt-ostrosup", "east": -84, "north": -66, "scale": 1.8 },
+    { "model": "kula-paliwowa", "east": 160, "north": 110 },
+    { "model": "zbiorniki-stojace", "east": -150, "north": 80, "turn": 90 },
+    { "model": "droga-transportera", "north": -336, "count": 4, "stepNorth": -100 },
+    { "model": "hala-montazowa", "north": -760, "turn": 180, "scale": 0.8, "tint": "#F0E2D0" },
+    { "model": "centrum-kontroli", "east": 180, "north": -640, "turn": -90 },
+    { "model": "habitat-kopula", "east": -160, "north": -560, "turn": 90, "scale": 2 },
+    { "model": "habitat-kopula", "east": -160, "north": -620, "turn": 90, "scale": 1.6 },
+    { "model": "szklarnia", "east": -170, "north": -680, "scale": 2 },
+    { "model": "droga", "east": 100, "north": -150, "count": 8, "stepNorth": -100 },
+    { "model": "antena-duza", "east": 260, "north": -420, "turn": -30 },
+    { "model": "reflektory", "east": 55, "north": -640, "turn": 180 },
+    { "model": "reflektory", "east": -55, "north": -640, "turn": 180 }
+  ]
+}

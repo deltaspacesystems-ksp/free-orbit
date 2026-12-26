@@ -15,6 +15,20 @@ public sealed class StarSystem
     /// <summary>Położenia i prędkości ciał oraz statków.</summary>
     public NBody State { get; private set; }
 
+    /// <summary>
+    /// Numer ciała, od którego zaczyna się grę: z platformą i z roślinami,
+    /// a gdy takiego nie ma, pierwsze z platformą.
+    /// </summary>
+    public int Home => Array.FindIndex(
+        Bodies,
+        body => body.LaunchSites.Length > 0
+            && (body.Ground == GroundKind.Living || !HasLivingHome));
+
+    bool HasLivingHome => Array.Exists(
+        Bodies,
+        body => body.LaunchSites.Length > 0
+            && body.Ground == GroundKind.Living);
+
     /// <summary>Ustawia ciała zgodnie z plikami.</summary>
     /// <exception cref="InvalidDataException">
     /// Orbity są sprzeczne albo nie ma jednego środka układu.
@@ -60,7 +74,8 @@ public sealed class StarSystem
         {
             int parent = Parent[i];
             var (position, velocity) =
-                Bodies[i].Orbit!.Start(State.Mu[parent] + State.Mu[i]);
+                Bodies[i].Orbit!.Start(
+                    State.Mu[parent] + State.Mu[i], Bodies[parent]);
             State.Positions[i]  = State.Positions[parent] + position;
             State.Velocities[i] = State.Velocities[parent] + velocity;
         }

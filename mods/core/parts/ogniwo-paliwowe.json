@@ -1,0 +1,9 @@
+{
+  "name": "Ogniwo paliwowe",
+  "about": "Z wodoru i tlenu robi prąd i wodę do picia.",
+  "kind": "Battery",
+  "model": "ogniwo-paliwowe",
+  "mass": 95,
+  "power": 1500,
+  "charge": 1800
+}

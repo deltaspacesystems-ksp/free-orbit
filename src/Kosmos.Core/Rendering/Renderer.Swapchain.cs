@@ -76,7 +76,9 @@ public sealed unsafe partial class Renderer
             imageColorSpace  = surfaceFormat.colorSpace,
             imageExtent      = size,
             imageArrayLayers = 1,
-            imageUsage       = ImageUsage.ColorAttachment,
+            imageUsage       = ImageUsage.ColorAttachment
+                | ImageUsage.TransferSource & (ImageUsage)limits
+                    .supportedUsageFlags,
             preTransform     = limits.currentTransform,
             compositeAlpha   = CompositeAlpha.Opaque,
             presentMode      = PresentMode.Fifo,

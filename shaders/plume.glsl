@@ -210,12 +210,17 @@ vec3 plumeLight(vec3 origin, vec3 ray, vec3 up, float limit, float shift) {
         float nearest = clamp(
             -dot(origin.xz, ray.xz) / (dot(ray.xz, ray.xz) + 1e-7),
             span.x, span.y);
+        // Równe kąty widziane z odległości promienia strumienia: przy wąskiej
+        // dyszy próbki leżą gęsto, a w szerokim ogonie rzadko.
+        float core = plumeRadiusAt(
+            max(-(origin.y + ray.y * nearest), 0.0));
+        float first = atan((span.x - nearest) / core);
+        float turn = (atan((span.y - nearest) / core) - first) / freeSteps;
         for (int i = 0; i < freeSteps; i++) {
-            float u = (float(i) + shift) / freeSteps * 2.0 - 1.0;
-            float reach = u < 0.0 ? nearest - span.x : span.y - nearest;
-            float at = nearest + sign(u) * u * u * reach;
-            float stride = 4.0 * abs(u) * reach / freeSteps;
-            sum += freeJet(origin + ray * at, wall) * stride;
+            float side = tan(first + (float(i) + shift) * turn);
+            float stride = core * (1.0 + side * side) * turn;
+            sum += freeJet(origin + ray * (nearest + core * side), wall)
+                * stride;
         }
     }
 

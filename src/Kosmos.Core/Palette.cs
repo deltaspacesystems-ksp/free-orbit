@@ -4,7 +4,7 @@ namespace Kosmos;
 
 /// <summary>
 /// Kolory interfejsu i linii: liniowy RGB i krycie. Biel i szarości na
-/// czerni; kolor ma tylko to, co wymaga uwagi.
+/// czerni; kolor ma tylko to, co wymaga uwagi, i znaki kierunków na kuli.
 /// </summary>
 static class Palette
 {
@@ -16,6 +16,15 @@ static class Palette
 
     /// <summary>Ostrzeżenia, nos na kuli i tor statku.</summary>
     public static readonly Vector4 Signal = new(1, 0.21f, 0.03f, 1);
+
+    /// <summary>Kierunek ruchu i przeciwny.</summary>
+    public static readonly Vector4 Motion = new(0.55f, 0.90f, 0.08f, 1);
+
+    /// <summary>Prostopadle do płaszczyzny orbity.</summary>
+    public static readonly Vector4 Normal = new(0.62f, 0.20f, 1, 1);
+
+    /// <summary>W płaszczyźnie orbity, od planety i do niej.</summary>
+    public static readonly Vector4 Radial = new(0.06f, 0.65f, 0.95f, 1);
 
     /// <summary>Napis na jasnym tle.</summary>
     public static readonly Vector4 Dark = new(0.006f, 0.006f, 0.007f, 1);

@@ -1,0 +1,9 @@
+{
+  "name": "Adapter 7 na 3,7 m",
+  "about": "Przejście z ciężkiej rakiety na kapsułę.",
+  "kind": "Coupler",
+  "model": "adapter-70-37",
+  "length": 3.6,
+  "radius": 3.5,
+  "mass": 2400
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Skrzydło delta",
+  "about": "Skrzydło z klapą na krawędzi spływu.",
+  "kind": "Wing",
+  "model": "skrzydlo-delta",
+  "mass": 310,
+  "wingArea": 14
+}

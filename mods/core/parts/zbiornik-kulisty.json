@@ -1,0 +1,8 @@
+{
+  "name": "Zbiornik kulisty",
+  "about": "Hydrazyna pod ciśnieniem, pod srebrną folią. Wisi z boku.",
+  "kind": "Tank",
+  "model": "zbiornik-kulisty",
+  "mass": 45,
+  "fuel": 640
+}

@@ -1,3 +1,5 @@
+using Kosmos.Modding;
+
 namespace Kosmos;
 
 /// <summary>
@@ -33,7 +35,7 @@ public sealed class World
     /// <summary>Limit statków w jednym świecie.</summary>
     public const int MaxCrafts = 256;
 
-    const byte SaveFormat = 2;
+    const byte SaveFormat = 3;
 
     // Statki bez platformy stają co tyle metrów na wschód od niej.
     const double ParkingStep = 60;
@@ -43,6 +45,7 @@ public sealed class World
     const double ShortestStep = 1e-3;
 
     readonly List<Craft> crafts = [];
+    readonly Machine[] mods;
     int nextId = 1;
     int warp = 1;
 
@@ -51,6 +54,11 @@ public sealed class World
     {
         Content = content;
         System = new(content.Bodies);
+        mods =
+        [
+            .. content.Code.Select(
+                program => new Machine(program, this, ModScreen)),
+        ];
     }
 
     /// <summary>Zawartość gry, z której powstał świat.</summary>
@@ -61,6 +69,13 @@ public sealed class World
 
     /// <summary>Statki w kolejności dodania.</summary>
     public IReadOnlyList<Craft> Crafts => crafts;
+
+    /// <summary>To, co mody z kodem chcą pokazać na ekranie.</summary>
+    public ModScreen ModScreen { get; } = new();
+
+    /// <summary>Mody wyłączone w tym świecie, każdy z powodem.</summary>
+    public IEnumerable<string> ModFailures =>
+        mods.Select(mod => mod.Failure).OfType<string>();
 
     /// <summary>Liczba taktów od początku.</summary>
     public long Ticks { get; private set; }
@@ -104,23 +119,31 @@ public sealed class World
     internal Craft Spawn(int id, string rocketId, int body, int site)
     {
         Body ground = System.Bodies[body];
-        Vector3D position = FreePlace(body, ground.LaunchSites.Length > 0
-            ? ground.LaunchSites[site].Direction
-            : new(0, 1, 0));
+        LaunchSite? start = ground.LaunchSites.ElementAtOrDefault(site);
+        Vector3D spot = start?.Direction ?? new(0, 1, 0);
+        double orbit = start?.Orbit ?? 0;
+        Vector3D position = FreePlace(
+            body, spot, orbit > 0 ? _ => orbit : ground.GroundAt);
         Vector3D up = position.Unit;
         Vector3D east = ground.EastAt(up);
 
         Craft craft = Add(id, rocketId);
-        craft.Place(body, position, ground.GroundVelocityAt(position));
-        craft.Rotation =
-            Turning.FromAxes(east, up, Vector3D.Cross(east, up));
-        craft.Landed = true;
+        bool onPad = orbit <= 0;
+        craft.Place(body, position, onPad
+            ? ground.GroundVelocityAt(position)
+            : east * Math.Sqrt(ground.Mu / position.Length));
+        // Na orbicie nosem do przodu, a na platformie do góry.
+        craft.Landed = onPad;
+        craft.Rotation = onPad
+            ? Turning.FromAxes(east, up, Vector3D.Cross(east, up))
+            : Turning.FromAxes(-up, east, Vector3D.Cross(-up, east));
         return craft;
     }
 
-    // Najbliższe wolne miejsce na gruncie, względem środka ciała. Każdy
-    // statek zajmuje najwyżej jedno, więc pętla się kończy.
-    Vector3D FreePlace(int body, Vector3D spot)
+    // Najbliższe wolne miejsce na wysokości height, względem środka ciała.
+    // Każdy statek zajmuje najwyżej jedno, więc pętla się kończy.
+    Vector3D FreePlace(
+        int body, Vector3D spot, Func<Vector3D, double> height)
     {
         Body ground = System.Bodies[body];
         BodyAxes axes = ground.AxesAt(Time);
@@ -130,7 +153,7 @@ public sealed class World
         while (true)
         {
             Vector3D place = axes.ToWorld(spot).Unit
-                * (ground.Radius + ground.GroundAt(spot));
+                * (ground.Radius + height(spot));
             bool taken = crafts.Exists(craft => craft.Reference == body
                 && (craft.Position - place).Length < ParkingStep / 2);
             if (!taken) return place;
@@ -160,9 +183,11 @@ public sealed class World
     /// </summary>
     /// <param name="body">Numer w <see cref="StarSystem.Bodies"/>.</param>
     /// <param name="site">Numer w <see cref="Body.LaunchSites"/>.</param>
-    public void WaitForMorning(int body, int site)
+    /// <param name="morning">
+    /// Sinus wysokości, na którą ma wejść gwiazda; ujemny = noc.
+    /// </param>
+    public void WaitForMorning(int body, int site, double morning = 0.38)
     {
-        const double morning = 0.38;        // sinus wysokości gwiazdy
         const int stepsPerDay = 240;
         Body ground = System.Bodies[body];
         if (ground.Spin is not { } spin) return;
@@ -173,9 +198,10 @@ public sealed class World
             ground.AxesAt(Time).ToWorld(spot),
             (state.Positions[star] - state.Positions[body]).Unit);
 
-        // Trochę ponad dobę, bo za kołem polarnym poranka może nie być.
+        // Od poranka do poranka na Merkurym mijają trzy obroty. Dłużej nie
+        // ma co czekać, bo za kołem polarnym poranka może nie być.
         double before = StarHeight();
-        for (int i = 0; i < stepsPerDay * 1.2; i++)
+        for (int i = 0; i < stepsPerDay * 3.2; i++)
         {
             double left = Math.Abs(spin.Day) / stepsPerDay;
             while (left > 0)
@@ -217,7 +243,8 @@ public sealed class World
     /// <summary>Przesuwa świat o jeden takt.</summary>
     public void Advance()
     {
-        foreach (Craft craft in crafts) craft.Turn(Tick);
+        RunMods();
+        foreach (Craft craft in crafts) craft.FollowStaging();
 
         double left = Tick * Warp;
         while (left > 0)
@@ -229,10 +256,27 @@ public sealed class World
                 break;
             }
             double seconds = precise ? Math.Min(left, Tick) : CoastStep(left);
+            // W próżni obrót idzie w czasie gracza, żeby przy przyspieszonym
+            // czasie dało się celować.
+            foreach (Craft craft in crafts)
+                craft.Turn(precise ? seconds : seconds / Warp);
             Step(seconds);
             left -= seconds;
         }
         Ticks++;
+    }
+
+    void RunMods()
+    {
+        if (mods.Length == 0) return;
+        foreach (Craft craft in crafts) craft.Pushed = default;
+        ModScreen.Clear();
+        foreach (Machine mod in mods)
+        {
+            bool worked = mod.Failure == null;
+            mod.Tick();
+            if (worked && mod.Failure != null) ModScreen.Notify(mod.Failure);
+        }
     }
 
     double CoastStep(double left)
@@ -279,6 +323,7 @@ public sealed class World
             writer.Write(state.Positions[i]);
             writer.Write(state.Velocities[i]);
         }
+        foreach (Machine mod in mods) mod.Write(writer);
         writer.Flush();
         return stream.ToArray();
     }
@@ -296,7 +341,9 @@ public sealed class World
             return Read(content, new BinaryReader(new MemoryStream(data)));
         }
         catch (Exception e) when (e is EndOfStreamException
-            or FormatException or InvalidOperationException)
+            or FormatException or InvalidOperationException
+            or ArgumentException or OverflowException
+            or UnsupportedException or ModStoppedException)
         {
             throw new InvalidDataException("zapis jest uszkodzony", e);
         }
@@ -326,6 +373,7 @@ public sealed class World
             state.Velocities[i] = reader.ReadVector3D();
         }
         state.Time = time;
+        foreach (Machine mod in world.mods) mod.Read(reader);
         return world;
     }
 

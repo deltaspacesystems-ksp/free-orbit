@@ -1,0 +1,16 @@
+{
+  "name": "Iskierka",
+  "about": "Pierwszy lot człowieka: mała kapsuła na sprawdzonej rakiecie.",
+  "parts": [
+    { "part": "silnik-jastrzab", "stage": 1 },
+    { "part": "zbiornik-pionier" },
+    { "part": "statecznik", "copies": 4, "ring": 0.99, "up": -0.4, "turn": 45 },
+    { "part": "rakieta-stala-mala", "copies": 4, "ring": 1.79, "up": -1.6 },
+    { "part": "rozdzielacz-20" },
+    { "part": "silnik-kestrel", "up": -0.62, "stage": 2 },
+    { "part": "zbiornik-prosty", "stage": 2 },
+    { "part": "panel-kadlubowy", "copies": 4, "ring": 1.0, "up": 1.5, "turn": 45 },
+    { "part": "bateria-pierscien" },
+    { "part": "kapsula-iskierka", "stage": 3 }
+  ]
+}

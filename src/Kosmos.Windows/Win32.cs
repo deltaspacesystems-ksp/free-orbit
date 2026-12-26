@@ -10,6 +10,7 @@ static unsafe class Win32
     public const nint DpiPerMonitorAware = -4;
     public const nint ArrowCursor = 32512;
     public const uint OverlappedWindow = 0x00CF0000, Visible = 0x10000000;
+    public const uint ToolWindow = 0x00000080, NoActivate = 0x08000000;
     public const int DefaultPosition = int.MinValue;
     public const uint RemoveFromQueue = 1;
     public const uint ErrorIcon = 0x10;

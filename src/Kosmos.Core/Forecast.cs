@@ -12,6 +12,12 @@ enum Forecast
     /// <summary>Kłębiaste chmury pięknej pogody.</summary>
     Cumulus,
 
+    /// <summary>Średnie piętro: ławice drobnych baranków.</summary>
+    Flocks,
+
+    /// <summary>Wypiętrzone kłęby, wysokie na kilka kilometrów.</summary>
+    Towers,
+
     /// <summary>Niska warstwa z przerwami.</summary>
     Sheets,
 
@@ -58,6 +64,7 @@ static class ChangingWeather
         ulong mixed = (ulong)number * 0x9E3779B97F4A7C15 + (ulong)first;
         mixed = (mixed ^ (mixed >> 30)) * 0xBF58476D1CE4E5B9;
         mixed = (mixed ^ (mixed >> 27)) * 0x94D049BB133111EB;
-        return (int)Forecast.Clear + (int)((mixed ^ (mixed >> 31)) % 5);
+        mixed ^= mixed >> 31;
+        return (int)Forecast.Clear + (int)(mixed % (int)Forecast.Storm);
     }
 }

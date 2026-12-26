@@ -1,0 +1,28 @@
+{
+  "name": "Fobos",
+  "radius": 11100.0,
+  "surfaceGravity": 0.00575197,
+  "orbit": {
+    "around": "mars",
+    "distance": 9376000.0,
+    "eccentricity": 0.0151,
+    "inclination": 1.08,
+    "equatorial": true,
+    "node": 0,
+    "phase": 40
+  },
+  "spin": {
+    "day": 27563.888839003026,
+    "tilt": 27.748,
+    "winterAt": 250.605,
+    "phase": 220.169
+  },
+  "maps": "fobos",
+  "color": "#4B4A46",
+  "launchSites": [
+    {
+      "name": "Orbita Fobosa",
+      "latitude": 0, "longitude": 0, "orbit": 2500
+    }
+  ]
+}

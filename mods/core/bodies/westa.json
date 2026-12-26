@@ -1,0 +1,30 @@
+// Położenie na starcie: 21 czerwca 2026, z przybliżonych elementów orbity.
+{
+  "name": "Westa",
+  "radius": 261400.0,
+  "surfaceGravity": 0.253008,
+  "orbit": {
+    "around": "slonce",
+    "distance": 353275371700.0,
+    "eccentricity": 0.0902,
+    "inclination": 7.144,
+    "node": 0.677,
+    "periapsis": 151.5,
+    "phase": 330.981
+  },
+  "spin": {
+    "day": 19231.661692459777,
+    "tilt": 32.28,
+    "winterAt": 227.802,
+    "phase": 112.233
+  },
+  "maps": "westa",
+  "relief": { "craters": 0.7, "rocks": 0.6 },
+  "color": "#86847E",
+  "launchSites": [
+    {
+      "name": "Orbita Westy",
+      "latitude": 0, "longitude": 0, "orbit": 100000
+    }
+  ]
+}

@@ -2,13 +2,33 @@
   <!-- Cała gra i renderer. Nic stąd nie zależy od systemu operacyjnego. -->
   <PropertyGroup>
     <RootNamespace>Kosmos</RootNamespace>
+    <!-- Bez tego testy fizyki trwają w Debug kilka razy dłużej. -->
+    <Optimize>true</Optimize>
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource
       Include="..\..\shaders\*.spv"
       LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource
-      Include="..\..\shaders\jetbrains-mono.*"
+      Include="..\..\shaders\*.ttf;..\..\shaders\*.LICENSE.txt"
       LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource
+      Include="..\..\zewnetrzne\imgui\LICENSE.txt"
+      LogicalName="imgui.LICENSE.txt" />
+    <Compile Include="..\Kosmos.Mods\Native.cs" Link="Modding\Native.cs" />
+    <Compile
+      Include="..\Kosmos.TestMod\Language.cs"
+      Link="Checks\Language.cs" />
+  </ItemGroup>
+  <!-- Biblioteka dla modów i mod testowy: dane dla interpretera, a nie kod
+       gry. -->
+  <ItemGroup>
+    <ProjectReference
+      Include="..\Kosmos.Mods\Kosmos.Mods.csproj;
+               ..\Kosmos.TestMod\Kosmos.TestMod.csproj;
+               ..\Kosmos.BadMod\Kosmos.BadMod.csproj"
+      ReferenceOutputAssembly="false"
+      OutputItemType="EmbeddedResource"
+      LogicalName="%(Filename).dll" />
   </ItemGroup>
 </Project>

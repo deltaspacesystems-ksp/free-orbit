@@ -1,0 +1,29 @@
+{
+  "name": "Dione",
+  "radius": 561400.0,
+  "surfaceGravity": 0.23197,
+  "orbit": {
+    "around": "saturn",
+    "distance": 377420000.0,
+    "eccentricity": 0.0022,
+    "inclination": 0.028,
+    "equatorial": true,
+    "node": 0,
+    "phase": 140
+  },
+  "spin": {
+    "day": 236547.5687,
+    "tilt": 28.062,
+    "winterAt": 336.451,
+    "phase": 319.987
+  },
+  "maps": "dione",
+  "relief": { "craters": 0.9, "rocks": 0.3 },
+  "color": "#868582",
+  "launchSites": [
+    {
+      "name": "Orbita Dione",
+      "latitude": 0, "longitude": 0, "orbit": 220000
+    }
+  ]
+}

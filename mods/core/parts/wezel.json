@@ -1,0 +1,10 @@
+{
+  "name": "Węzeł łączący",
+  "about": "Sześć włazów. Z takich rosną stacje.",
+  "kind": "Structure",
+  "model": "wezel",
+  "length": 3.2,
+  "radius": 1.7,
+  "mass": 4100,
+  "power": -80
+}

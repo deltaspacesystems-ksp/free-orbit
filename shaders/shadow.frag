@@ -42,7 +42,7 @@ void main() {
     // Próbki tylko do szczytu tych chmur, bo w niską warstwę mało która by
     // trafiła.
     float ceiling = mix(
-        body.cloudBottom, body.cloudTop, cloudCeiling(body, weather));
+        body.cloudBottom, body.cloudTop, cloudRoof(body, weather));
     float to = min(wayUp(body, offset, ceiling), from + DEEPEST);
 
     float sum = 0.0;
@@ -52,6 +52,14 @@ void main() {
             body, start + body.toStar * at, weather, pixel, false);
     }
     float depth = sum / SHADOW_STEPS * (to - from) * body.cloudExtinction;
+    if (weather.middle > 0.02 && body.cloudTop > MIDDLE_BASE) {
+        // Cienka warstwa mieści się między próbkami, więc ma własną.
+        float middle = MIDDLE_BASE + 0.5 * MIDDLE_THICK;
+        vec3 there = start + body.toStar * wayUp(body, offset, middle);
+        depth += 0.6 * MIDDLE_THICK * body.cloudExtinction * middleClouds(
+            body, upwind(body, there), weather, cloudLevel(body, there),
+            min(pixel, 90.0)) / max(sunHeight, 0.15);
+    }
     // Gruba chmura rozprasza światło w dół, więc cień nie jest czarny.
-    outColor.r = mix(0.05, 1.0, exp(-depth * 0.3));
+    outColor.r = mix(0.14, 1.0, exp(-depth * 0.3));
 }

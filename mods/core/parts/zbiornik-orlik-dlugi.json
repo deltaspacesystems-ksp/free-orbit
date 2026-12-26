@@ -1,0 +1,10 @@
+{
+  "name": "Zbiornik 3,7 m długi",
+  "about": "Pierwszy człon średniej rakiety: 270 ton nafty i tlenu.",
+  "kind": "Tank",
+  "model": "zbiornik-orlik-dlugi",
+  "length": 24,
+  "radius": 1.85,
+  "mass": 13500,
+  "fuel": 270000
+}

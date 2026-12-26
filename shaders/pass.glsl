@@ -3,10 +3,18 @@ layout(push_constant) uniform Pass {
     vec2 volumeUsed;    // jaka część obrazu jest w użyciu, 0..1
     vec2 previousUsed;  // to samo w poprzedniej klatce
     vec2 sceneUsed;
+    vec2 smoothUsed;    // chmury złożone z wielu klatek
     float history;      // 0 = poprzednia klatka do niczego się nie nada
     int frameNumber;
     int step;
 } pass;
+
+// O ile piksela przesunięte są w tej klatce próbki chmur, -0.5..0.5. Ciąg R2
+// pokrywa piksel równo po każdej liczbie klatek.
+vec2 sampleOffset() {
+    return fract(
+        vec2(0.75487767, 0.56984029) * float(pass.frameNumber % 1024)) - 0.5;
+}
 
 // Miejsce w używanej części obrazu; ndc to -1..1, y w górę. Z dala od jej
 // krawędzi, bo dalej leżą śmieci.

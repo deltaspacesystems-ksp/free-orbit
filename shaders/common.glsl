@@ -1,12 +1,22 @@
 // Dane jednej klatki. Kolejność pól musi się zgadzać z SceneData.cs.
 
-const int MAX_BODIES = 16;      // jak Content.MaxBodies
+const int MAX_BODIES = 16;      // jak Content.MaxShown
+// Tabela światła nieba, jak w SkyLight.cs.
+const float PI = 3.14159265;
+const int MAX_MAPPED = 8;       // jak Content.MaxMapped
+const int SKY_SUNS = 16;
+const int SKY_HEIGHTS = 6;
 const float NEVER = 1e30;       // odległość czegoś, czego nie ma
 
 // Rodzaje ciał, jak BodyKind w SceneData.cs.
 const int PLAIN = 0;
 const int STAR = 1;
 const int WITH_LAUNCH_PAD = 2;
+
+// Rodzaje powierzchni, jak GroundKind w Body.cs.
+const int ROCK = 0;
+const int LIVING = 1;           // z morzami i roślinami
+const int GAS = 2;              // same chmury
 
 struct Body {
     vec3 up;                // kierunek od środka ciała do kamery
@@ -37,7 +47,8 @@ struct Body {
     float highestGround;    // m
     vec3 pole;              // kierunek do bieguna północnego
     int map;                // numer map powierzchni, -1 = wymyślona
-    vec3 anchor;            // kamera w układzie ciała, modulo DETAIL_PERIOD
+    vec3 anchor;            // miejsce pod kamerą na kuli o promieniu
+                            // ciała, w jego układzie, modulo DETAIL_PERIOD
     float lowestGround;     // m, dla wartości 0 z mapy wysokości
     vec3 pad;               // platforma startowa względem kamery, m
     float groundRange;      // o ile m wyżej jest wartość 1
@@ -45,6 +56,40 @@ struct Body {
     float hasLights;        // 1 = są nocne światła miast
     float forecast;         // pogoda wokół platformy, jak Forecast.cs; 0 = brak
     float weatherAge;       // h, chmury zmieniają się z czasem
+    float skyKnown;         // 1 = tabela sky opisuje to ciało
+    int ground;             // ROCK, LIVING albo GAS
+    float ringInner;        // pierścienie, od środka, m
+    float ringOuter;        // 0 = brak
+    vec3 ringSpot;          // kamera wśród skał, m; jak w RingSpot.cs
+    float ringDrift;        // o ile następny rząd skał wyprzedza ten, m
+    int ringRow;            // numer rzędu skał, w którym jest kamera
+    float ringReach;        // kamera od osi ciała, m
+    float ringThickness;    // m
+    float ringTurn;         // obrót najwolniejszych skał, rad
+    vec3 deckColor;         // barwa pełnej pokrywy chmur
+    float deckDepth;        // i jej grubość optyczna, 0 = nie ma jej
+    vec3 dustColor;         // ile światła oddaje pył w powietrzu, 1 = całe
+    float dustStorm;        // siła burzy pyłowej 0..1, -1 = nie ma pyłu
+    float cirrusSouth;      // sinusy szerokości, między którymi są wysokie
+    float cirrusNorth;      // chmury lodowe
+    float mistAt;           // wysokość oderwanej warstwy mgły, m
+    float mistDepth;        // i jej grubość optyczna, 0 = nie ma jej
+    vec3 spotAt;            // kierunek wielkiej plamy, jak w toBody
+    float spotWidth;        // od środka do skraju wzdłuż równoleżnika, m
+    vec3 spotTint;
+    float spotHeight;       // i wzdłuż południka, m; 0 = nie ma plamy
+    float spotThunder;      // 1 = biją w niej pioruny
+    float jet;              // wiatr na równiku planety gazowej, m/s
+    float thunderFrom;      // szerokości, między którymi są burze, rad
+    float thunderTo;
+    float thunderShare;     // jaka część wirów to burze
+    float gasContrast;      // jak wyraźne są smugi planety gazowej, 0..1
+    float craters;          // rzeźba z relief.glsl, 0 = nie ma jej
+    float hills;
+    vec3 mapTint;           // przez to mnoży się kolory z mapy
+    float padClear;         // promień wyrównanego terenu, m; 0 = brak
+    vec3 padAt;             // jego środek, kierunek jak w toBody
+    float padLevel;         // i wysokość, m
 };
 
 layout(set = 0, binding = 0) uniform Scene {
@@ -87,7 +132,11 @@ layout(set = 0, binding = 0) uniform Scene {
     float plasma;           // jasność rozżarzonego powietrza, 0 = brak
     vec3 airFlow;           // dokąd powietrze opływa rakietę, w jej układzie
     float thinAir;          // 0 = gęsta plazma, 1 = rzadka
+    float wakePhase;        // część kroku symulacji śladu, 0..1
+    float builtHalf;        // połowa boku mapy zabudowy, m; 0 = nie ma jej
     Body bodies[MAX_BODIES];    // od najdalszego do najbliższego
+    vec4 sky[2 * SKY_SUNS * SKY_HEIGHTS];   // z SkyLight.cs
+    uvec4 builtUp[32];      // kratki z BuiltArea.cs
 } scene;
 
 // Kierunek patrzenia przez punkt ekranu -1..1, y w górę.
@@ -118,6 +167,16 @@ vec3 fromBody(Body body, vec3 v) {
 }
 
 // Wysokość nad poziomem morza na promieniu, bez odejmowania wielkich liczb.
+float altitudeOf(Body body, vec3 fromCamera) {
+    float toCenter = body.radius + body.altitude;
+    float change = body.altitude * (body.altitude + 2.0 * body.radius)
+        + dot(fromCamera, fromCamera)
+        + 2.0 * toCenter * dot(fromCamera, body.up);
+    float reached = sqrt(body.radius * body.radius + change);
+    return change / (reached + body.radius);
+}
+
+// To samo miejsce na promieniu od kamery.
 float altitudeAt(Body body, vec3 ray, float at) {
     float toCenter = body.radius + body.altitude;
     float change = body.altitude * (body.altitude + 2.0 * body.radius)

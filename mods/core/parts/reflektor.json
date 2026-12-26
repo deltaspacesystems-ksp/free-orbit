@@ -1,0 +1,8 @@
+{
+  "name": "Reflektor",
+  "about": "Szperacz do lądowania po ciemku.",
+  "kind": "Structure",
+  "model": "reflektor",
+  "mass": 6,
+  "power": -90
+}

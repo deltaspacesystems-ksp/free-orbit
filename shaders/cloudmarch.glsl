@@ -1,32 +1,21 @@
 const float LONGEST_MARCH = 110000.0;       // m
-const float SHORTEST_STEP = 28.0;           // m
+const float SHORTEST_STEP = 10.0;           // m, w chmurze
+const float SHORTEST_GAP = 100.0;           // m, z dala od chmur
+const float SHORTEST_CLOSE = 24.0;          // m, między strzępami
 const float USUAL_STEPS = 72.0;             // jak CloudSteps w Game.cs
-const float EMPTY_STEP = 4.0;               // krok w czystym powietrzu
+const float EMPTY_STEP = 3.0;               // ile razy dłuższy z dala
+const float SHEET_STEP = 2.5;               // w gładkiej warstwie
+const float DEEP_STEP = 2.0;                // za tym, co widać z wierzchu
+const float SKIN_STEP = 0.5;                // na samym brzegu
+const float CLOSE_STEP = 0.8;               // i między strzępami
 const float SAME_WEATHER = 450.0;           // m, tyle pogoda się nie zmienia
-const int LIGHT_STEPS = 5;
-const float SKY_TAP = 160.0;                // m, próbka ku niebu
+const int LIGHT_STEPS = 6;
+// O ile mocniej chmura zatrzymuje światło gwiazdy niż wzrok: brzegi są
+// wtedy miękkie, a kłęby nadal rzucają na siebie wyraźne cienie.
+const float SHADED = 2.6;
+const float THICKEST_STEP = 0.55;          const float SKY_TAP = 90.0;                // m, próbka ku niebu
 
-layout(set = 0, binding = 9) uniform sampler2D cloudShadows;
-
-// Ile światła gwiazdy dociera przez chmury do punktu p względem środka
-// ciała. Mapa cieni jest tylko dla najbliższego ciała.
-float cloudShadow(int index, vec3 p, float altitude, float sunHeight) {
-    Body body = scene.bodies[index];
-    if (index < scene.bodyCount - 1
-        || body.cloudExtinction <= 0.0
-        || sunHeight <= -0.05
-        || altitude >= body.cloudTop
-    ) return 1.0;
-    vec2 place = (p - body.up * body.radius) * shadowAxes(body.toStar);
-    vec2 onMap = place / (abs(place) + shadowScale(body));
-    float light = textureLod(
-        cloudShadows, vec2(onMap.x, -onMap.y) * 0.5 + 0.5, 0.0).r;
-    // Im wyżej w warstwie, tym mniej chmur nad punktem.
-    float above = smoothstep(body.cloudBottom, body.cloudTop, altitude);
-    return mix(light, 1.0, above);
-}
-
-// Rozmiar piksela chmur w odległości at, m. Chmury mają niższą
+// Rozmiar piksela chmur w odległości at, m. Jedna klatka ma niższą
 // rozdzielczość niż reszta sceny.
 float cloudPixel(float at) {
     return at * scene.pixelAngle * pass.sceneUsed.y / pass.volumeUsed.y;
@@ -52,33 +41,44 @@ void cloudSegment(
     to = min(to, from + LONGEST_MARCH);
 }
 
-// Gęstość na drodze światła od gwiazdy do punktu p, razy metry. Pierwsza
-// próbka ze szczegółami, żeby kłęby rzucały na siebie cienie. shift rozmywa
-// granice między próbkami, inaczej widać je na chmurze jako warstwy.
+// Gęstość na drodze światła od gwiazdy do punktu p, razy metry. Liczona z
+// gładkiej bryły: światło błądzi w chmurze setki metrów, więc cienie małych
+// kłębków się rozmywają. Policzone z każdego osobno robiły na chmurze plamy.
+// shift rozmywa granice między próbkami. Przesuwa je, ale nie zmienia ich
+// wagi: inaczej w grubej chmurze zostawałaby po nim drobna kratka.
 float cloudAlongLight(
     Body body, vec3 p, Weather weather, float pixel, float shift
 ) {
     float sum = 0.0;
-    float reach = 40.0 * (0.6 + 0.9 * shift);
+    float reach = 18.0;
+    float moved = 0.6 + 0.8 * shift;
     for (int i = 0; i < LIGHT_STEPS; i++) {
-        bool detailed = i < 2 && pixel < 60.0;
-        vec3 probe = p + body.toStar * reach;
-        sum += cloudDensity(body, probe, weather, pixel, detailed) * reach;
-        reach *= 2.3;
+        vec3 probe = p + body.toStar * reach * moved;
+        sum += cloudDensity(body, probe, weather, pixel, false) * reach;
+        reach *= 2.2;
     }
     return sum;
 }
 
 // Długość kroku: drobna blisko kamery, a z orbity podzielona po równo.
-// Im większy piksel (m), tym mniej kroków wystarcza.
-float cloudStep(float at, float span, int i) {
+// Im większy piksel (m), tym mniej kroków wystarcza. Zależy tylko od
+// miejsca, a nie od numeru próbki: inaczej próbki sąsiednich klatek raz by
+// się nakładały, a raz zostawiały luki, widoczne jako poziome linie.
+float cloudStep(float at, float span) {
     float parts = mix(18.0, 9.0, smoothstep(20.0, 90.0, cloudPixel(at)));
     float finer = USUAL_STEPS / float(scene.cloudSteps);
     float shortest = SHORTEST_STEP * finer;
-    float wanted = clamp(
-        at * 0.011 * finer, shortest, max(span / parts * finer, shortest));
-    // Pod koniec budżetu kroki rosną, żeby dojść do horyzontu.
-    return wanted * (1.0 + 4.0 * pow(float(i) / scene.cloudSteps, 3.0));
+    return clamp(
+        at * 0.015 * finer, shortest, max(span / parts * finer, shortest));
+}
+
+// Krok w czystym powietrzu, m; stride to krok w chmurze w tym miejscu.
+// W zasięgu chmury krótki, bo długi raz trafiałby w strzęp, a raz nie.
+float emptyStep(float stride, bool close) {
+    float finer = USUAL_STEPS / float(scene.cloudSteps);
+    return close
+        ? max(stride * CLOSE_STEP, SHORTEST_CLOSE * finer)
+        : max(stride * EMPTY_STEP, SHORTEST_GAP * finer);
 }
 
 // Marsz promienia przez warstwę chmur, najdalej do limit. Co jest bliżej niż
@@ -94,33 +94,50 @@ Medium marchClouds(
     float turn = dot(ray, body.toStar);
     float shade = eclipse(index, ray * from, body.toStar);
     Medium medium = startMarch();
-    float at = from + shift * cloudStep(from, to - from, 0) * EMPTY_STEP;
+    // Kamera w chmurze widzi mgłę od pierwszych metrów, więc długi krok na
+    // początku zamieniałby ją w ziarno.
+    float first = cloudStep(from, to - from);
+    float at = from + shift * (from > 0.0 ? emptyStep(first, false) : first);
+    float leap = 0.0;       // ostatni krok w czystym powietrzu
     bool inside = false;
+    float edge = 0.0;       // tu długi krok trafił w chmurę
     int missed = 0;
     float weatherUntil = -1.0;
     Weather weather;
-    for (int i = 0; i < scene.cloudSteps && at < to; i++) {
-        float stride = cloudStep(at, to - from, i);
+    float relief = 1.0;
+    // Zapas dla kamery w środku warstwy: krótkie kroki przy niej zużyłyby
+    // wszystkie i daleka burza by zniknęła. Zwykle marsz kończy się dużo
+    // wcześniej, a kroki w pustym powietrzu są tanie.
+    int most = scene.cloudSteps * 5;
+    for (int i = 0; i < most && at < to; i++) {
+        float stride = cloudStep(at, to - from);
         float pixel = cloudPixel(at);
         vec3 p = center + ray * at;
         if (at > weatherUntil) {
-            weather = weatherAt(body, upwind(body, p), pixel);
+            vec3 q = upwind(body, p);
+            weather = weatherAt(body, q, pixel);
+            relief = reliefLight(body, q, pixel);
             weatherUntil = at + SAME_WEATHER * (0.4 + shift);
         }
+        stride *= mix(1.0, SHEET_STEP, weather.layered)
+            * mix(DEEP_STEP, 1.0, smoothstep(0.2, 0.6, medium.through))
+            * mix(1.0, SKIN_STEP, smoothstep(0.6, 0.9, medium.through));
         float density = cloudDensity(body, p, weather, pixel, inside);
-        float crease = cloudCrease;
+        float depthInside = cloudDepth;
         if (!inside) {
             // Brzeg chmury leży gdzieś w ostatnim długim kroku: cofnij się
             // i przejdź go jeszcze raz, drobno.
             inside = density > 0.0;
-            at += (inside ? 1.0 - EMPTY_STEP : EMPTY_STEP) * stride;
+            edge = at + stride;
+            if (!inside) leap = emptyStep(stride, cloudClose);
+            at += inside ? min(stride - leap, 0.0) : leap;
             at = max(at, from + shift * stride);
             missed = 0;
             continue;
         }
         if (density <= 0.0) {
             at += stride;
-            inside = ++missed < 5;
+            inside = at < edge || ++missed < 4;
             continue;
         }
         missed = 0;
@@ -128,24 +145,35 @@ Medium marchClouds(
         float level = clamp(cloudLevel(body, p), 0.0, 1.0);
         float sunHeight = dot(normalize(p), body.toStar);
         float altitude = mix(body.cloudBottom, body.cloudTop, level);
-        vec3 star =
-            whitened(sunlight(body, altitude, sunHeight)) * shade * SUN;
-        float depth = body.cloudExtinction
+        // W dzień chmura jest biała, a przy niskim słońcu ma jego barwę.
+        vec3 star = SUN * shade * relief * grayed(
+            sunlight(body, altitude, sunHeight),
+            mix(0.15, 0.8, smoothstep(0.05, 0.40, sunHeight)));
+        float depth = SHADED * body.cloudExtinction
             * cloudAlongLight(body, p, weather, pixel, shift);
         // Niebo świeci z góry i zagląda do szczelin tym słabiej, im głębiej.
-        // Chmura miesza jego barwy, więc jej cienie są szare.
+        // Chmura miesza jego barwy, więc jej cienie są tylko sinawe.
         float above = cloudDensity(
             body, p + normalize(p) * SKY_TAP, weather, pixel, false);
-        vec3 sky = whitened(skyLight(body, sunHeight))
-            * skyThrough(above * body.cloudExtinction * SKY_TAP)
-            * mix(2.2, 0.8, crease);
+        vec3 sky = grayed(skyLight(body, sunHeight), 0.40)
+            * skyThrough(
+                above * SHADED * body.cloudExtinction * SKY_TAP)
+            * mix(1.0, 0.55, depthInside);
         // Grunt odbija część światła z powrotem na podstawę.
-        vec3 bounced = star * 0.04 * max(sunHeight, 0.0) * (1.0 - level)
-            * mix(1.4, 0.7, crease);
-        vec3 light = star * mediumGlow(depth, turn) + sky + bounced
+        vec3 bounced = star * 0.04 * max(sunHeight, 0.0) * (1.0 - level);
+        // Na rzadkim brzegu światło ucieka, zamiast błądzić, więc jest
+        // ciemniejszy od środka. Liczy się głębokość w gładkiej bryle:
+        // z rozwianej wyszłyby plamy.
+        vec3 light = star * mediumGlow(depth, turn)
+                * mix(0.72, 1.08, depthInside)
+            + sky + bounced
             + flashLight(ray * at);
 
-        float passing = exp(-density * body.cloudExtinction * stride);
+        // Daleko jeden krok przebiłby cały brzeg chmury naraz i trafiał
+        // w niego raz tak, raz inaczej: stąd ziarno i twardy obrys.
+        // Ograniczony rozkłada brzeg na kilka próbek.
+        float taken = density * body.cloudExtinction * stride;
+        float passing = exp(-taken / (1.0 + THICKEST_STEP * taken));
         add(medium, light, passing, at, split);
         if (medium.through < OPAQUE) break;
         at += stride;
@@ -171,31 +199,40 @@ vec4 cirrus(int index, vec3 center, vec3 ray, float limit, out float at) {
     vec3 q = blown * vec3(1.0, 1.0, 0.45);
     float pixel = cloudPixel(hit);
     float bend = faded(cloudNoise(q / 90000.0).r, 0.5, 90000.0, pixel);
-    float streaks = 0.6 * faded(
-            cloudNoise(q / 21000.0 + bend * 0.35).g, 0.6, 21000.0, pixel)
-        + 0.4 * faded(
-            cloudNoise(q.yxz / 5200.0 + bend).g, 0.6, 5200.0, pixel);
+    // Włókna ciągną się wzdłuż wiatru i wyginają na jego zakrętach. Kształt
+    // daje gładka fala, bo komórkowy szum wyglądałby jak kropki.
+    vec3 along = vec3(0.35, 1.0, 1.0) * (TURNED * q) + 4000.0 * bend;
+    float streaks = 0.5
+        + 1.9 * fractalNoise(along, 7000.0, 3, pixel)
+        + 1.1 * fractalNoise(along.yzx + 1200.0 * bend, 1500.0, 3, pixel);
     // Gdzieniegdzie zamiast smug są baranki: altocumulusy w równych rzędach.
     float rows = 0.5 + 0.5 * sin(
         (q.x + q.y) / 1500.0 + 9.0 * bend + 2.0 * streaks);
-    float flock = faded(cloudNoise(q / 6100.0).g, 0.6, 6100.0, pixel)
+    float flock = faded(cloudNoise(q / 3700.0).g, 0.6, 3700.0, pixel)
         * mix(0.75, 1.25, rows * clamp(2.0 - pixel / 60.0, 0.0, 1.0));
     float kind = faded(
         cloudNoise(TURNED * q / 140000.0).r, 0.5, 140000.0, pixel);
-    streaks = mix(streaks, flock, smoothstep(0.45, 0.6, kind));
-    float where = body.radius > LARGE_BODY
+    streaks = mix(streaks, flock, smoothstep(0.95, 1.0, kind));
+    float where = hasCloudMap(body)
+        ? 0.25 + 0.75 * cloudMap(body, blown, pixel).b
+        : body.radius > LARGE_BODY
         ? 0.5 + 1.2 * stormSystems(blown + 5e6, pixel)
         : cloudNoise(q.zyx / 160000.0).r;
     float patches = smoothstep(
         1.0 - body.cirrus, 1.6 - body.cirrus, where + 0.35 * bend);
-    float thickness = patches * smoothstep(0.25, 0.85, streaks) * 0.55;
-
     vec3 up = normalize(p);
+    float latitude = dot(up, body.pole) + 0.08 * bend;
+    float belt = smoothstep(
+            body.cirrusSouth - 0.08, body.cirrusSouth + 0.08, latitude)
+        * smoothstep(
+            body.cirrusNorth + 0.08, body.cirrusNorth - 0.08, latitude);
+    float thickness =
+        belt * patches * smoothstep(0.30, 1.25, streaks) * 0.38;
     float sunHeight = dot(up, body.toStar);
     float through = exp(-thickness / max(abs(dot(ray, up)), 0.12));
-    vec3 star = sunlight(body, altitude, sunHeight) * SUN
+    vec3 star = grayed(sunlight(body, altitude, sunHeight), 0.95) * SUN
         * eclipse(index, ray * hit, body.toStar);
     vec3 light = star * mediumGlow(thickness, dot(ray, body.toStar))
-        + skyLight(body, sunHeight);
+        + grayed(skyLight(body, sunHeight), 0.8);
     return vec4(light * (1.0 - through), through);
 }

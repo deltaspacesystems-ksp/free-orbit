@@ -1,0 +1,29 @@
+{
+  "name": "Kallisto",
+  "radius": 2410300.0,
+  "surfaceGravity": 1.23577,
+  "orbit": {
+    "around": "jowisz",
+    "distance": 1882700000.0,
+    "eccentricity": 0.0074,
+    "inclination": 0.192,
+    "equatorial": true,
+    "node": 0,
+    "phase": 200
+  },
+  "spin": {
+    "day": 1442029.096,
+    "tilt": 2.115,
+    "winterAt": 149.049,
+    "phase": 20.006
+  },
+  "maps": "kallisto",
+  "relief": { "craters": 1, "rocks": 0.4 },
+  "color": "#78756D",
+  "launchSites": [
+    {
+      "name": "Orbita Kallisto",
+      "latitude": 0, "longitude": 0, "orbit": 960000
+    }
+  ]
+}

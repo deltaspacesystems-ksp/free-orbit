@@ -60,10 +60,7 @@ Tree treeIn(Forest forest, vec2 cell) {
     base.z = -dot(base.xy, forest.normal.xy) / forest.normal.z;
     vec2 place = forest.place
         + vec2(dot(base, forest.east), dot(base, forest.north));
-    bool cleared = max(abs(place.x), abs(place.y)) < PAD_HALF + 30.0
-        || (abs(place.x) < ROAD_HALF + 6.0 && abs(place.y) < ROAD_LENGTH);
-    if (cleared) return none;
-
+    if (builtAt(place) > 0.25) return none;
     vec3 where = upsideBack(forest.at + base, forest.up);
     if (pick > forest.thick * thicketAt(where, 1.0)) return none;
     float size = hash(seed + 37);

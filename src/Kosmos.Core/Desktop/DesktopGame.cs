@@ -12,8 +12,21 @@ public static class DesktopGame
     const int MinimizedPause = 50;      // ms, żeby nie kręcić pustej pętli
 
     /// <summary>
-    /// Uruchamia grę, z parametrem --test same testy bez okna, a z --serwer
-    /// i ewentualnym numerem portu sam serwer.
+    /// Folder na rzeczy gracza, zwykle %LOCALAPPDATA%\kosmos albo
+    /// ~/.local/share/kosmos.
+    /// </summary>
+    public static string PlayerFolder => Path.Combine(
+        // Bez DoNotVerify ścieżka jest pusta, gdy folderu jeszcze nie ma.
+        Environment.GetFolderPath(
+            Environment.SpecialFolder.LocalApplicationData,
+            Environment.SpecialFolderOption.DoNotVerify),
+        "kosmos");
+
+    /// <summary>
+    /// Uruchamia grę, z parametrem --test same testy bez okna (i ewentualnie
+    /// tylko wybraną grupę), a z --serwer i ewentualnym numerem portu sam
+    /// serwer. O --proba mówi <see cref="Rehearsal"/>, a --shadery wskazuje
+    /// folder, z którego wziąć shadery zamiast tych z programu.
     /// </summary>
     /// <param name="arguments">Parametry programu.</param>
     /// <param name="openWindow">Otwiera okno w danym systemie.</param>
@@ -32,14 +45,15 @@ public static class DesktopGame
         string? playerMods = null)
     {
         string mods = Path.Combine(AppContext.BaseDirectory, "mods");
-        if (arguments is ["--test"]) return SelfCheck.Run(mods);
+        if (arguments is ["--test", ..])
+            return SelfCheck.Run(mods, arguments.ElementAtOrDefault(1));
         try
         {
             Content content = Content.Load(mods, playerMods);
             if (arguments is ["--serwer", ..])
                 Server.Run(content, PortFrom(arguments));
             else
-                Play(content, openWindow);
+                Play(content, openWindow, arguments);
             return 0;
         }
         catch (Exception e)
@@ -58,11 +72,20 @@ public static class DesktopGame
                 : throw new ArgumentException(
                     $"To nie jest numer portu: {arguments[1]}");
 
-    static void Play(Content content, Func<IWindow> openWindow)
+    static void Play(
+        Content content, Func<IWindow> openWindow, string[] arguments)
     {
+        int shaders = Array.IndexOf(arguments, "--shadery") + 1;
+        if (shaders > 0) Renderer.ShaderFolder = arguments[shaders];
+        var rehearsal = Rehearsal.From(arguments);
         using IWindow window = openWindow();
         using Renderer renderer = window.CreateRenderer();
-        var game = new Game(renderer, content);
+        var game = new Game(renderer, content, PlayerFolder);
+        if (rehearsal != null)
+        {
+            rehearsal.Play(game, renderer, window);
+            return;
+        }
         long lastFrame = Stopwatch.GetTimestamp();
         while (window.ProcessEvents() && !game.Finished)
         {

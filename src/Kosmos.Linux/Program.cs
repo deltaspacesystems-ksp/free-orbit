@@ -12,17 +12,11 @@ NativeLibrary.SetDllImportResolver(
         : 0);
 
 return DesktopGame.Run(
-    args, () => new X11Window("Free Orbit"), ShowError, PlayerMods());
-
-// Do środka AppImage nie da się pisać, więc mody gracza leżą osobno, zwykle
-// w ~/.local/share/kosmos/mods.
-static string PlayerMods() => Path.Combine(
-    // Bez DoNotVerify ścieżka jest pusta, gdy folderu jeszcze nie ma.
-    Environment.GetFolderPath(
-        Environment.SpecialFolder.LocalApplicationData,
-        Environment.SpecialFolderOption.DoNotVerify),
-    "kosmos",
-    "mods");
+    args,
+    () => new X11Window("Free Orbit"),
+    ShowError,
+    // Do środka AppImage nie da się pisać, więc mody gracza leżą osobno.
+    Path.Combine(DesktopGame.PlayerFolder, "mods"));
 
 // Program kliknięty w menedżerze plików nie ma konsoli. Które okienko jest
 // dostępne, zależy od środowiska; gdy żadne, zostaje sam wpis w konsoli.

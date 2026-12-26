@@ -1,0 +1,10 @@
+{
+  "name": "Zbiornik 2 m",
+  "about": "Zbiornik na naftę i ciekły tlen, spawany z pięciu pierścieni.",
+  "kind": "Tank",
+  "model": "zbiornik-pionier",
+  "length": 7.6,
+  "radius": 1.0,
+  "mass": 2100,
+  "fuel": 26000
+}

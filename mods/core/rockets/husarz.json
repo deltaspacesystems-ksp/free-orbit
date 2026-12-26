@@ -6,6 +6,7 @@
   "isp": 445,
   "dragArea": 11.5,
   "heatLimit": 1750,          // kelwiny, osłona z płytek
+  "dryCenter": 0.5,           // paliwo do lądowania w nosie: pusty kadłub równo leży na powietrzu
   "look": {
     "radius": 3.5,
     "tankLength": 36,
@@ -13,5 +14,10 @@
     "finSpan": 0,
     "body": "#E4E2DC",
     "accent": "#C8501E"
-  }
+  },
+  "parts": [
+    { "part": "wiazka-husarz" },
+    { "part": "zbiornik-husarz" },
+    { "part": "nos-husarz" }
+  ]
 }

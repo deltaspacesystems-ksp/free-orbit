@@ -1,0 +1,11 @@
+{
+  "name": "Rdzeń sondy Wróbel",
+  "about": "Komputer z autopilotem w ośmiokątnym pudle pod złotą folią.",
+  "kind": "Probe",
+  "model": "rdzen-sondy",
+  "length": 0.62,
+  "radius": 0.62,
+  "mass": 160,
+  "charge": 3600,
+  "power": -35
+}

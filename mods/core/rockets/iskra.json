@@ -12,5 +12,12 @@
     "finSpan": 0.8,
     "body": "#C8D2DC",
     "accent": "#2E7DD1"
-  }
+  },
+  "parts": [
+    { "part": "silnik-kestrel" },
+    { "part": "zbiornik-iskra" },
+    { "part": "statecznik-maly", "copies": 4, "ring": 0.54, "up": 0.1, "turn": 45 },
+    { "part": "antena-pretowa", "ring": 0.54, "up": 3.9, "turn": 90 },
+    { "part": "nos-iskra" }
+  ]
 }

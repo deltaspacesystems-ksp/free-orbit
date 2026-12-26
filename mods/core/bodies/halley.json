@@ -1,0 +1,34 @@
+// Położenie na starcie: 21 czerwca 2026, z przybliżonych elementów orbity. Obieg pod prąd.
+{
+  "name": "Kometa Halleya",
+  "radius": 5500.0,
+  "surfaceGravity": 0.000495868,
+  "orbit": {
+    "around": "slonce",
+    "distance": 2667928426000.0,
+    "eccentricity": 0.96714,
+    "inclination": 162.26,
+    "node": 315.397,
+    "periapsis": 111.33,
+    "phase": 180.854
+  },
+  "spin": {
+    "day": 190000.0
+  },
+  "look": {
+    "lowland": "#2B2826",
+    "highland": "#4A4541",
+    "shallowWater": "#000000",
+    "deepWater": "#000000",
+    "ice": "#FFFFFF",
+    "landBias": 0.5,
+    "iceFrom": 2,
+    "seed": 57
+  },
+  "launchSites": [
+    {
+      "name": "Orbita komety Halleya",
+      "latitude": 0, "longitude": 0, "orbit": 2200
+    }
+  ]
+}

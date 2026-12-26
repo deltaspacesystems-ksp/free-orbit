@@ -11,13 +11,17 @@ public sealed unsafe partial class Renderer
     const uint SmokeBinding = 3;
     const uint VolumeBinding = 4, HistoryBinding = 5, SmoothedBinding = 6;
     const uint SceneColorBinding = 7, GlowBinding = 8, ShadowBinding = 9;
-    const uint ShapesBinding = 13, StrokesBinding = 14, FleetBinding = 15;
+    const uint VerticesBinding = 13, IndicesBinding = 14;
+    const uint FleetBinding = 15, LettersBinding = 16, WakeBinding = 18;
+    const uint ModelVerticesBinding = 19, ModelsBinding = 20;
+    const uint ModelImagesBinding = 21, ModelShadowBinding = 22;
+    const uint ReliefBinding = 23;
 
     const uint LinearMipmaps = 1;
 
-    static readonly ImageSubresourceRange WholeImage = new()
+    static ImageSubresourceRange Whole(ImageAspect aspect) => new()
     {
-        aspectMask = ImageAspect.Color,
+        aspectMask = aspect,
         levelCount = uint.MaxValue,         // wszystkie, ile ich jest
         layerCount = uint.MaxValue,
     };
@@ -32,7 +36,7 @@ public sealed unsafe partial class Renderer
         public required ulong Memory { get; init; }
         public required ulong Set { get; init; }
 
-        /// <summary>Pamięć bufora, od sceny do kresek fontu.</summary>
+        /// <summary>Pamięć bufora, od sceny do interfejsu.</summary>
         public required byte* Mapped { get; init; }
 
         /// <summary>Czy karta zmierzyła już tę klatkę.</summary>
@@ -45,6 +49,11 @@ public sealed unsafe partial class Renderer
     readonly record struct ImageUse(
         ImageLayout Layout, PipelineStages Stage, AccessFlags Access)
     {
+        public static readonly ImageUse DepthDrawn = new(
+            ImageLayout.DepthAttachment,
+            PipelineStages.DepthTests,
+            AccessFlags.DepthAttachmentWrite);
+
         // Na obraz okna czeka dopiero etap Transfer, patrz Submit.
         public static readonly ImageUse Untouched = new(
             ImageLayout.Undefined,
@@ -67,6 +76,11 @@ public sealed unsafe partial class Renderer
             PipelineStages.BottomOfPipe,
             AccessFlags.None);
 
+        public static readonly ImageUse Copied = new(
+            ImageLayout.TransferSource,
+            PipelineStages.Transfer,
+            AccessFlags.TransferRead);
+
         public static readonly ImageUse Created = new(
             ImageLayout.Undefined,
             PipelineStages.TopOfPipe,
@@ -84,7 +98,8 @@ public sealed unsafe partial class Renderer
     }
 
     static void Transition(
-        nint commands, ulong image, in ImageUse from, in ImageUse to)
+        nint commands, ulong image, in ImageUse from, in ImageUse to,
+        ImageAspect aspect = ImageAspect.Color)
     {
         var barrier = new ImageMemoryBarrier
         {
@@ -95,7 +110,9 @@ public sealed unsafe partial class Renderer
             srcQueueFamilyIndex = uint.MaxValue,    // bez zmiany kolejki
             dstQueueFamilyIndex = uint.MaxValue,
             image               = image,
-            subresourceRange    = WholeImage,
+            subresourceRange    = Whole(
+                from == ImageUse.DepthDrawn || to == ImageUse.DepthDrawn
+                    ? ImageAspect.Depth : aspect),
         };
         vkCmdPipelineBarrier(
             commands, from.Stage, to.Stage,
@@ -127,7 +144,8 @@ public sealed unsafe partial class Renderer
     {
         var (buffer, memory, mapped) = CreateBuffer(
             FrameSize,
-            BufferUsage.UniformBuffer | BufferUsage.StorageBuffer);
+            BufferUsage.UniformBuffer | BufferUsage.StorageBuffer
+                | BufferUsage.TransferSource);
         return new()
         {
             Commands   = CreateCommands(),
@@ -245,11 +263,13 @@ public sealed unsafe partial class Renderer
         };
         const DescriptorType image = DescriptorType.CombinedImageSampler;
 
-        var bindings = stackalloc DescriptorSetLayoutBinding[]
-        {
+        DescriptorSetLayoutBinding[] bindings =
+        [
             Binding(SceneBinding, DescriptorType.UniformBuffer),
             Binding(LinesBinding, DescriptorType.StorageBuffer),
             Binding(NoiseBinding, image),
+            Binding(ReliefBinding, image),
+            Binding(WakeBinding, image),
             Binding(SmokeBinding, DescriptorType.StorageBuffer),
             Binding(VolumeBinding, image, VolumeLayers),
             Binding(HistoryBinding, image, VolumeLayers),
@@ -260,18 +280,27 @@ public sealed unsafe partial class Renderer
             Binding(ColorMapsBinding, image, Content.MaxMapped),
             Binding(HeightMapsBinding, image, Content.MaxMapped),
             Binding(LightMapsBinding, image, Content.MaxMapped),
-            Binding(ShapesBinding, DescriptorType.StorageBuffer),
-            Binding(StrokesBinding, DescriptorType.StorageBuffer),
+            Binding(CloudMapsBinding, image, Content.MaxMapped),
+            Binding(VerticesBinding, DescriptorType.StorageBuffer),
+            Binding(IndicesBinding, DescriptorType.StorageBuffer),
             Binding(FleetBinding, DescriptorType.StorageBuffer),
-        };
-        var info = new DescriptorSetLayoutCreateInfo
+            Binding(LettersBinding, DescriptorType.StorageBuffer),
+            Binding(ModelVerticesBinding, DescriptorType.StorageBuffer),
+            Binding(ModelsBinding, DescriptorType.StorageBuffer),
+            Binding(ModelImagesBinding, image, 2),
+            Binding(ModelShadowBinding, image, ShadowMaps),
+        ];
+        fixed (DescriptorSetLayoutBinding* first = bindings)
         {
-            bindingCount = 16,
-            pBindings    = bindings,
-        };
-        ulong created;
-        Check(vkCreateDescriptorSetLayout(device, &info, null, &created));
-        return created;
+            var info = new DescriptorSetLayoutCreateInfo
+            {
+                bindingCount = (uint)bindings.Length,
+                pBindings    = first,
+            };
+            ulong created;
+            Check(vkCreateDescriptorSetLayout(device, &info, null, &created));
+            return created;
+        }
     }
 
     ulong CreateSetPool()
@@ -282,10 +311,10 @@ public sealed unsafe partial class Renderer
         var sizes = stackalloc DescriptorPoolSize[]
         {
             PerFrame(DescriptorType.UniformBuffer, 1),
-            PerFrame(DescriptorType.StorageBuffer, 5),
+            PerFrame(DescriptorType.StorageBuffer, 8),
             PerFrame(
                 DescriptorType.CombinedImageSampler,
-                3 * VolumeLayers + 5 + 3 * Content.MaxMapped),
+                3 * VolumeLayers + 11 + 4 * Content.MaxMapped),
         };
         var info = new DescriptorPoolCreateInfo
         {
@@ -320,14 +349,17 @@ public sealed unsafe partial class Renderer
             set, SmokeBinding, DescriptorType.StorageBuffer,
             buffer, SmokeStart, SmokeSize);
         AttachBuffer(
-            set, ShapesBinding, DescriptorType.StorageBuffer,
-            buffer, ShapesStart, ShapesSize);
+            set, VerticesBinding, DescriptorType.StorageBuffer,
+            buffer, VerticesStart, VerticesSize);
         AttachBuffer(
-            set, StrokesBinding, DescriptorType.StorageBuffer,
-            buffer, StrokesStart, StrokesSize);
+            set, IndicesBinding, DescriptorType.StorageBuffer,
+            buffer, IndicesStart, IndicesSize);
         AttachBuffer(
             set, FleetBinding, DescriptorType.StorageBuffer,
             buffer, FleetStart, FleetSize);
+        AttachBuffer(
+            set, ModelsBinding, DescriptorType.StorageBuffer,
+            buffer, ModelsStart, ModelsSize);
         return set;
     }
 
@@ -356,15 +388,48 @@ public sealed unsafe partial class Renderer
         vkUpdateDescriptorSets(device, 1, &write, 0, null);
     }
 
-    // Sześcian o krawędzi size, cztery bajty na punkt.
-    Texture UploadVolume(byte[] texels, int size)
+    static readonly Extent3D WakeExtent = new()
     {
-        var extent = new Extent3D
+        width  = WakeFlow.Wide,
+        height = WakeFlow.High,
+        depth  = WakeFlow.Deep,
+    };
+
+    static Extent3D Cube(int size) => new()
+    {
+        width  = (uint)size,
+        height = (uint)size,
+        depth  = (uint)size,
+    };
+
+    // Wgrywa nowy krok symulacji śladu w poleceniach tej klatki.
+    void RefreshWake(ReadOnlySpan<byte> texels)
+    {
+        texels.CopyTo(
+            new(CurrentFrame.Mapped + WakeStart, WakeFlow.Bytes));
+        var copy = new BufferImageCopy
         {
-            width  = (uint)size,
-            height = (uint)size,
-            depth  = (uint)size,
+            bufferOffset     = WakeStart,
+            imageSubresource =
+            {
+                aspectMask = ImageAspect.Color,
+                layerCount = 1,
+            },
+            imageExtent      = WakeExtent,
         };
+        nint commands = CurrentFrame.Commands;
+        ulong image = wakeVolume.Image;
+        Transition(commands, image, ImageUse.Sampled, ImageUse.Filled);
+        vkCmdCopyBufferToImage(
+            commands, CurrentFrame.Buffer, image,
+            ImageLayout.TransferDestination, 1, &copy);
+        Transition(commands, image, ImageUse.Filled, ImageUse.Sampled);
+    }
+
+    // Bryła, cztery bajty na punkt.
+    Texture UploadVolume(
+        byte[] texels, Extent3D extent, uint binding, ulong sampler)
+    {
         ulong image = CreateVolumeImage(extent);
         ulong memory = AllocateFor(image);
         Fill(image, texels, [new()
@@ -379,8 +444,87 @@ public sealed unsafe partial class Renderer
 
         ulong view =
             CreateView(image, ImageViewType.Type3D, Format.R8G8B8A8Unorm);
-        foreach (Frame frame in frames) AttachNoise(frame.Set, view);
+        foreach (Frame frame in frames)
+            AttachVolume(frame.Set, binding, view, sampler);
         return new(image, memory, view);
+    }
+
+    // Kwadraty rzeźby gruntu z coraz mniejszymi kopiami dla dali.
+    Texture UploadRelief()
+    {
+        const Format format = Format.R16G16B16A16Unorm;
+        int levels = System.Numerics.BitOperations.Log2(ReliefMap.Size) + 1;
+        var texels = new List<ushort>();
+        var copies = new List<BufferImageCopy>();
+        ushort[][] layers = ReliefMap.Texels();
+        for (int layer = 0; layer < layers.Length; layer++)
+        {
+            ushort[] level = layers[layer];
+            for (int i = 0; i < levels; i++)
+            {
+                uint side = (uint)ReliefMap.Size >> i;
+                copies.Add(new()
+                {
+                    bufferOffset     = (ulong)texels.Count * sizeof(ushort),
+                    imageSubresource =
+                    {
+                        aspectMask     = ImageAspect.Color,
+                        mipLevel       = (uint)i,
+                        baseArrayLayer = (uint)layer,
+                        layerCount     = 1,
+                    },
+                    imageExtent      = new()
+                    {
+                        width = side, height = side, depth = 1,
+                    },
+                });
+                texels.AddRange(level);
+                if (side > 1) level = Halved(level, (int)side);
+            }
+        }
+        var info = new ImageCreateInfo
+        {
+            imageType   = ImageType.Type2D,
+            format      = format,
+            extent      = new()
+            {
+                width  = ReliefMap.Size,
+                height = ReliefMap.Size,
+                depth  = 1,
+            },
+            mipLevels   = (uint)levels,
+            arrayLayers = (uint)layers.Length,
+            samples     = 1,
+            usage       = ImageUsage.TransferDestination | ImageUsage.Sampled,
+        };
+        ulong image;
+        Check(vkCreateImage(device, &info, null, &image));
+        ulong memory = AllocateFor(image);
+        Fill(
+            image,
+            System.Runtime.InteropServices.MemoryMarshal.AsBytes(
+                System.Runtime.InteropServices.CollectionsMarshal.AsSpan(
+                    texels)),
+            System.Runtime.InteropServices.CollectionsMarshal.AsSpan(copies));
+        ulong view = CreateView(image, ImageViewType.Type2DArray, format);
+        foreach (Frame frame in frames)
+            AttachVolume(frame.Set, ReliefBinding, view, noiseSampler);
+        return new(image, memory, view);
+    }
+
+    // Obraz o połowie boku; każdy punkt to średnia czterech.
+    static ushort[] Halved(ushort[] texels, int side)
+    {
+        int half = side / 2;
+        var result = new ushort[4 * half * half];
+        for (int i = 0; i < result.Length; i++)
+        {
+            int column = i / 4 % half, row = i / 4 / half;
+            int at = 4 * (2 * row * side + 2 * column) + i % 4;
+            result[i] = (ushort)((texels[at] + texels[at + 4]
+                + texels[at + 4 * side] + texels[at + 4 * side + 4] + 2) / 4);
+        }
+        return result;
     }
 
     void Destroy(Texture texture)
@@ -449,7 +593,9 @@ public sealed unsafe partial class Renderer
             image            = image,
             viewType         = type,
             format           = format,
-            subresourceRange = WholeImage,
+            subresourceRange = Whole(
+                format == DepthFormat
+                    ? ImageAspect.Depth : ImageAspect.Color),
         };
         ulong created;
         Check(vkCreateImageView(device, &info, null, &created));
@@ -473,18 +619,18 @@ public sealed unsafe partial class Renderer
         return created;
     }
 
-    void AttachNoise(ulong set, ulong view)
+    void AttachVolume(ulong set, uint binding, ulong view, ulong sampler)
     {
         var image = new DescriptorImageInfo
         {
-            sampler     = noiseSampler,
+            sampler     = sampler,
             imageView   = view,
             imageLayout = ImageLayout.ShaderReadOnly,
         };
         var write = new WriteDescriptorSet
         {
             dstSet          = set,
-            dstBinding      = NoiseBinding,
+            dstBinding      = binding,
             descriptorCount = 1,
             descriptorType  = DescriptorType.CombinedImageSampler,
             pImageInfo      = &image,

@@ -1,0 +1,29 @@
+{
+  "name": "Charon",
+  "radius": 606000.0,
+  "surfaceGravity": 0.288316,
+  "orbit": {
+    "around": "pluton",
+    "distance": 19596000.0,
+    "eccentricity": 0.0002,
+    "inclination": 0.0,
+    "equatorial": true,
+    "node": 0,
+    "phase": 0
+  },
+  "spin": {
+    "day": 551848.1662,
+    "tilt": 112.82,
+    "winterAt": 34.328,
+    "phase": 180.0
+  },
+  "maps": "charon",
+  "relief": { "craters": 0.8, "rocks": 0.3 },
+  "color": "#868582",
+  "launchSites": [
+    {
+      "name": "Orbita Charona",
+      "latitude": 0, "longitude": 0, "orbit": 240000
+    }
+  ]
+}

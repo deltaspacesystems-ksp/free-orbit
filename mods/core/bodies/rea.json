@@ -1,0 +1,29 @@
+{
+  "name": "Rea",
+  "radius": 763500.0,
+  "surfaceGravity": 0.264079,
+  "orbit": {
+    "around": "saturn",
+    "distance": 527070000.0,
+    "eccentricity": 0.001,
+    "inclination": 0.333,
+    "equatorial": true,
+    "node": 0,
+    "phase": 310
+  },
+  "spin": {
+    "day": 390375.9973,
+    "tilt": 28.199,
+    "winterAt": 335.872,
+    "phase": 129.841
+  },
+  "maps": "rea",
+  "relief": { "craters": 1, "rocks": 0.3 },
+  "color": "#86847F",
+  "launchSites": [
+    {
+      "name": "Orbita Rei",
+      "latitude": 0, "longitude": 0, "orbit": 310000
+    }
+  ]
+}

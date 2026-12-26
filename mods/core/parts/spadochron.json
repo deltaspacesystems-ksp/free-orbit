@@ -1,0 +1,11 @@
+{
+  "name": "Spadochron",
+  "about": "Trzy czasze z nylonu. Otwórz poniżej 250 m/s.",
+  "kind": "Parachute",
+  "model": "spadochron",
+  "length": 0.6,
+  "radius": 0.5,
+  "mass": 290,
+  "openDrag": 430,
+  "openModel": "spadochron-otwarty"
+}

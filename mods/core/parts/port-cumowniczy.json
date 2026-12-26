@@ -1,0 +1,9 @@
+{
+  "name": "Port cumowniczy",
+  "about": "Trzy płatki prowadzą drugi statek, a zatrzaski go trzymają.",
+  "kind": "Coupler",
+  "model": "port-cumowniczy",
+  "length": 0.5,
+  "radius": 0.65,
+  "mass": 240
+}

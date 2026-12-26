@@ -12,5 +12,11 @@
     "finSpan": 1.1,           // 0 = bez stateczników
     "body": "#E1E1E1",
     "accent": "#E16F30"
-  }
+  },
+  "parts": [
+    { "part": "silnik-jastrzab" },
+    { "part": "zbiornik-pionier" },
+    { "part": "statecznik", "copies": 4, "ring": 0.99, "up": -0.4, "turn": 45 },
+    { "part": "nos-ostrolukowy" }
+  ]
 }

@@ -1,0 +1,9 @@
+{
+  "name": "Osłona silnika 3,7 m",
+  "about": "Cienki kołnierz wokół dyszy następnego członu.",
+  "kind": "Coupler",
+  "model": "oslona-silnika",
+  "length": 0.95,
+  "radius": 1.85,
+  "mass": 180
+}

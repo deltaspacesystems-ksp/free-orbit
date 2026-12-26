@@ -1,0 +1,22 @@
+{
+  "name": "Orlik",
+  "about": "Dwa człony i kapsuła dla trojga. Droga na orbitę i z powrotem.",
+  "parts": [
+    { "part": "wiazka-orlik", "stage": 1 },
+    { "part": "zbiornik-orlik-dlugi" },
+    { "part": "noga-czlonu", "copies": 4, "ring": 1.86, "up": 0.4, "turn": 45 },
+    { "part": "miedzyczlon-orlik" },
+    { "part": "lotka-kratowa", "copies": 4, "ring": 1.86, "up": 3.6, "turn": 45 },
+    { "part": "silnik-orlik-prozniowy", "up": 0.8, "stage": 2 },
+    { "part": "zbiornik-orlik-krotki", "stage": 2 },
+    { "part": "silniczki", "copies": 4, "ring": 1.85, "up": 8.4, "turn": 45 },
+    { "part": "oslona-silnika", "up": 9 },
+    { "part": "modul-serwisowy", "stage": 3 },
+    { "part": "panel-skladany", "copies": 2, "ring": 1.86, "up": 1.7, "turn": 90 },
+    { "part": "antena-skladana", "ring": 1.86, "up": 1.5, "turn": 20 },
+    { "part": "oslona-cieplna", "stage": 4 },
+    { "part": "kapsula-orzel" },
+    { "part": "spadochron", "up": 2.62 },
+    { "part": "wieza-ratunkowa", "stage": 2 }
+  ]
+}

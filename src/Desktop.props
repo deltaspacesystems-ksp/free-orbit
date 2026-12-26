@@ -13,9 +13,65 @@
   <ItemGroup>
     <ProjectReference
       Include="$(MSBuildThisFileDirectory)Kosmos.Core\Kosmos.Core.csproj" />
+    <!-- Obok gry leży biblioteka, z którą kompiluje się mody w C#. -->
+    <ProjectReference
+      Include="$(MSBuildThisFileDirectory)Kosmos.Mods\Kosmos.Mods.csproj"
+      ReferenceOutputAssembly="false"
+      OutputItemType="Content"
+      CopyToOutputDirectory="PreserveNewest" />
     <Content
       Include="$(MSBuildThisFileDirectory)..\mods\**"
       LinkBase="mods"
       CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <!-- Dear ImGui: w wersji wydanej wkompilowane w program, a w Debug, gdzie
+       program uruchamia JIT, osobna biblioteka obok niego. -->
+  <PropertyGroup>
+    <GuiSource>$(MSBuildThisFileDirectory)Kosmos.Gui/</GuiSource>
+    <ImguiSource>$(MSBuildThisFileDirectory)../zewnetrzne/imgui/</ImguiSource>
+    <GuiStatic Condition="$([MSBuild]::IsOSPlatform('Windows'))"
+      >kosmosgui.lib</GuiStatic>
+    <GuiStatic Condition="'$(GuiStatic)' == ''">libkosmosgui.a</GuiStatic>
+    <GuiShared Condition="$([MSBuild]::IsOSPlatform('Windows'))"
+      >kosmosgui.dll</GuiShared>
+    <GuiShared Condition="'$(GuiShared)' == ''">libkosmosgui.so</GuiShared>
+  </PropertyGroup>
+  <ItemGroup>
+    <GuiInput Include="$(GuiSource)*;$(ImguiSource)*" />
+  </ItemGroup>
+  <Target Name="FindGui" BeforeTargets="CompileGui;BeforeBuild">
+    <PropertyGroup>
+      <GuiOutput>$([MSBuild]::NormalizeDirectory(
+        '$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)'))</GuiOutput>
+      <GuiOutput>$(GuiOutput.Trim())gui</GuiOutput>
+    </PropertyGroup>
+  </Target>
+  <Target
+    Name="CompileGui"
+    BeforeTargets="BeforeBuild"
+    DependsOnTargets="FindGui"
+    Inputs="@(GuiInput)"
+    Outputs="$(GuiOutput)/$(GuiStatic);$(GuiOutput)/$(GuiShared)">
+    <Exec
+      Condition="$([MSBuild]::IsOSPlatform('Windows'))"
+      Command="&quot;$(GuiSource)gui.cmd&quot; &quot;$(GuiOutput)&quot;" />
+    <Exec
+      Condition="!$([MSBuild]::IsOSPlatform('Windows'))"
+      Command="sh &quot;$(GuiSource)gui.sh&quot; &quot;$(GuiOutput)&quot;" />
+  </Target>
+  <Target
+    Name="AttachGui"
+    AfterTargets="CompileGui"
+    DependsOnTargets="FindGui">
+    <ItemGroup Condition="'$(PublishAot)' == 'true'">
+      <DirectPInvoke Include="kosmosgui" />
+      <NativeLibrary Include="$(GuiOutput)/$(GuiStatic)" />
+    </ItemGroup>
+    <Copy
+      Condition="'$(PublishAot)' != 'true'"
+      SourceFiles="$(GuiOutput)/$(GuiShared)"
+      DestinationFolder="$(OutDir)"
+      SkipUnchangedFiles="true" />
+  </Target>
 </Project>

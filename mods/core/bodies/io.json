@@ -1,0 +1,29 @@
+{
+  "name": "Io",
+  "radius": 1821500.0,
+  "surfaceGravity": 1.79631,
+  "orbit": {
+    "around": "jowisz",
+    "distance": 421800000.0,
+    "eccentricity": 0.0041,
+    "inclination": 0.036,
+    "equatorial": true,
+    "node": 0,
+    "phase": 0
+  },
+  "spin": {
+    "day": 152920.0011,
+    "tilt": 2.199,
+    "winterAt": 145.561,
+    "phase": 180.001
+  },
+  "maps": "io",
+  "relief": { "craters": 0.05, "hills": 0.35, "rocks": 0.4 },
+  "color": "#867B65",
+  "launchSites": [
+    {
+      "name": "Orbita Io",
+      "latitude": 0, "longitude": 0, "orbit": 730000
+    }
+  ]
+}

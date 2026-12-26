@@ -14,6 +14,12 @@ public enum Damage : byte
 
     /// <summary>Przegrzanie w powietrzu.</summary>
     Heat,
+
+    /// <summary>Kadłub złamany naporem powietrza z boku.</summary>
+    Stress,
+
+    /// <summary>Ciśnienie w głębi planety gazowej.</summary>
+    Pressure,
 }
 
 /// <summary>
@@ -22,6 +28,9 @@ public enum Damage : byte
 /// </summary>
 public sealed class Craft
 {
+    // Największe przyspieszenie od spadochronu, m/s².
+    const double ChuteLoad = 45;
+
     /// <summary>Największa prędkość bezpiecznego lądowania, m/s.</summary>
     public const double SafeTouchdown = 12;
 
@@ -29,10 +38,14 @@ public sealed class Craft
     const double SafeTilt = 0.9;
 
     static readonly Vector3D NoseAxis = new(0, 1, 0);
-    static readonly Vector3D WingNormal = new(0, 0, 1);
 
     const double TurnRate = 0.8;            // rad/s przy pełnym sterze
     const double TurnResponse = 5;          // 1/s, jak szybko łapie obrót
+    const double FastestSpin = 20;          // rad/s, dalej by się rozpadł
+
+    // Silniczki rozpędzają obrót pustej rakiety o tyle rad/s w sekundę,
+    // a pełną, cięższą, wolniej. Dysza przechyla się o ok. 5 stopni.
+    const double ThrusterTurn = 1, GimbalSine = 0.087;
     const double AutopilotGain = 2.5;       // pełny ster od 0.4 rad błędu
     const double PrecisionFloor = 2000;     // m, dolna granica nad gruntem
     const double ShortestCoast = 0.5;       // s
@@ -63,8 +76,18 @@ public sealed class Craft
     /// <summary>Nazwa pliku rakiety bez ".json".</summary>
     public string RocketId { get; }
 
-    /// <summary>Dane rakiety z pliku.</summary>
-    public Rocket Rocket { get; }
+    /// <summary>Rakieta w tym, co z niej zostało po odrzuceniu członów.
+    /// </summary>
+    public Rocket Rocket { get; private set; }
+
+    /// <summary>Ile członów już odrzucono.</summary>
+    public int Dropped { get; private set; }
+
+    /// <summary>
+    /// Czy część jest przełączona ze stanu początkowego, na przykład
+    /// rozłożony panel.
+    /// </summary>
+    public bool IsOn(PlacedPart part) => Input.Switched(part.Number);
 
     /// <summary>Ostatnio ustawione sterowanie.</summary>
     public CraftInput Input { get; internal set; }
@@ -139,7 +162,9 @@ public sealed class Craft
 
     /// <summary>Prędkość w stosunku do prędkości dźwięku.</summary>
     public double Mach =>
-        AirDensity > 0 ? AirVelocity.Length / Body.SoundSpeed : 0;
+        Body.AirAt(Altitude) is { Density: > 0 } air
+            ? AirVelocity.Length / air.SoundSpeed
+            : 0;
 
     /// <summary>Napór powietrza ½ρv², Pa.</summary>
     public double DynamicPressure =>
@@ -198,8 +223,11 @@ public sealed class Craft
         && orbit.Periapsis - Body.Radius
             > Math.Max(Body.AtmosphereTop, Body.HighestGround);
 
+    /// <summary>Siła z modów na ten takt, N, w osiach świata.</summary>
+    internal Vector3D Pushed { get; set; }
+
     // Stoi na ciele i porusza się razem z nim.
-    bool Parked => Landed && !Burning;
+    bool Parked => Landed && !Burning && Pushed == default;
 
     // Poniżej tej wysokości krok musi być krótki.
     double Floor => Math.Max(
@@ -215,7 +243,7 @@ public sealed class Craft
     /// ciągiem.
     /// </summary>
     internal bool NeedsPrecision =>
-        !Parked && (Burning || NearGround);
+        !Parked && (Burning || NearGround || Pushed != default);
 
     /// <summary>
     /// Najdłuższy krok w sekundach, który nie przeskoczy atmosfery ani gruntu.
@@ -253,21 +281,120 @@ public sealed class Craft
         if (axis.Length < 1e-6)
             return target.Y >= 0 ? default : Vector3.UnitX;
         double angle = Math.Atan2(axis.Length, target.Y);
-        return (axis.Unit * Math.Min(angle * AutopilotGain, 1)).ToSingle();
+        // Szybciej niż da się wyhamować na pozostałym kącie nie wolno, bo
+        // ciężka rakieta przeleciałaby za cel.
+        Balance balance = Balance;
+        double brake = SteeringLimit(balance).X / balance.Pitch;
+        double steer = Math.Min(
+            angle * AutopilotGain, Math.Sqrt(brake * angle) / TurnRate);
+        return (axis.Unit * Math.Min(steer, 1)).ToSingle();
     }
 
-    // shortcut: obrót to stabilizator o stałej szybkości, bez momentów sił;
-    // zmienić, gdy dojdą części i stery.
+    Balance Balance => Balance.Of(Rocket, Fuel);
+
+    // Największe momenty sterowania na osiach statku, N·m: silniczki,
+    // przechylana dysza i klapy w powietrzu.
+    // shortcut: siły silniczków, dyszy i klap nie spychają statku w bok;
+    // doliczyć, gdy dojdą części.
+    Vector3D SteeringLimit(in Balance balance)
+    {
+        Balance empty = Balance.Of(Rocket, 0);
+        double flaps = DynamicPressure
+            * Aerodynamics.FlapVolume(Rocket, balance.Center);
+        double gimbal = Burning
+            ? Rocket.Thrust * Input.Throttle * GimbalSine * balance.Center
+            : 0;
+        double pitch = ThrusterTurn * empty.Pitch + gimbal + flaps;
+        // Klapy są blisko osi, więc wokół niej dają mniejszy moment.
+        double roll = ThrusterTurn * empty.Roll
+            + flaps * Rocket.Look.Radius / Rocket.Look.Length;
+        return new(pitch, roll, pitch);
+    }
+
+    // Stabilizator: moment, który doprowadza obrót do zadanego i odpiera
+    // powietrze, ale nie większy, niż mają stery.
+    Vector3D SteeringTorque(
+        in Balance balance, Vector3D turning, Vector3D air, double seconds)
+    {
+        double response = (1 - Math.Exp(-TurnResponse * seconds)) / seconds;
+        Vector3D lacking =
+            (From(WantedSteer()) * TurnRate - turning) * response;
+        Vector3D limit = SteeringLimit(balance);
+        return new(
+            Math.Clamp(
+                lacking.X * balance.Pitch - air.X, -limit.X, limit.X),
+            Math.Clamp(
+                lacking.Y * balance.Roll - air.Y, -limit.Y, limit.Y),
+            Math.Clamp(
+                lacking.Z * balance.Pitch - air.Z, -limit.Z, limit.Z));
+    }
+
+    /// <summary>
+    /// Obraca statek wokół środka masy: momentami powietrza i sterów, a po
+    /// zniszczeniu samego powietrza.
+    /// </summary>
     internal void Turn(double seconds)
     {
-        if (Crashed) return;
-        double memory = Math.Exp(-TurnResponse * seconds);
-        Vector3D wanted = From(WantedSteer()) * TurnRate;
-        Vector3D turned = wanted * (1 - memory) + From(spin) * memory;
-        spin = turned.ToSingle();
-        double speed = turned.Length;
+        if (Landed)
+        {
+            spin = default;
+            return;
+        }
+        Balance balance = Balance;
+        Vector3D turning = From(spin);
+        Vector3D torque = FeelAir(AirVelocity, Body.AirAt(Altitude)).Torque;
+        if (!Crashed)
+            torque += SteeringTorque(balance, turning, torque, seconds);
+
+        // Równania Eulera; walec ma dwa jednakowe momenty bezwładności.
+        double lead = (balance.Pitch - balance.Roll) * turning.Y;
+        turning += new Vector3D(
+            (torque.X + lead * turning.Z) / balance.Pitch,
+            torque.Y / balance.Roll,
+            (torque.Z - lead * turning.X) / balance.Pitch) * seconds;
+        double speed = turning.Length;
+        if (speed > FastestSpin) turning *= FastestSpin / speed;
+        spin = turning.ToSingle();
         if (speed < 1e-6) return;
-        Rotation = Turning.Turn(Rotation, turned / speed, speed * seconds);
+
+        // Położenie statku to jego podstawa, a obraca się wokół środka masy.
+        Vector3D center = NoseAxis * balance.Center;
+        Vector3D before = Turning.Rotate(Rotation, center);
+        Rotation = Turning.Turn(
+            Rotation, turning.Unit, turning.Length * seconds);
+        State.Positions[Slot] +=
+            before - Turning.Rotate(Rotation, center);
+    }
+
+    // Siła i moment powietrza przy takiej prędkości względem niego.
+    AirPush FeelAir(Vector3D flow, in Air air)
+    {
+        double center = Balance.Center;
+        flow = Turning.RotateBack(Rotation, flow);
+        AirPush hull =
+            Aerodynamics.On(Rocket, flow, From(spin), air, center);
+        double drag = OpenDrag;
+        if (drag == 0) return hull;
+        double arm = Rocket.Look.Length - center;
+        Vector3D there = flow + Cross(From(spin), NoseAxis * arm);
+        // Czasza rozwija się stopniami, więc szarpie nie mocniej niż tyle.
+        double pull = Math.Min(
+            0.5 * air.Density * there.Length * drag,
+            ChuteLoad * Mass / Math.Max(there.Length, 1));
+        return hull.With(there * -pull, arm);
+    }
+
+    // Opór otwartych spadochronów, Cd razy pole, m².
+    double OpenDrag
+    {
+        get
+        {
+            double sum = 0;
+            if (Input.Switches == 0) return 0;
+            foreach (PlacedPart part in Rocket.Placed)
+                if (IsOn(part)) sum += part.Type.OpenDrag;
+            return sum;
+        }
     }
 
     Vector3 WantedSteer() => Input.Hold switch
@@ -285,8 +412,31 @@ public sealed class Craft
         double burned = Burning ? Math.Min(FuelFlow * seconds, Fuel) : 0;
         stepMass = Mass - burned / 2;
         push = Nose
-            * (burned * Rocket.ExhaustVelocity / seconds / stepMass);
+            * (burned * Rocket.ExhaustVelocity / seconds / stepMass)
+            + Pushed / stepMass;
         Fuel -= burned;
+    }
+
+    /// <summary>Odrzuca pracujący człon, jeśli jest następny.</summary>
+    /// <returns>Czy coś odpadło.</returns>
+    bool DropStage()
+    {
+        if (Rocket.Next is not { } next || Crashed) return false;
+        // Podstawa statku przesuwa się do dna tego, co zostaje.
+        State.Positions[Slot] += Turning.Rotate(
+            Rotation, NoseAxis * (next.Floor - Rocket.Floor));
+        Rocket = next;
+        Dropped++;
+        Fuel = next.FuelMass;
+        stepMass = Mass;
+        Landed = false;
+        return true;
+    }
+
+    /// <summary>Odrzuca człony, o które prosi sterowanie.</summary>
+    internal void FollowStaging()
+    {
+        while (Dropped < Input.Stage && DropStage()) { }
     }
 
     // kg/s
@@ -301,6 +451,7 @@ public sealed class Craft
             StandOnGround(Axes.ToWorld(parkedSpot).Unit);
             return;
         }
+        Strain();
         Reference = world.System.ReferenceFor(State.Positions[Slot]);
         bool stoodBefore = Landed;
         Landed = Height <= 0;
@@ -316,12 +467,20 @@ public sealed class Craft
             Damage = Damage.Heat;
     }
 
+    // W gęstym powietrzu szybka rakieta ustawiona bokiem łamie się wpół.
+    void Strain()
+    {
+        if (!Crashed && FeelAir(AirVelocity, Body.AirAt(Altitude)).Bending
+            > Rocket.SideLimit) Damage = Damage.Stress;
+    }
+
     void TouchGround(bool stoodBefore)
     {
         Vector3D up = Position.Unit;
         bool broken = SurfaceVelocity.Length > SafeTouchdown
             || Dot(up, Nose) < SafeTilt;
-        if (broken && !Crashed) Damage = Damage.Impact;
+        if (Body.Gas != null) Damage = Damage.Pressure;
+        else if (broken && !Crashed) Damage = Damage.Impact;
         StandOnGround(up);
         if (!stoodBefore) world.RaiseTouchdown(this);
     }
@@ -348,16 +507,15 @@ public sealed class Craft
         if (Parked) return default;
         Vector3D position = positions[Slot] - positions[Reference];
         double altitude = position.Length - Body.Radius;
-        double density = Body.AirDensity(altitude);
-        if (density == 0) return push;
+        Air air = Body.AirAt(altitude);
+        if (air.Density == 0) return push;
 
         Vector3D flow = velocities[Slot]
             - velocities[Reference]
             - Body.GroundVelocityAt(position)
             - Body.WindAt(position);
-        Vector3D force = Aerodynamics.Force(
-            Rocket, flow, density, flow.Length / Body.SoundSpeed,
-            Nose, ToWorld(WingNormal));
+        Vector3D force =
+            Turning.Rotate(Rotation, FeelAir(flow, air).Force);
         return push + force / stepMass;
     }
 
@@ -365,6 +523,7 @@ public sealed class Craft
     {
         writer.Write(Id);
         writer.Write(RocketId);
+        writer.Write(Dropped);
         writer.Write(Fuel);
         writer.Write(Landed);
         writer.Write((byte)Damage);
@@ -381,6 +540,15 @@ public sealed class Craft
     /// </summary>
     internal void Read(BinaryReader reader)
     {
+        int dropped = reader.ReadInt32();
+        if (dropped < 0 || dropped >= Assembly.MostStages)
+            throw new InvalidDataException("zły stan statku");
+        while (Dropped < dropped)
+        {
+            Rocket = Rocket.Next
+                ?? throw new InvalidDataException("zły stan statku");
+            Dropped++;
+        }
         Fuel      = reader.ReadFinite();
         Landed    = reader.ReadBoolean();
         Damage    = (Damage)reader.ReadByte();

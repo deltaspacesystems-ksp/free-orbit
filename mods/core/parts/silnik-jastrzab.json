@@ -1,0 +1,12 @@
+{
+  "name": "Silnik Jastrząb",
+  "about": "Silnik z turbopompą na naftę i ciekły tlen.",
+  "kind": "Engine",
+  "model": "silnik-jastrzab",
+  "length": 1.9,
+  "radius": 1.0,
+  "mass": 650,
+  "thrust": 450000,
+  "isp": 320,
+  "exit": 0.62
+}

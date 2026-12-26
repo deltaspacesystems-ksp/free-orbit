@@ -1,0 +1,30 @@
+// Krąży pod prąd, przeciwnie do obrotu Neptuna.
+{
+  "name": "Tryton",
+  "radius": 1352600.0,
+  "surfaceGravity": 0.780803,
+  "orbit": {
+    "around": "neptun",
+    "distance": 354759000.0,
+    "eccentricity": 0.0,
+    "inclination": 156.865,
+    "equatorial": true,
+    "node": 0,
+    "phase": 120
+  },
+  "spin": {
+    "day": 507764.3291,
+    "tilt": 158.372,
+    "winterAt": 341.082,
+    "phase": 309.146
+  },
+  "maps": "tryton",
+  "relief": { "craters": 0.15, "hills": 0.35, "rocks": 0.2 },
+  "color": "#868583",
+  "launchSites": [
+    {
+      "name": "Orbita Trytona",
+      "latitude": 0, "longitude": 0, "orbit": 540000
+    }
+  ]
+}

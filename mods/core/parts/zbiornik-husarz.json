@@ -1,0 +1,10 @@
+{
+  "name": "Zbiornik 7 m",
+  "about": "Ogromny zbiornik wodoru i tlenu pod pomarańczową pianką.",
+  "kind": "Tank",
+  "model": "zbiornik-husarz",
+  "length": 35,
+  "radius": 3.5,
+  "mass": 26000,
+  "fuel": 462000
+}

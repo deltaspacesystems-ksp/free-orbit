@@ -1,0 +1,9 @@
+{
+  "name": "Skrzydło słoneczne Żuraw",
+  "about": "Dwa koce ogniw na wysuwanym maszcie, 12 metrów.",
+  "kind": "Solar",
+  "model": "panel-duzy",
+  "mass": 310,
+  "power": 11500,
+  "openModel": "panel-duzy-otwarty"
+}

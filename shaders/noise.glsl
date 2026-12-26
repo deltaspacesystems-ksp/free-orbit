@@ -18,3 +18,11 @@ float noise(vec3 p) {
     #define FACE(z) mix(EDGE(0, z), EDGE(1, z), f.y)
     return mix(FACE(0), FACE(1), f.z);
 }
+
+// Jedno wyładowanie to kilka błysków tym samym kanałem.
+float flicker(float age) {
+    if (age < 0.0) return 0.0;
+    return exp(-age * 14.0)
+        + 0.8 * step(0.12, age) * exp(-(age - 0.12) * 16.0)
+        + 0.5 * step(0.31, age) * exp(-(age - 0.31) * 12.0);
+}

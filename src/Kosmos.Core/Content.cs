@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using Kosmos.Modding;
 
 namespace Kosmos;
 
@@ -30,6 +31,8 @@ public sealed record ModInfo
 [JsonSerializable(typeof(ModInfo))]
 [JsonSerializable(typeof(Body))]
 [JsonSerializable(typeof(Rocket))]
+[JsonSerializable(typeof(PartType))]
+[JsonSerializable(typeof(Site))]
 sealed partial class ContentJson : JsonSerializerContext;
 
 /// <summary>
@@ -45,13 +48,27 @@ public sealed class Content
     /// </summary>
     public const int Format = 1;
 
-    /// <summary>Limit ciał, taki sam jak bodies[] w common.glsl.</summary>
-    public const int MaxBodies = 16;
+    /// <summary>Limit ciał w układzie.</summary>
+    /// <summary>Najwięcej budynków na jednym kosmodromie.</summary>
+    public const int MaxBuildings = 1500;
+
+    public const int MaxBodies = 64;
 
     /// <summary>
-    /// Limit ciał z mapami, taki sam jak MAX_MAPPED w terrain.glsl.
+    /// Ile ciał widać naraz, tyle co bodies[] w common.glsl. Reszta jest
+    /// wtedy mniejsza od nich na ekranie.
     /// </summary>
-    public const int MaxMapped = 4;
+    public const int MaxShown = 16;
+
+    /// <summary>
+    /// Ile ciał naraz ma mapy na karcie, tyle co MAX_MAPPED w terrain.glsl.
+    /// </summary>
+    public const int MaxMapped = 8;
+
+    /// <summary>Limit modów z kodem; pilnuje rozmiaru migawek.</summary>
+    public const int MaxCode = 8;
+
+    const int LargestCode = 4 * 1024 * 1024;    // bajty
 
     const string BaseMod = "core";
 
@@ -63,6 +80,9 @@ public sealed class Content
 
     // "bodies/nova" -> pola scalone ze wszystkich modów.
     Dictionary<string, JsonObject> merged = [];
+
+    // Skróty plików DLL, do Fingerprint.
+    readonly List<string> codeHashes = [];
 
     Content() { }
 
@@ -76,8 +96,23 @@ public sealed class Content
     public OrderedDictionary<string, Rocket> Rockets { get; private set; } =
         [];
 
+    /// <summary>Części rakiet według nazwy pliku.</summary>
+    public OrderedDictionary<string, PartType> Parts { get; private set; } =
+        [];
+
+    /// <summary>Budynki kosmodromów według nazwy pliku.</summary>
+    public OrderedDictionary<string, Site> Sites { get; private set; } =
+        [];
+
+    /// <summary>Modele 3D według nazwy pliku.</summary>
+    public OrderedDictionary<string, Model> Models { get; private set; } =
+        [];
+
     /// <summary>Nazwy i wersje wczytanych modów.</summary>
     public List<string> Mods { get; } = [];
+
+    /// <summary>Kod modów w C#, po jednym programie na mod.</summary>
+    internal List<ModProgram> Code { get; } = [];
 
     /// <summary>Mody pominięte z powodu błędu, razem z powodem.</summary>
     public List<string> Errors { get; } = [];
@@ -115,7 +150,11 @@ public sealed class Content
 
     /// <summary>Te same rakiety w innym układzie ciał; do testów.</summary>
     internal Content With(OrderedDictionary<string, Body> bodies) =>
-        new() { Bodies = bodies, Rockets = Rockets };
+        new()
+        {
+            Bodies = bodies, Rockets = Rockets, Parts = Parts, Models = Models,
+            Sites = Sites,
+        };
 
     string ComputeFingerprint()
     {
@@ -126,7 +165,8 @@ public sealed class Content
             .Concat(Maps
                 .Where(map => map.Value.Kind == MapKind.Height)
                 .OrderBy(map => map.Key, StringComparer.Ordinal)
-                .Select(map => $"maps/{map.Key} {map.Value.Hash}"));
+                .Select(map => $"maps/{map.Key} {map.Value.Hash}"))
+            .Concat(codeHashes);
         byte[] text = Encoding.UTF8.GetBytes(string.Join('\n', lines));
         return Convert.ToHexString(SHA256.HashData(text));
     }
@@ -160,10 +200,78 @@ public sealed class Content
         var rockets = AddKind(
             folder, "rockets", files, Rockets,
             ContentJson.Default.Rocket, ContentRules.Check);
-        ContentRules.CheckWhole(bodies, rockets);
+        var models = AddModels(folder);
+        var parts = AddKind(
+            folder, "parts", files, Parts,
+            ContentJson.Default.PartType, ContentRules.Check);
+        foreach (var (id, part) in parts)
+            CheckModels(
+                $"parts/{id}", [part.Model, part.OpenModel], models);
+        var sites = AddKind(
+            folder, "sites", files, Sites,
+            ContentJson.Default.Site, ContentRules.Check);
+        foreach (var (id, site) in sites)
+            CheckModels(
+                $"sites/{id}", site.Buildings.Select(b => b.Model), models);
+        // Mod może zmienić samą część, więc wszystkie składają się od nowa.
+        foreach (string id in rockets.Keys.ToArray())
+            rockets[id] = Assembly.Build(rockets[id], parts);
+        ContentRules.CheckWhole(bodies, rockets, sites);
+        AddCode(folder, info.Name);
 
         (merged, Maps, Bodies, Rockets) = (files, maps, bodies, rockets);
+        (Parts, Models, Sites) = (parts, models, sites);
         Mods.Add($"{info.Name} {info.Version}");
+    }
+
+    // Na końcu wczytywania moda, bo po tym nic nie może się już nie udać.
+    void AddCode(string folder, string name)
+    {
+        string codeFolder = Path.Combine(folder, "code");
+        if (!Directory.Exists(codeFolder)) return;
+        string[] files =
+        [
+            .. Directory.GetFiles(codeFolder, "*.dll")
+                // Kompilator kopiuje tu też bibliotekę gry, a ta jest
+                // w samej grze.
+                .Where(file => Path.GetFileName(file) != "FreeOrbit.Api.dll")
+                .Order(StringComparer.OrdinalIgnoreCase),
+        ];
+        if (files.Length == 0) return;
+        if (Code.Count == MaxCode)
+            throw new InvalidDataException(
+                $"za dużo modów z kodem, limit to {MaxCode}");
+        if (files.Sum(file => new FileInfo(file).Length) > LargestCode)
+            throw new InvalidDataException("za duży DLL, limit to 4 MB");
+        byte[][] images = [.. files.Select(File.ReadAllBytes)];
+        Code.Add(new(name, images));
+        codeHashes.AddRange(images.Select(image =>
+            $"code/{Convert.ToHexString(SHA256.HashData(image))}"));
+    }
+
+    OrderedDictionary<string, Model> AddModels(string folder)
+    {
+        var result = new OrderedDictionary<string, Model>(Models);
+        string modelsFolder = Path.Combine(folder, "models");
+        if (!Directory.Exists(modelsFolder)) return result;
+        IEnumerable<string> paths = Directory
+            .GetFiles(modelsFolder, "*.model")
+            .Order(StringComparer.OrdinalIgnoreCase);
+        foreach (string path in paths)
+            result[Path.GetFileNameWithoutExtension(path).ToLowerInvariant()]
+                = Model.Load(path);
+        return result;
+    }
+
+    static void CheckModels(
+        string file, IEnumerable<string?> names,
+        OrderedDictionary<string, Model> models)
+    {
+        string? missing = names.FirstOrDefault(name => name != null
+            && !models.ContainsKey(name.ToLowerInvariant()));
+        if (missing != null)
+            throw new InvalidDataException(
+                $"{file}.json: nie ma modelu models/{missing}.model");
     }
 
     Dictionary<string, SurfaceMap> AddMaps(string folder)
@@ -172,23 +280,8 @@ public sealed class Content
         string mapsFolder = Path.Combine(folder, "maps");
         if (!Directory.Exists(mapsFolder)) return result;
 
-        // Rozpakowanie to większość czasu startu gry, więc każda mapa ma
-        // własny rdzeń.
-        var loaded = Directory
-            .GetFiles(mapsFolder)
-            .AsParallel()
-            .Select(path => (
-                Name: Path.GetFileName(path).ToLowerInvariant(),
-                Map: SurfaceMap.Load(path)));
-        try
-        {
-            foreach (var (name, map) in loaded) result[name] = map;
-        }
-        catch (AggregateException e)
-            when (e.InnerException is InvalidDataException inner)
-        {
-            throw inner;
-        }
+        foreach (string path in Directory.GetFiles(mapsFolder))
+            result[Path.GetFileName(path).ToLowerInvariant()] = new(path);
         return result;
     }
 
@@ -216,7 +309,8 @@ public sealed class Content
                 Surface = new(
                     color,
                     Find($"{name}.height", MapKind.Height),
-                    Find($"{name}.lights", MapKind.Lights)),
+                    Find($"{name}.lights", MapKind.Lights),
+                    Find($"{name}.clouds", MapKind.Clouds)),
             };
         }
         return result;

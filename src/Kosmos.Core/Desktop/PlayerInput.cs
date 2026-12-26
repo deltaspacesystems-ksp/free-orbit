@@ -1,3 +1,5 @@
+using Kosmos.Interface;
+
 namespace Kosmos.Desktop;
 
 /// <summary>Klawisze, których używa gra, niezależnie od systemu.</summary>
@@ -10,7 +12,8 @@ public enum Key
     Digit1, Digit2, Digit3,
     Comma, Period,
     F5, F9,
-    M, Tab, Escape, Enter,
+    M, Tab, Escape, Enter, Space,
+    C, V, Left, Right, Up, Down, Home, End, Delete, Backspace,
 #pragma warning restore CS1591
 }
 
@@ -20,11 +23,32 @@ public enum Key
 /// </summary>
 public sealed class PlayerInput
 {
+    // Klawisze gry, których używają też pola tekstowe.
+    static readonly (Key Key, EditKeys Edit)[] Edits =
+    [
+        (Key.Left, EditKeys.Left), (Key.Right, EditKeys.Right),
+        (Key.Up, EditKeys.Up), (Key.Down, EditKeys.Down),
+        (Key.Home, EditKeys.Home), (Key.End, EditKeys.End),
+        (Key.Delete, EditKeys.Delete), (Key.Backspace, EditKeys.Backspace),
+        (Key.Enter, EditKeys.Enter), (Key.Escape, EditKeys.Escape),
+        (Key.Tab, EditKeys.Tab), (Key.A, EditKeys.A), (Key.C, EditKeys.C),
+        (Key.V, EditKeys.V), (Key.X, EditKeys.X), (Key.Z, EditKeys.Z),
+        (Key.Control, EditKeys.Control), (Key.Shift, EditKeys.Shift),
+    ];
+
     readonly HashSet<Key> held = [];
+
+    // Wciśnięte od ostatniej klatki, choćby już puszczone.
+    readonly HashSet<Key> fresh = [];
     readonly Queue<Command> commands = new();
     float dragX, dragY, zoom;
     int pointerX, pointerY;
-    bool pointerPressed, pointerReleased;
+    bool pointerPressed, pointerReleased, asked;
+
+    // Droga myszy od wciśnięcia prawego przycisku. Dalsza to już obrót
+    // kamery, a nie pytanie o część.
+    const float ClickSlack = 5;         // piksele
+    float wandered;
     string typed = "";
 
     /// <summary>
@@ -32,6 +56,7 @@ public sealed class PlayerInput
     /// </summary>
     public void Press(Key key)
     {
+        fresh.Add(key);
         if (held.Add(key) && CommandFor(key) is { } command)
             commands.Enqueue(command);
     }
@@ -40,7 +65,7 @@ public sealed class PlayerInput
     public void Release(Key key) => held.Remove(key);
 
     /// <summary>
-    /// Wpisano znak, już według układu klawiatury gracza; '\b' to Backspace.
+    /// Wpisano znak, już według układu klawiatury gracza.
     /// </summary>
     public void Type(char character) => typed += character;
 
@@ -59,6 +84,7 @@ public sealed class PlayerInput
         {
             dragX += x - pointerX;
             dragY += y - pointerY;
+            wandered += Math.Abs(x - pointerX) + Math.Abs(y - pointerY);
         }
         (pointerX, pointerY) = (x, y);
     }
@@ -68,6 +94,12 @@ public sealed class PlayerInput
 
     /// <summary>Puszczono lewy przycisk.</summary>
     public void ReleasePointer() => pointerReleased = true;
+
+    /// <summary>Wciśnięto prawy przycisk.</summary>
+    public void PressSecond() => wandered = 0;
+
+    /// <summary>Puszczono prawy przycisk.</summary>
+    public void ReleaseSecond() => asked = wandered < ClickSlack;
 
     /// <summary>Obrót kółka w ząbkach, dodatni przybliża.</summary>
     public void Scroll(float notches) => zoom += notches;
@@ -90,12 +122,20 @@ public sealed class PlayerInput
             DragY    = dragY,
             Zoom     = zoom,
             Typed    = typed,
+            Editing  = Edits
+                .Where(pair =>
+                    held.Contains(pair.Key) || fresh.Contains(pair.Key))
+                .Aggregate(
+                    EditKeys.None, (keys, pair) => keys | pair.Edit),
             Pointer  =
-                new(pointerX, pointerY, pointerPressed, pointerReleased),
+                new(
+                    pointerX, pointerY, pointerPressed, pointerReleased,
+                    asked),
         };
         dragX = dragY = zoom = 0;
         typed = "";
-        pointerPressed = pointerReleased = false;
+        fresh.Clear();
+        pointerPressed = pointerReleased = asked = false;
         return controls;
     }
 
@@ -106,6 +146,7 @@ public sealed class PlayerInput
     {
         Key.Z      => Command.FullThrottle,
         Key.X      => Command.CutThrottle,
+        Key.Space  => Command.Stage,
         Key.R      => Command.Restart,
         Key.N      => Command.NextRocket,
         Key.P      => Command.NextBody,

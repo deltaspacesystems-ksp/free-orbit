@@ -1,0 +1,8 @@
+{
+  "name": "Statecznik mały",
+  "about": "Do rakiet badawczych.",
+  "kind": "Wing",
+  "model": "statecznik-maly",
+  "mass": 12,
+  "finSpan": 0.8
+}

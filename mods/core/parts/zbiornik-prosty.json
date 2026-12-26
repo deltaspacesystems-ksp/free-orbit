@@ -1,0 +1,10 @@
+{
+  "name": "Zbiornik 2 m krótki",
+  "about": "Najprostszy zbiornik, do dowolnej rakiety.",
+  "kind": "Tank",
+  "model": "zbiornik-prosty",
+  "length": 3,
+  "radius": 1.0,
+  "mass": 700,
+  "fuel": 9800
+}

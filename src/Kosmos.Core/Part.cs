@@ -1,0 +1,164 @@
+using System.Numerics;
+using System.Text.Json.Serialization;
+
+namespace Kosmos;
+
+/// <summary>Rodzaj części; mówi, co pokazuje jej menu.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<PartKind>))]
+public enum PartKind
+{
+    /// <summary>Kapsuła z załogą.</summary>
+    Capsule,
+    /// <summary>Komputer bez załogi.</summary>
+    Probe,
+    /// <summary>Zbiornik.</summary>
+    Tank,
+    /// <summary>Silnik na paliwo ciekłe.</summary>
+    Engine,
+    /// <summary>Silnik na paliwo stałe, razem z paliwem.</summary>
+    Booster,
+    /// <summary>Rozdzielacz członów albo adapter.</summary>
+    Coupler,
+    /// <summary>Osłona ładunku albo nos.</summary>
+    Nose,
+    /// <summary>Kratownica, rama albo moduł.</summary>
+    Structure,
+    /// <summary>Skrzydło, statecznik albo lotka.</summary>
+    Wing,
+    /// <summary>Panel słoneczny.</summary>
+    Solar,
+    /// <summary>Akumulator albo ogniwo.</summary>
+    Battery,
+    /// <summary>Antena.</summary>
+    Antenna,
+    /// <summary>Silniczki sterujące.</summary>
+    Thruster,
+    /// <summary>Spadochron.</summary>
+    Parachute,
+    /// <summary>Noga albo koło.</summary>
+    Leg,
+    /// <summary>Osłona cieplna.</summary>
+    Shield,
+    /// <summary>Przyrząd naukowy.</summary>
+    Science,
+}
+
+/// <summary>
+/// Część z pliku w <c>parts/</c>. Długości w metrach, masy w kilogramach.
+/// </summary>
+/// <example>
+/// <code>
+/// { "name": "Zbiornik 3,7 m", "kind": "Tank", "model": "zbiornik-37",
+///   "length": 12, "radius": 1.85, "mass": 5200, "fuel": 128000 }
+/// </code>
+/// </example>
+public sealed record PartType
+{
+    /// <summary>Nazwa na ekranie.</summary>
+    public required string Name { get; init; }
+
+    /// <summary>Jedno zdanie do menu części.</summary>
+    public string About { get => field ?? ""; init; } = "";
+
+    /// <summary>Rodzaj.</summary>
+    public required PartKind Kind { get; init; }
+
+    /// <summary>Nazwa pliku w <c>models/</c> bez ".model".</summary>
+    public required string Model { get; init; }
+
+    /// <summary>Model po włączeniu, na przykład rozłożony panel.</summary>
+    public string? OpenModel { get; init; }
+
+    /// <summary>O ile wyżej staje następna część w stosie.</summary>
+    public double Length { get; init; }
+
+    /// <summary>Promień kadłuba; 0 = część przyczepiona z boku.</summary>
+    public double Radius { get; init; }
+
+    /// <summary>Masa bez paliwa.</summary>
+    public required double Mass { get; init; }
+
+    /// <summary>Masa paliwa.</summary>
+    public double Fuel { get; init; }
+
+    /// <summary>Ciąg, N.</summary>
+    public double Thrust { get; init; }
+
+    /// <summary>Impuls właściwy, s.</summary>
+    public double Isp { get; init; }
+
+    /// <summary>Promień wylotu dyszy.</summary>
+    public double Exit { get; init; }
+
+    /// <summary>Pojemność akumulatora, kJ.</summary>
+    public double Charge { get; init; }
+
+    /// <summary>
+    /// Moc panelu w pełnym słońcu przy Ziemi, W; ujemna = pobór.
+    /// </summary>
+    public double Power { get; init; }
+
+    /// <summary>Pole płata, m².</summary>
+    public double WingArea { get; init; }
+
+    /// <summary>Wysięg statecznika od kadłuba.</summary>
+    public double FinSpan { get; init; }
+
+    /// <summary>Opór po otwarciu, Cd razy pole czaszy, m².</summary>
+    public double OpenDrag { get; init; }
+
+    /// <summary>Temperatura, którą wytrzymuje, K; 0 = 1500.</summary>
+    public double HeatLimit { get => field == 0 ? 1500 : field; init; }
+}
+
+/// <summary>Wiersz listy <c>parts</c> w pliku rakiety.</summary>
+public sealed record PartEntry
+{
+    /// <summary>Nazwa pliku w <c>parts/</c> bez ".json".</summary>
+    public required string Part { get; init; }
+
+    /// <summary>Ile sztuk, równo wokół osi; 0 znaczy jedną.</summary>
+    public int Copies { get; init; }
+
+    /// <summary>Odległość od osi, m.</summary>
+    public double Ring { get; init; }
+
+    /// <summary>Obrót wokół osi, stopnie.</summary>
+    public double Turn { get; init; }
+
+    /// <summary>
+    /// Wysokość nad podstawą poprzedniej części stosu, m. Taka część wisi
+    /// z boku i nie podnosi stosu; bez tego pola staje na nim.
+    /// </summary>
+    public double? Up { get; init; }
+
+    /// <summary>
+    /// Człon, z którym odpada: 1 = pierwszy, 0 = nigdy. Bez tego pola ten
+    /// sam co w poprzednim wierszu.
+    /// </summary>
+    public int? Stage { get; init; }
+}
+
+/// <summary>Część na swoim miejscu w rakiecie.</summary>
+/// <param name="Number">Numer w całej rakiecie, stały po odrzuceniu.</param>
+/// <param name="Id">Nazwa pliku części.</param>
+/// <param name="Type">Dane części.</param>
+/// <param name="Place">Miejsce nad podstawą rakiety, m.</param>
+/// <param name="Angle">Obrót wokół osi rakiety, rad.</param>
+/// <param name="Stage">Człon, z którym odpada; 0 = nigdy.</param>
+public sealed record PlacedPart(
+    int Number, string Id, PartType Type, Vector3 Place, float Angle,
+    int Stage)
+{
+    /// <summary>Czy to fragment kadłuba, a nie coś przyczepionego z boku.
+    /// </summary>
+    public bool OnAxis =>
+        Type.Radius > 0 && Place.X * Place.X + Place.Z * Place.Z < 0.01f;
+
+    /// <summary>Wysokość górnego końca nad podstawą rakiety, m.</summary>
+    public double Top => Place.Y + Type.Length;
+
+    /// <summary>Obrót z układu części do układu rakiety.</summary>
+    public Quaternion Rotation =>
+        new(0, MathF.Sin(Angle / 2), 0, MathF.Cos(Angle / 2));
+}

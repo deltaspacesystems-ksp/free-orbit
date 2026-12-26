@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Optimize>true</Optimize>
+    <DebugType>none</DebugType>
+    <!-- Gra szuka DLL-i w code/, więc po zbudowaniu ten folder jest gotowym
+         modem: wystarczy skopiować go do mods/. -->
+    <OutDir>code/</OutDir>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Poza tym projektem podaj tu ścieżkę do FreeOrbit.Api.dll z folderu
+         gry. -->
+    <Reference
+      Include="FreeOrbit.Api"
+      HintPath="$(FreeOrbitApi)"
+      Private="false"
+      Condition="'$(FreeOrbitApi)' != ''" />
+    <ProjectReference
+      Include="../../src/Kosmos.Mods/Kosmos.Mods.csproj"
+      Private="false"
+      GlobalPropertiesToRemove="OutDir"
+      Condition="'$(FreeOrbitApi)' == ''" />
+  </ItemGroup>
+</Project>

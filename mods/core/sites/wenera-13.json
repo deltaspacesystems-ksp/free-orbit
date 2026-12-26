@@ -1,0 +1,19 @@
+{
+  "buildings": [
+    { "model": "ladowisko", "tint": "#A98A66" },
+    { "model": "kula-cisnieniowa", "east": 46, "north": -34 },
+    { "model": "kula-cisnieniowa", "east": 64, "north": -44, "turn": 20 },
+    { "model": "kula-cisnieniowa", "east": 46, "north": -56, "turn": 40 },
+    { "model": "kula-cisnieniowa", "east": 72, "north": -66, "scale": 1.4 },
+    { "model": "reaktor", "east": -60, "north": -80 },
+    { "model": "wytwornia-paliwa", "east": -46, "north": -36 },
+    { "model": "zbiorniki-lezace", "east": -70, "north": -44, "scale": 0.6 },
+    { "model": "antena-bazy", "east": 90, "north": -40, "turn": 180 },
+    { "model": "sonda-historyczna", "east": -34, "north": 34, "turn": 10, "scale": 1.2 },
+    { "model": "maszt-swiatel", "east": 27, "north": -24 },
+    { "model": "maszt-swiatel", "east": -27, "north": -24 },
+    { "model": "maszt-swiatel", "east": 56, "north": -50 },
+    { "model": "lazik", "east": 30, "north": -36, "turn": 60, "tint": "#B9A78E" },
+    { "model": "skrzynie", "east": 34, "north": 24 }
+  ]
+}

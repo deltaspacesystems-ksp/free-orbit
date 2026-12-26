@@ -1,0 +1,58 @@
+// Położenie na starcie: 21 czerwca 2026, z przybliżonych elementów orbity.
+{
+  "name": "Jowisz",
+  "radius": 69911000.0,
+  "surfaceGravity": 25.9203,
+  "orbit": {
+    "around": "slonce",
+    "distance": 778340816700.0,
+    "eccentricity": 0.04838624,
+    "inclination": 1.30439695,
+    "node": 357.451,
+    "periapsis": 274.255,
+    "phase": 108.263
+  },
+  "spin": {
+    "day": 35729.71135024859,
+    "tilt": 2.22,
+    "winterAt": 144.795,
+    "phase": 311.605
+  },
+  "maps": "jowisz",
+  "color": "#86847B",
+  "ground": "gas",
+  "gas": {
+    "cloudTop": 70000,
+    "cloudBottom": -50000,
+    "depth": 60,
+    "floor": -150000,
+    "storms": {
+      "contrast": 1,
+      "jet": 143,             // 515 km/h na równiku, NASA (Webb)
+      "thunderFrom": 40,      // Juno: pioruny przy biegunach, nie na równiku
+      "thunderTo": 90,
+      "thunderShare": 0.5,
+      // Wielka Czerwona Plama; rozmiar i miejsce jak na mapie z Cassini.
+      "spot": {
+        "latitude": -19, "longitude": -49,
+        "width": 11000000, "height": 7600000,
+        "tint": "#FFFFFF"
+      }
+    }
+  },
+  "atmosphere": {
+    "height": 600000,
+    "scaleHeight": 27000,
+    "density": 0.16,
+    "scatter": [0.07, 0.10, 0.17],
+    "haze": 0.05,
+    "wind": 0
+  },
+  "launchSites": [
+    { "name": "Nad chmurami Jowisza", "latitude": -15, "longitude": 0, "orbit": 700000 },
+    {
+      "name": "Wielka Czerwona Plama",
+      "latitude": -19, "longitude": -62, "orbit": 700000
+    }
+  ]
+}

@@ -73,17 +73,17 @@ static class Protocol
     /// <summary>Port, gdy gracz nie poda innego.</summary>
     public const int DefaultPort = 24680;
 
-    /// <summary>Rośnie przy każdej zmianie wiadomości.</summary>
-    public const int Version = 1;
+    /// <summary>Rośnie przy każdej zmianie wiadomości i fizyki.</summary>
+    public const int Version = 7;
 
     /// <summary>Najdłuższa wiadomość od gościa, bajty.</summary>
     public const int LongestFromGuest = 1024;
 
     /// <summary>
     /// Najdłuższa wiadomość od gospodarza, bajty: migawka pełnego świata
-    /// z zapasem.
+    /// ze stanem modów i zapasem.
     /// </summary>
-    public const int LongestFromHost = 1 << 18;
+    public const int LongestFromHost = 1 << 20;
 
     const int LongestName = 16;
 

@@ -3,7 +3,10 @@
   "radius": 800000,
   "surfaceGravity": 9.81,
   "launchSites": [            // skąd można startować
-    { "name": "Port Nova", "latitude": 0, "longitude": 0 }
+    {
+      "name": "Port Nova", "latitude": 0, "longitude": 0,
+      "complex": "port-nova", "clear": 900, "deck": 18, "deckRadius": 9
+    }
   ],
   "orbit": {                  // tylko położenie startowe, dalej liczy grawitacja wszystkich ciał
     "around": "slonce",

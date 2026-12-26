@@ -1,0 +1,54 @@
+// Położenie na starcie: 21 czerwca 2026, z przybliżonych elementów orbity.
+{
+  "name": "Neptun",
+  "radius": 24622000.0,
+  "surfaceGravity": 11.2745,
+  "orbit": {
+    "around": "slonce",
+    "distance": 4498396417000.0,
+    "eccentricity": 0.00859048,
+    "inclination": 1.77004347,
+    "node": 28.761,
+    "periapsis": 273.181,
+    "phase": 317.072
+  },
+  "spin": {
+    "day": 57995.99999589196,
+    "tilt": 28.03,
+    "winterAt": 216.212,
+    "phase": 90.511
+  },
+  "maps": "neptun",
+  "color": "#5B7886",
+  "ground": "gas",
+  "gas": {
+    "cloudTop": 50000,
+    "cloudBottom": -40000,
+    "depth": 60,
+    "floor": -100000,
+    "storms": {
+      "contrast": 0.55,
+      "jet": -400,
+      "thunderFrom": 20,      // Voyager 2: pioruny słabsze niż na Uranie
+      "thunderTo": 70,
+      "thunderShare": 0.15,
+      // Wielka Ciemna Plama z 1989 roku, Voyager 2: 13 000 x 6600 km.
+      "spot": {
+        "latitude": -20, "longitude": 18,
+        "width": 6500000, "height": 3300000,
+        "tint": "#A0AEDC"
+      }
+    }
+  },
+  "atmosphere": {
+    "height": 500000,
+    "scaleHeight": 19700,
+    "density": 0.45,
+    "scatter": [0.2, 0.45, 0.8],
+    "haze": 0.03,
+    "wind": 0
+  },
+  "launchSites": [
+    { "name": "Nad chmurami Neptuna", "latitude": -20, "longitude": 0, "orbit": 600000 }
+  ]
+}

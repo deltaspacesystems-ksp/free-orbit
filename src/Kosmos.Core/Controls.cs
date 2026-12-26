@@ -1,4 +1,5 @@
 using System.Numerics;
+using Kosmos.Interface;
 
 namespace Kosmos;
 
@@ -25,6 +26,9 @@ public enum Command
 
     /// <summary>Włącza lub wyłącza trzymanie w pionie.</summary>
     Vertical,
+
+    /// <summary>Odrzuca pracujący człon.</summary>
+    Stage,
 
     /// <summary>Lot od nowa.</summary>
     Restart,
@@ -59,8 +63,12 @@ public enum Command
 /// <param name="Y">Piksele od górnej krawędzi okna.</param>
 /// <param name="Pressed">Czy właśnie wciśnięto przycisk.</param>
 /// <param name="Released">Czy właśnie go puszczono.</param>
+/// <param name="Asked">
+/// Czy właśnie kliknięto prawym przyciskiem albo przytrzymano palec, żeby
+/// zapytać o to, co jest pod wskaźnikiem.
+/// </param>
 public readonly record struct Pointer(
-    float X, float Y, bool Pressed, bool Released);
+    float X, float Y, bool Pressed, bool Released, bool Asked = false);
 
 /// <summary>
 /// Stan sterowania w jednej klatce. Wypełnia go platforma: klawiatura i mysz
@@ -87,9 +95,12 @@ public readonly record struct Controls
     public float Zoom { get; init; }
 
     /// <summary>
-    /// Wpisane znaki, dla pól tekstowych; '\b' kasuje ostatni.
+    /// Wpisane znaki, dla pól tekstowych.
     /// </summary>
     public string? Typed { get; init; }
+
+    /// <summary>Wciśnięte klawisze edycji, też dla pól tekstowych.</summary>
+    public EditKeys Editing { get; init; }
 
     /// <summary>Wskaźnik, którym klika się interfejs.</summary>
     public Pointer Pointer { get; init; }

@@ -1,0 +1,12 @@
+{
+  "name": "Silnik Jerzyk",
+  "about": "Silnik samolotu rakietowego, z regulacją ciągu.",
+  "kind": "Engine",
+  "model": "silnik-jaskolka",
+  "length": 1.4,
+  "radius": 0.85,
+  "mass": 420,
+  "thrust": 270000,
+  "isp": 315,
+  "exit": 0.5
+}

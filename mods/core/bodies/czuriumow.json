@@ -1,0 +1,35 @@
+// Położenie na starcie: 21 czerwca 2026, z przybliżonych elementów orbity. Naprawdę ma kształt kaczki, tu jest kulą.
+{
+  "name": "67P Czuriumow-Gierasimienko",
+  "radius": 1650.0,
+  "surfaceGravity": 0.000244628,
+  "orbit": {
+    "around": "slonce",
+    "distance": 516995281400.0,
+    "eccentricity": 0.6497,
+    "inclination": 3.87,
+    "node": 293.307,
+    "periapsis": 22.15,
+    "phase": 204.677
+  },
+  "spin": {
+    "day": 44650.0,
+    "tilt": 52.0
+  },
+  "look": {
+    "lowland": "#2B2826",
+    "highland": "#4A4541",
+    "shallowWater": "#000000",
+    "deepWater": "#000000",
+    "ice": "#FFFFFF",
+    "landBias": 0.5,
+    "iceFrom": 2,
+    "seed": 31
+  },
+  "launchSites": [
+    {
+      "name": "Orbita komety Czuriumowa",
+      "latitude": 0, "longitude": 0, "orbit": 660
+    }
+  ]
+}
