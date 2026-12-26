@@ -13,7 +13,9 @@ Uruchamianie, budowa i mody: `README.md`. Rozmowa z autorem po polsku.
 - Zmiana w `Kosmos.Mods` zmienia układ zapisów gier z modami, więc podnosi
   `Protocol.Version`. `Engine.cs` i `Natives.Game.cs` zmieniać razem.
 - Vulkan 1.3 przez własne wiązania. Na iPhonie (IPA) przez MoltenVK.
-- Systemy: Windows, Linux (AppImage), potem iPhone. `Kosmos.Core` nie zależy
+- iPhone'a budują tylko GitHub Actions (`.github/workflows/ios.yml`); na tym
+  komputerze nie pobierać MoltenVK ani środowiska iOS.
+- Systemy: Windows, Linux (AppImage), iPhone. `Kosmos.Core` nie zależy
   od systemu; nowy komputer to nowa implementacja `IWindow`.
 - Fizyka to pełne n-body, bez stref wpływu. Światło też liczone z fizyki.
 - Zawartość gry to dane w `mods/`. Gra podstawowa jest zwykłym modem.
@@ -33,7 +35,16 @@ Uruchamianie, budowa i mody: `README.md`. Rozmowa z autorem po polsku.
   i `smoke.glsl`, `Fleet.cs` i `rocketspace.glsl`, `WakeFlow.cs`
   i `plasma.glsl`, `Gui.cs`, `gui.cpp`
   i `gui.glsl`, `SurfaceMap.cs` i `narzedzia/kmap.py`,
-  `RingSpot.cs` i `rings.glsl`. Zmieniać razem, a potem uruchomić `./shadery.ps1`.
+  `RingSpot.cs` i `rings.glsl`, `Relief.cs` i `relief.glsl`,
+  `Body.WildnessAt` i `wildnessAt` w `terrain.glsl`, `BuiltArea.cs`
+  i `builtUp` w `common.glsl`, `Model.cs`, `bryla.py` i `models.glsl`,
+  numery materiałów w `bryla.py` i `materials.glsl`, `ModelList.cs`
+  i `models.glsl`, `RockField.cs` i `glazy.py`, `Flames.cs`
+  i `plume.glsl`, `StarMap.cs`, `stars.glsl` i `niebo.py`, `Track.cs`
+  i `muzyka.py`, `AsteroidBelt.cs` i `pas.py`, `Orbit.cs`, `Spin.cs`
+  i `uklad.py` (pisze też `JplVectors.cs`), `Op` w `ModMethod.cs`
+  i `EmitFor` w `Compiler.cs`, `PhoneApp.cs` i `main.m`. Zmieniać
+  razem, a potem uruchomić `./shadery.ps1`.
 - Obraz ma działać też na zintegrowanej karcie (Intel UHD 620). Po zmianie
   shaderów porównać czas w wierszu `OBRAZ` z czasem sprzed zmiany.
 
@@ -71,12 +82,12 @@ Poniżej wszystkie zasady, przełożone na ten projekt.
 
 1. Wersja dla graczy: AppImage sprawdzony na prawdziwej karcie graficznej
    (dotąd tylko na programowej, lavapipe).
-2. Prawdziwy teren z map wysokości NASA: najpierw Księżyc, potem Mars
-   i Ziemia. Lądowanie na terenie, obrót planet. Mapa Księżyca to LDEM_64
-   z https://imbrium.mit.edu/DATA/LOLA_GDR/CYLINDRICAL/IMG/ : 23040 x 11520
-   liczb int16 little-endian, 0,5 m na jednostkę względem 1737,4 km, wiersze
-   od bieguna północnego, kolumny od południka 0 na wschód.
-3. Rakiety z części, człony, modele 3D i materiały PBR.
-4. Samoloty: podwozie, stery, momenty sił.
-5. Wersja na iPhone'a: okno, dotyk, budowanie IPA (wymaga macOS).
-6. Skrypty modów przez interpreter. Wiatr i prądy wewnątrz chmur.
+2. iPhone: sprawdzić na prawdziwym telefonie szybkość, pamięć i dotyk.
+3. Składanie własnych rakiet z części w grze. Człon z bocznymi rakietami na
+   paliwo stałe liczy się dziś jako jeden, uśredniony silnik.
+4. Kolizje z głazami i budynkami, prawdziwe zużycie prądu.
+5. Samoloty: podwozie, stery, momenty sił.
+6. Wiatr i prądy wewnątrz chmur.
+
+Repozytorium git leży na dysku E, `.git` to plik ze ścieżką. Duże dane też
+tylko na E: `E:/claude-projects/Kosmos-dane`.

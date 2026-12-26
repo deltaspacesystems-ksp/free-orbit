@@ -37,6 +37,39 @@ Po każdej zmianie w `shaders/`:
 ./shadery.ps1
 ```
 
+Dalsze przełączniki próby:
+
+| Przełącznik | Co robi |
+|---|---|
+| `--rakieta husarz` | wybiera rakietę |
+| `--czlon 2` | tyle członów już odpadło |
+| `--rozloz` | panele, anteny i spadochrony są rozłożone |
+| `--ciag` | leci na pełnym ciągu; bez tego nie ma paliwa |
+| `--mapa 3` | mapa układu z tym ciałem na środku, -1 to statek |
+| `--cel 4` | wybrane ciało, do którego leci |
+| `--skala 1` | stała dokładność obrazu, 0.3 do 2 |
+| `--dotyk` | przyrządy z telefonu na ekranie; działa też w grze |
+
+Każdy build i każdy test zwiększa numer w `numer-budowania.txt`, który gra
+pokazuje w menu.
+
+## Sterowanie
+
+| Klawisz | Co robi |
+|---|---|
+| W S A D Q E | obrót rakiety |
+| Shift, Ctrl | więcej i mniej ciągu; Z pełny, X zero |
+| Spacja | odrzuca pracujący człon |
+| 1 2 3 | trzymanie nosa: w stronę ruchu, przeciw niemu, pionowo |
+| , . | wolniejszy i szybszy czas |
+| M, Tab | mapa układu, następne ciało na środku |
+| F5, F9 | szybki zapis i powrót do niego |
+| Esc | pauza |
+
+Po najechaniu część rakiety dostaje obrys, a prawy przycisk otwiera jej menu.
+Na iPhonie są drążek, suwak ciągu i przycisk członu; dwa palce przybliżają,
+a przytrzymanie części to prawy przycisk.
+
 ## Układ przyrządów
 
 W pauzie „Ułóż przyrządy”: przeciągnij przyrząd tam, gdzie wolisz, a za prawy
@@ -86,7 +119,19 @@ linux/appimage.sh
 ```
 
 AppImage wymaga Vulkana 1.3, X11 albo XWayland i glibc 2.34 lub nowszego
-(pilnuje tego `src/Kosmos.Linux/glibc.c`). Wersji na iPhone'a jeszcze nie ma.
+(pilnuje tego `src/Kosmos.Linux/glibc.c`).
+
+iPhone i iPad z iOS 16 lub nowszym: plik IPA buduje GitHub po każdej zmianie
+(`.github/workflows/ios.yml`). Jest do pobrania po zalogowaniu na stronie
+przebiegu w zakładce Actions, w części Artifacts. Nie ma podpisu Apple, więc
+wgrywa się go programem, który podpisuje własnym Apple ID, na przykład
+AltStore albo Sideloadly. Na Macu z Xcode i MoltenVK to samo robi:
+
+```sh
+sh src/Kosmos.Phone/zbuduj.sh iphoneos folder-z-MoltenVK wynik
+```
+
+Mody wrzuca się na telefonie w aplikacji Pliki do folderu Free Orbit/mods.
 
 ## Budowa
 
@@ -102,6 +147,8 @@ AppImage wymaga Vulkana 1.3, X11 albo XWayland i glibc 2.34 lub nowszego
 | `src/Kosmos.Core/Vulkan` | własne wiązania Vulkana |
 | `src/Kosmos.Core/Desktop` | pętla gry i klawisze, wspólne dla komputerów |
 | `src/Kosmos.Windows`, `src/Kosmos.Linux` | samo okno danego systemu |
+| `src/Kosmos.Phone` | iPhone: okno, dźwięk i budowanie IPA |
+| `narzedzia` | przeliczanie map, orbit, nieba, muzyki i modeli |
 | `shaders` | GLSL i skompilowane `.spv`, wbudowywane w plik gry |
 | `mods/core` | gra podstawowa, ładowana tą samą drogą co mody |
 | `linux` | budowanie AppImage |
@@ -118,6 +165,7 @@ shader:
 
 | Shader | Co robi |
 |---|---|
+| `model.vert`, `model.frag` | części i budynki: siatki 3D z materiałami PBR |
 | `shadow.frag` | mapa cieni, które chmury rzucają na grunt i powietrze |
 | `volume.frag` | chmury, dym i powietrze w połowie rozdzielczości |
 | `smooth.frag` | łączy je z poprzednimi klatkami i usuwa szum |
@@ -127,6 +175,9 @@ shader:
 
 Rozdzielczość dobiera się sama do szybkości karty. Wiersz `OBRAZ`,
 który wypisuje `--proba` (w grze jest w menu), pokazuje jej bieżący ułamek i czas pracy karty nad klatką.
+
+Teren z bliska (`Relief.cs`, `relief.glsl`) dokłada do map kratery, skały
+i fakturę gruntu, a głazy (`RockField.cs`) to osobne siatki.
 
 Płomień (`Plume.cs`) liczy się z ciśnień: przy gruncie jest wąski, w próżni
 szeroki, a po uderzeniu w grunt rozlewa się na boki. Dym (`SmokeTrail.cs`)
@@ -170,6 +221,7 @@ mods/moj-mod/
   bodies/nova.json      <- nazwa jak w core: zmienia tylko podane pola
   bodies/mini.json      <- nowa nazwa: nowe ciało
   rockets/ciezka.json
+  parts/  sites/  models/  maps/  music/  sky/
 ```
 
 `mod.json`:
@@ -197,6 +249,18 @@ mods/moj-mod/
   leci nosem do przodu, a goła potrafi się przewrócić. `dryCenter` to środek
   masy bez paliwa (0 podstawa, 1 czubek, zwykle 0.42), a `sideLimit` to siła
   z boku w niutonach, która łamie kadłub (zwykle 0,6 ciągu).
+- `parts/` to części: `kind`, `model`, `length` i `radius` w metrach, `mass`
+  i `fuel` w kilogramach, a dla silników `thrust`, `isp`, `exit` (promień
+  wylotu), `nozzles` i `flame`. Wszystkie pola opisuje `Part.cs`.
+- Rakieta to lista `parts` od dołu. `stage` mówi, z którym członem część
+  odpada (0 = nigdy), `copies` i `ring` rozstawiają kopie wokół osi, a `up`
+  wiesza część z boku na tej wysokości.
+- `sites/` to miejsca startu: ciało, szerokość, długość i lista `buildings`
+  z położeniem w metrach na wschód i północ od środka platformy. Pola
+  opisuje `Site.cs`.
+- Modele `.model` pisze `narzedzia/modele/bryla.py`, muzykę `.music`
+  `narzedzia/muzyka.py`, niebo `.sky` `narzedzia/niebo.py`, a pas planetoid
+  `.belt` `narzedzia/pas.py`.
 - `orbit` to położenie startowe. Dalej ciało prowadzi grawitacja, więc zbyt
   ciasny układ może się rozpaść.
 
@@ -205,7 +269,7 @@ mods/moj-mod/
 Mod może mieć też kod: zwykłe pliki DLL w folderze `code/`. Gra nie oddaje
 ich systemowi, tylko wykonuje własnym interpreterem. Dzięki temu ten sam plik
 działa w Windows i Linuksie, a na iPhonie, gdzie wczytywanie DLL jest
-zabronione, ma działać bez zmian (tam jeszcze nie sprawdzono).
+zabronione, działa bez zmian.
 
 Gotowy przykład jest w `przyklady/miekkie-ladowanie`:
 
@@ -248,6 +312,14 @@ public sealed class FuelGauge : Mod
 - Kod może mieć do 8 modów naraz.
 
 ## Źródła danych
+
+Orbity, obroty i masy: NASA/JPL Horizons, Small-Body Database i jądra NAIF
+(pck00011, gm_de440), na dzień 1 lipca 2026. Testy porównują tor ciał
+z wektorami JPL po 30 dniach. Położenia planetoid pasa: JPL SBDB.
+
+Niebo: NASA/Goddard Space Flight Center Scientific Visualization Studio,
+Deep Star Maps 2020, https://svs.gsfc.nasa.gov/4851. Gwiazdy z katalogów
+Hipparcos-2, Tycho-2 i Gaia DR2 (ESA/Gaia/DPAC).
 
 Mapy w `mods/core/maps` powstały z danych publicznych, przeliczonych przez
 `narzedzia/mapy.py`:
@@ -298,5 +370,16 @@ licencji SIL OFL 1.1, której treść jest w `shaders/*.LICENSE.txt`.
 
 Interfejs rysuje Dear ImGui 1.93.1 (licencja MIT) z `zewnetrzne/imgui`,
 wkompilowany w grę. Budowa, także w Debug, wymaga więc kompilatora C++.
+
+## Muzyka
+
+Wszystkie utwory: Kevin MacLeod (https://incompetech.com), licencja Creative
+Commons Uznanie autorstwa 4.0, https://creativecommons.org/licenses/by/4.0/:
+„Clean Soul”, „Deep Haze”, „Dreams Become Real”, „Echoes of Time”, „Floating
+Cities”, „Frozen Star”, „Impact Lento” i „Lightless Dawn”. Zmieniony jest tylko
+format pliku. Gra pokazuje tytuł i autora, gdy utwór się zaczyna.
+
+Na iPhonie Vulkana tłumaczy na Metal MoltenVK (Khronos Group, licencja
+Apache 2.0).
 
 Kod gry nie ma na razie licencji: wszystkie prawa zastrzeżone.
