@@ -41,6 +41,7 @@ sealed unsafe class PhoneWindow : IWindow
     public int Width { get; private set; }
     public int Height { get; private set; }
     public int SideInset { get; private set; }
+    public int IslandSide { get; private set; }
     public PlayerInput Input { get; } = new();
     public TouchPad Touch { get; }
 
@@ -67,9 +68,10 @@ sealed unsafe class PhoneWindow : IWindow
                 $"Vulkan: błąd {result} przy tworzeniu powierzchni");
     }
 
-    public void Resize(int width, int height, int inset) =>
-        events.Enqueue(
-            () => (Width, Height, SideInset) = (width, height, inset));
+    public void Resize(int width, int height, int inset, int island) =>
+        events.Enqueue(() =>
+            (Width, Height, SideInset, IslandSide) =
+                (width, height, inset, island));
 
     public void Report(long finger, TouchPhase phase, float x, float y) =>
         events.Enqueue(() => Touch.Touch(finger, phase, x, y));

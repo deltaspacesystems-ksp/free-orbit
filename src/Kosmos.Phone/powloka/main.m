@@ -9,7 +9,7 @@ void fo_start(
     void* layer, int width, int height, const char* documents,
     int count, char** arguments, void (*ended)(const char*));
 int fo_test(int count, char** arguments);
-void fo_resize(int width, int height, int inset);
+void fo_resize(int width, int height, int inset, int island);
 void fo_touch(int64_t finger, int phase, float x, float y);
 void fo_type(uint16_t character);
 int fo_typing(void);
@@ -42,6 +42,7 @@ static void Ended(const char* problem) {
 
 @implementation GameView {
     BOOL started;
+    UIInterfaceOrientation placed;
 }
 
 + (Class)layerClass { return CAMetalLayer.class; }
@@ -52,8 +53,22 @@ static void Ended(const char* problem) {
     self.contentScaleFactor =
         MIN(UIScreen.mainScreen.scale, MostPixelsPerPoint);
     [NSTimer scheduledTimerWithTimeInterval:0.1 repeats:YES
-        block:^(NSTimer* timer) { [self showKeyboardWhenNeeded]; }];
+        block:^(NSTimer* timer) {
+            [self showKeyboardWhenNeeded];
+            // Obrót o pół obrotu nie zmienia rozmiaru, więc iOS o nim milczy.
+            if (self->placed != [self turned]) [self setNeedsLayout];
+        }];
     return self;
+}
+
+- (UIInterfaceOrientation)turned {
+    return self.window.windowScene.interfaceOrientation;
+}
+
+// Telefony z wcięciem zamiast wyspy zostawiają z boku najwyżej 50 punktów.
+- (int)islandWithInset:(CGFloat)inset {
+    if (inset < 55) return 0;
+    return placed == UIInterfaceOrientationLandscapeRight ? -1 : 1;
 }
 
 - (void)layoutSubviews {
@@ -75,7 +90,9 @@ static void Ended(const char* problem) {
     // Wyspa z kamerą jest raz po lewej, raz po prawej, więc miejsce zostaje
     // po obu stronach i nic nie skacze przy obracaniu telefonu.
     UIEdgeInsets safe = self.safeAreaInsets;
-    fo_resize(width, height, MAX(safe.left, safe.right) * scale);
+    CGFloat inset = MAX(safe.left, safe.right);
+    placed = [self turned];
+    fo_resize(width, height, inset * scale, [self islandWithInset:inset]);
 }
 
 - (void)safeAreaInsetsDidChange {

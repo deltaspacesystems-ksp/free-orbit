@@ -169,7 +169,7 @@ sealed class FlightScreen(
         craft.SkinTemperature > Hot * craft.Rocket.HeatLimit;
 
     // Mało w akumulatorach i dalej ubywa.
-    static bool LowCharge(Craft craft) =>
+    internal static bool LowCharge(Craft craft) =>
         craft.Rocket.Battery.Capacity > 0 && craft.ChargeShare < 0.1
             && craft.Grid.Amps > 0;
 
@@ -240,7 +240,7 @@ sealed class FlightScreen(
                 $"Mach {craft.Mach:F1}");
     }
 
-    static double FuelLeft(Craft craft) => craft.Rocket.FuelMass > 0
+    internal static double FuelLeft(Craft craft) => craft.Rocket.FuelMass > 0
         ? craft.Fuel / craft.Rocket.FuelMass
         : 0;
 

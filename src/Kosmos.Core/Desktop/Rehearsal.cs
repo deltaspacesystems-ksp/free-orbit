@@ -139,6 +139,7 @@ sealed record Rehearsal(
         Directory.CreateDirectory(Folder);
         if (Scale is { } scale) renderer.KeepScale(scale);
         game.SideInset = Inset;
+        game.IslandSide = Inset > 0 ? -1 : 0;
         game.Rehearse(
             Height * 1000, Speed, double.DegreesToRadians(Lean), Weather,
             Site, Star, Rocket, Dropped, Open, Burn);

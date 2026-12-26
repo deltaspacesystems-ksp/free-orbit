@@ -21,6 +21,11 @@ public interface IWindow : IDisposable
     /// </summary>
     int SideInset => 0;
 
+    /// <summary>
+    /// Gdzie jest wyspa z kamerą: -1 po lewej, 1 po prawej, 0 = nie ma.
+    /// </summary>
+    int IslandSide => 0;
+
     /// <summary>To, co robi gracz; wypełnia je okno.</summary>
     PlayerInput Input { get; }
 

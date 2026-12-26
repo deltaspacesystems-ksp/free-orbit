@@ -97,10 +97,11 @@ static unsafe class PhoneApp
     /// <summary>
     /// Ekran się obrócił albo zmienił rozmiar; inset to pas przy krótszych
     /// krawędziach zajęty przez wyspę z kamerą. Wszystko w pikselach.
+    /// island mówi, po której stronie jest wyspa: -1, 1 albo 0 = nie ma.
     /// </summary>
     [UnmanagedCallersOnly(EntryPoint = "fo_resize")]
-    static void Resize(int width, int height, int inset) =>
-        window?.Resize(width, height, inset);
+    static void Resize(int width, int height, int inset, int island) =>
+        window?.Resize(width, height, inset, island);
 
     /// <summary>Ruch palca; phase jak w <see cref="TouchPhase"/>.</summary>
     [UnmanagedCallersOnly(EntryPoint = "fo_touch")]

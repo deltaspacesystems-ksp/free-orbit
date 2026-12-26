@@ -119,6 +119,11 @@ public sealed class Game
     /// </summary>
     public int SideInset { get; set; }
 
+    /// <summary>
+    /// Wyspa z kamerą: -1 po lewej, 1 po prawej, 0 = nie ma.
+    /// </summary>
+    public int IslandSide { get; set; }
+
     /// <summary>Najkrótszy czas klatki, s; 0 = dyktuje go ekran.</summary>
     public float ShortestFrame =>
         settings[Option.FrameRate] is > 0 and var rate ? 1f / rate : 0;
@@ -809,6 +814,8 @@ public sealed class Game
         Touch?.Draw(
             ui, screen == Screen.Flight && !ship.Crashed && !mapOpen,
             throttle);
+        if (screen == Screen.Flight && !ship.Crashed)
+            Island.Draw(ui, IslandSide, ship);
         DrawStatistics();
         if (notice.Left > 0)
             ui.Text(

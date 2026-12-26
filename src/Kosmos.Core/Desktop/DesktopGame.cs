@@ -105,6 +105,7 @@ public static class DesktopGame
             var elapsed = Stopwatch.GetElapsedTime(lastFrame, now);
             lastFrame = now;
             game.SideInset = window.SideInset;
+            game.IslandSide = window.IslandSide;
             game.Frame(
                 (float)elapsed.TotalSeconds,
                 window.Input.TakeControls(),

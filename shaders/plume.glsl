@@ -25,6 +25,11 @@ const vec3 GAS_LIGHT[5] = vec3[](
 // W próżni zostaje blade, chłodne światło wzbudzonej pary i CO.
 const vec3 THIN_LIGHT = vec3(0.75, 0.85, 1.25);
 
+// Diamenty: ten sam gaz, tylko gorętszy.
+const vec3 SHOCK_LIGHT[5] = vec3[](
+    vec3(26.0, 15.0, 7.5), vec3(12.0, 13.0, 21.0), vec3(26.0, 17.0, 10.0),
+    vec3(18.0, 11.0, 9.0), vec3(0.0));
+
 // Dopalanie na brzegu, gdzie gaz miesza się z tlenem.
 const vec3 EDGE_LIGHT[5] = vec3[](
     vec3(9.0, 2.5, 0.35), vec3(2.2, 0.8, 0.40), vec3(14.0, 5.5, 1.3),
@@ -79,18 +84,21 @@ vec3 sootLight(float heat) {
         : mix(warm, hot, heat * 2.0 - 1.0);
 }
 
-// Diamenty uderzeniowe: skośne fale zbiegają się na osi w jasny dysk Macha.
-// Stoją w miejscu, choć gaz przez nie pędzi.
+// Diamenty uderzeniowe: gaz ściśnięty na osi rozbłyska i gaśnie z prądem,
+// więc każdy jest kroplą zwężającą się w dół, a nie krążkiem. Mieszanie
+// z powietrzem rozmywa i gasi kolejne, dlatego widać tylko kilka.
 float shockLight(float way, float across) {
     float cell = way / flow.cell;
-    float phase = fract(cell);
-    float line = abs(1.0 - phase / 0.82) * 0.8;
-    float along = (phase - 0.82) / (phase < 0.82 ? 0.04 : 0.20);
-    float side = across / 0.32;
-    float disk = exp(-along * along - side * side * side * side);
-    float off = (across - line) / 0.08;
-    return flow.shock * exp(-cell * 0.35)
-        * (4.0 * disk + 0.7 * exp(-off * off));
+    float worn = 1.0 + 0.30 * cell;
+    float light = 0.0;
+    // Rozmyte sąsiednie diamenty zachodzą na siebie.
+    for (float i = max(floor(cell) - 1.0, 0.0); i <= floor(cell) + 1.0; i++) {
+        float along = cell - i - 0.75;
+        float glow = along / ((along < 0.0 ? 0.13 : 0.34) * worn);
+        float side = across / mix(0.42, 0.20, clamp(along + 0.3, 0.0, 1.0));
+        light += exp(-glow * glow - side * side) * exp(-0.55 * i) / worn;
+    }
+    return flow.shock * light;
 }
 
 // Odległość od strumieni w promieniach jednego. Pola wszystkich dysz sumują
@@ -161,11 +169,14 @@ vec4 gasLight(Gas gas, float shocked, float heated) {
     vec3 own = kind == ION
         ? GAS_LIGHT[kind]
         : mix(THIN_LIGHT, GAS_LIGHT[kind], 0.25 + 0.75 * flow.burning);
-    light += own * smoothEdge * gas.dense * (0.25 + gas.knot)
+    // Rdzeń jest gorętszy i dłużej się trzyma, włókna widać i w nim.
+    float core = 1.6 * exp(-gas.across * gas.across * 7.0)
+        * mix(0.6, 1.4, strands) * flow.burning;
+    light += own * (smoothEdge + core) * gas.dense * (0.25 + gas.knot)
         * mix(0.35, 1.0, flow.burning)
         * (1.0 - smoothstep(0.2, 1.0, age)) / flow.together;
     if (shocked > 0.0)
-        light += (kind == ION ? vec3(0.0) : vec3(9.0, 6.3, 4.6))
+        light += SHOCK_LIGHT[kind] * mix(0.7, 1.3, strands)
             * shocked * shockLight(gas.way, gas.across)
             * min(gas.dense, 1.0) / flow.together;
     return vec4(light, cover);
