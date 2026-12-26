@@ -18,7 +18,9 @@ struct ModelInstance {
     float marked;
     float seed;
     float own;
-    float unused;
+    float pivot;        // poniżej tej wysokości odchyla się dysza, m
+    vec2 swivel;        // o ile idzie w bok na metr w dół
+    vec2 unused;
 };
 
 layout(set = 0, binding = 19, std430) readonly buffer ModelVertices {
@@ -34,6 +36,13 @@ layout(set = 0, binding = 20, std430) readonly buffer ModelsNow {
 vec3 turned(vec4 rotation, vec3 v) {
     vec3 axis = rotation.xyz;
     return v + 2.0 * cross(axis, cross(axis, v) + rotation.w * v);
+}
+
+// Punkt modelu po wychyleniu dysz. Przy tak małych kątach ukos wygląda jak
+// obrót każdej dyszy wokół jej własnego przegubu.
+vec3 swivelled(ModelInstance model, vec3 point) {
+    point.xz += model.swivel * min(point.y - model.pivot, 0.0);
+    return point;
 }
 
 vec3 unpackNormal(uint bits) {

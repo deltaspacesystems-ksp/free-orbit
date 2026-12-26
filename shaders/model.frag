@@ -67,6 +67,9 @@ void main() {
     vec3 toStar = scene.bodies[scene.bodyCount - 1].toStar;
     vec3 ray = normalize(inPoint);
     vec3 plain = normalize(inNormal);
+    // Tkanina to jedna warstwa, którą widać z obu stron.
+    bool cloth = inKind.x == FABRIC;
+    if (cloth && dot(plain, ray) > 0.0) plain = -plain;
     float at = length(inPoint);
     float slant = max(abs(dot(ray, plain)), 0.25);
     float pixel = max(at * scene.pixelAngle / slant, 1e-5);
@@ -103,6 +106,11 @@ void main() {
         + min(
             fresnel * star * sparkle(nh, max(nl, 1e-3), nv, rough),
             vec3(BRIGHTEST_SHINE));
+
+    // Cienki nylon prześwieca od strony słońca.
+    if (cloth && facing < 0.0)
+        light += matte / PI * inStar * -facing * 0.45
+            * modelLight(inPoint, -plain, toStar);
 
     float upward = dot(normal, up) * 0.5 + 0.5;
     light += matte * open * mix(inGround, inSky, upward);

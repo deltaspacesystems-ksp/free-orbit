@@ -242,12 +242,15 @@ static class ContentRules
         range.Check("thrust", part.Thrust, 0, 1e10);
         range.Check("isp", part.Isp, part.Thrust > 0 ? 1 : 0, 1e7);
         range.Check("exit", part.Exit, 0, 20);
+        range.Check("gimbal", part.Gimbal ?? 0, 0, 30);
         if (part.Nozzles.Length > Flames.MostNozzles
             || part.Nozzles.Any(place => place is not { Length: 3 }
                 || place.Any(n => !(Math.Abs(n) <= 50))))
             throw new InvalidDataException(
                 "nozzles to najwyżej 10 miejsc [x, y, z] do 50 m od osi");
         range.Check("openDrag", part.OpenDrag, 0, 1e5);
+        range.Check(
+            "canopies", part.Canopies, 1, Chutes.MostCanopies);
         range.Check("charge", part.Charge, 0, 1e9);
         range.Check("power", part.Power, -1e7, 1e7);
         range.Check("volts", part.Volts, 1, 1e5);

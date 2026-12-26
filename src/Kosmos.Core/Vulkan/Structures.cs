@@ -582,6 +582,14 @@ unsafe struct FenceCreateInfo()
     public FenceFlags flags;
 }
 
+unsafe struct MemoryBarrier()
+{
+    readonly StructureType sType = StructureType.MemoryBarrier;
+    public void* pNext;
+    public AccessFlags srcAccessMask;
+    public AccessFlags dstAccessMask;
+}
+
 unsafe struct ImageMemoryBarrier()
 {
     readonly StructureType sType = StructureType.ImageMemoryBarrier;

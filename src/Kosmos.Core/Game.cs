@@ -93,6 +93,7 @@ public sealed class Game
     byte stage;             // ile członów gracz kazał odrzucić
     UInt128 switches;       // przełączone części, jak w CraftInput
     double untilTick;       // sekundy gry jeszcze nieprzerobione na takty
+    readonly CameraShake shake = new();
     float clock, crashAge;
     float frameTime = 1 / 60f;      // s, uśredniony
     Forecast forecast = Forecast.Cumulus;
@@ -161,7 +162,7 @@ public sealed class Game
         this.content = content;
         this.music = music;
         models = new(content);
-        renderer.LoadModels([.. content.Models.Values]);
+        renderer.LoadModels(models.All);
         (byte[] stars, byte[] milkyWay) =
             content.Sky?.Read() ?? StarMap.Empty();
         renderer.LoadSky(stars, milkyWay);
@@ -270,6 +271,7 @@ public sealed class Game
         partMenu.Close();
         untilTick = 0;
         crashAge = 0;
+        shake.Rest(ship.Load);
         smoke.Clear();
         renderer.ForgetPast();
     }
@@ -687,15 +689,36 @@ public sealed class Game
         ui.Begin(controls, seconds);
         ContinueJoining();
         MoveCamera(seconds, controls);
+        MakeNoise();
         if (!Halted || session.Shared)
         {
             clock = (clock + seconds) % 1000;
             Steer(seconds, screen == Screen.Flight ? controls : default);
             AdvanceWorld(seconds);
+            shake.Feel(ship.Crashed ? 0 : ship.Load, seconds);
         }
         if (!renderer.Begin(width, height)) return;
         Render();
         renderer.End();
+    }
+
+    // Najgłośniejsza z rakiet; w menu i w pauzie cisza.
+    void MakeNoise()
+    {
+        const float fromMap = 0.35f;    // na mapie tylko w tle
+        EngineTone loudest = EngineTone.Silent;
+        if (!InMenu && !Halted)
+            foreach (Craft craft in world.Crafts)
+            {
+                double away = flightCamera.Distance
+                    + (craft.Position - ship.Position).Length;
+                EngineTone tone = craft.Reference == ship.Reference
+                    ? EngineTone.Of(craft, away) : EngineTone.Silent;
+                if (tone.Level > loudest.Level) loudest = tone;
+            }
+        music.Engines.Volume = settings[Option.Engines] / 100f;
+        music.Engines.Tone = mapOpen
+            ? loudest with { Level = loudest.Level * fromMap } : loudest;
     }
 
     bool InMenu => Behind is Screen.Menu or Screen.Network;
@@ -763,6 +786,7 @@ public sealed class Game
             FollowSession();
         }
         fleet.Update(world, seconds);
+        models.Chutes.Update(world, seconds);
         if (session.Ended is { } reason)
         {
             Leave();
@@ -799,7 +823,9 @@ public sealed class Game
         View view = mapOpen
             ? mapCamera.LookAt(
                 FocusPlace + mapLag, state.Positions[ship.Slot], aspect)
-            : flightCamera.LookAt(ship, state, aspect);
+            : shake.Shaken(
+                flightCamera.LookAt(ship, state, aspect),
+                InMenu ? 0 : settings[Option.Shake] / 100.0);
         // W menu rakieta stoi na środku tego, co zostaje obok arkusza.
         if (InMenu)
             view = view.Aside(

@@ -100,6 +100,21 @@ public sealed record PartType
         init;
     }
 
+    /// <summary>
+    /// O ile stopni wychyla się dysza; bez tego pola 5 u silnika na paliwo
+    /// ciekłe i 0 u reszty.
+    /// </summary>
+    public double? Gimbal { get; init; }
+
+    /// <summary>Wysokość przegubu dyszy nad jej wylotem, m.</summary>
+    [JsonIgnore]
+    internal float Pivot => (float)(0.7 * Length);
+
+    /// <summary>Sinus tego kąta.</summary>
+    [JsonIgnore]
+    internal double GimbalSine => Portable.Sin(double.DegreesToRadians(
+        Gimbal ?? (Kind == PartKind.Engine ? 5 : 0)));
+
     /// <summary>Paliwo, od którego zależy wygląd płomienia.</summary>
     public FlameKind Flame { get; init; }
 
@@ -134,8 +149,19 @@ public sealed record PartType
     /// <summary>Wysięg statecznika od kadłuba.</summary>
     public double FinSpan { get; init; }
 
+    // Współczynnik oporu okrągłej czaszy względem pola tkaniny.
+    const double CanopyDrag = 0.75;
+
     /// <summary>Opór po otwarciu, Cd razy pole czaszy, m².</summary>
     public double OpenDrag { get; init; }
+
+    /// <summary>Na ile czasz jest podzielony; bez tego pola jedna.</summary>
+    public int Canopies { get => Math.Max(field, 1); init; }
+
+    /// <summary>Średnica rozłożonej tkaniny jednej czaszy, m.</summary>
+    [JsonIgnore]
+    internal double CanopyDiameter => Math.Sqrt(
+        OpenDrag / CanopyDrag / Canopies * 4 / Math.PI);
 
     /// <summary>Temperatura, którą wytrzymuje, K; 0 = 1500.</summary>
     public double HeatLimit { get => field == 0 ? 1500 : field; init; }

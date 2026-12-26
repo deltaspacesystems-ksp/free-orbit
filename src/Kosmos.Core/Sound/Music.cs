@@ -2,7 +2,7 @@ namespace Kosmos.Sound;
 
 /// <summary>
 /// Gra utwory jeden po drugim, w losowej kolejności i z przerwami, na
-/// osobnym wątku. Bez głośnika albo utworów po prostu jest cicho.
+/// osobnym wątku, a pod nimi huk silników. Bez głośnika jest cicho.
 /// </summary>
 public sealed class Music : IDisposable
 {
@@ -14,6 +14,9 @@ public sealed class Music : IDisposable
     volatile bool stopping, skipping;
     volatile float volume = 0.5f;
     volatile Track? playing;
+
+    /// <summary>Huk silników, grany razem z muzyką i w przerwach.</summary>
+    internal EngineSound Engines { get; } = new();
 
     /// <summary>Utwór, który właśnie gra; brak = przerwa.</summary>
     public Track? Playing => playing;
@@ -39,7 +42,7 @@ public sealed class Music : IDisposable
     public Music(IEnumerable<Track> tracks, Func<ISpeaker?>? openSpeaker)
     {
         this.tracks = [.. tracks];
-        if (this.tracks.Length == 0 || openSpeaker == null) return;
+        if (openSpeaker == null) return;
         thread = new(() => Run(openSpeaker))
         {
             IsBackground = true, Name = "Muzyka",
@@ -61,6 +64,11 @@ public sealed class Music : IDisposable
             Track? last = null;
             while (!stopping)
             {
+                if (tracks.Length == 0)
+                {
+                    Rest(LongestPause, speaker);
+                    continue;
+                }
                 Track next = tracks[dice.Next(tracks.Length)];
                 if (next == last && tracks.Length > 1) continue;
                 last = next;
@@ -86,33 +94,42 @@ public sealed class Music : IDisposable
         skipping = false;
         float loud = 0;
         Span<float> samples = stackalloc float[2 * Track.Hop];
-        Span<short> ready = stackalloc short[2 * Track.Hop];
         while (!stopping && track.Read(samples))
         {
             // Głośność płynie przez całe okno, bo skok byłby trzaskiem.
             float from = loud, target = skipping ? 0 : volume;
             loud += Math.Clamp(target - loud, -change, change);
-            for (int i = 0; i < ready.Length; i++)
-            {
-                float now = float.Lerp(from, loud, (i / 2) / (float)Track.Hop);
-                ready[i] = (short)(Math.Clamp(samples[i] * now, -1, 1)
-                    * short.MaxValue);
-            }
-            speaker.Play(ready);
+            for (int i = 0; i < samples.Length; i++)
+                samples[i] *= float.Lerp(
+                    from, loud, (i / 2) / (float)Track.Hop);
+            Send(samples, speaker);
             if (skipping && loud <= 0) break;
         }
         playing = null;
         track.Close();
     }
 
+    // Dokłada silniki i oddaje całość głośnikowi.
+    void Send(Span<float> samples, ISpeaker speaker)
+    {
+        Engines.AddTo(samples);
+        Span<short> ready = stackalloc short[samples.Length];
+        for (int i = 0; i < ready.Length; i++)
+            ready[i] = (short)(Math.Clamp(samples[i], -1, 1)
+                * short.MaxValue);
+        speaker.Play(ready);
+    }
+
     void Rest(int seconds, ISpeaker speaker)
     {
-        Span<short> silence = stackalloc short[2 * Track.Hop];
-        silence.Clear();
+        Span<float> silence = stackalloc float[2 * Track.Hop];
         int windows = skipping ? 0 : seconds * Track.Rate / Track.Hop;
         skipping = false;
         for (int i = 0; i < windows && !stopping && !skipping; i++)
-            speaker.Play(silence);
+        {
+            silence.Clear();
+            Send(silence, speaker);
+        }
     }
 
     /// <summary>Ucisza i czeka, aż głośnik się zamknie.</summary>

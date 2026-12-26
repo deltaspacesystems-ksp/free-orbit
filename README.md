@@ -52,6 +52,8 @@ Dalsze przełączniki próby:
 | `--telefon` | zwykłe ustawienia takie jak na telefonie |
 | `--pas 118` | tyle pikseli z boku zasłania wyspa z kamerą |
 | `--ekran ustawienia` | pokazuje ten ekran albo `pauza` |
+| `--ster 1` | trzymany ster pochylenia, -1 do 1 |
+| `--odrzuc` | odrzuca człon przed pierwszym obrazem |
 | `--obrot 2` | kamera obraca się o tyle stopni na klatkę |
 
 Każdy build i każdy test zwiększa numer w `numer-budowania.txt`, który gra
@@ -278,6 +280,10 @@ mods/moj-mod/
 - Rakieta to lista `parts` od dołu. `stage` mówi, z którym członem część
   odpada (0 = nigdy), `copies` i `ring` rozstawiają kopie wokół osi, a `up`
   wiesza część z boku na tej wysokości.
+- `gimbal` to wychylenie dysz w stopniach, zwykle 5; to one skręcają rakietę
+  pod ciągiem. `canopies` dzieli spadochron na czasze z liczonej tkaniny.
+- Odrzucony człon leci dalej sam. Zostaje ich najwyżej 16, a przy
+  przyspieszonym czasie te, które wpadają w powietrze, znikają.
 - `sites/` to miejsca startu: ciało, szerokość, długość i lista `buildings`
   z położeniem w metrach na wschód i północ od środka platformy. Pola
   opisuje `Site.cs`.

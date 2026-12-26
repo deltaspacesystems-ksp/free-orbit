@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using Kosmos.Network;
 using Kosmos.Sound;
 
 namespace Kosmos;
@@ -56,6 +57,7 @@ public static partial class SelfCheck
 
     static void CheckMusic(Content core)
     {
+        CheckEngineSound(core);
         var samples = new float[2 * Track.Hop];
         foreach (Track track in core.Tracks.Values.OrderBy(t => t.Title))
         {
@@ -82,5 +84,61 @@ public static partial class SelfCheck
                     + $"{20 * Math.Log10(loud):F0} dB, "
                     + $"szczyt {20 * Math.Log10(loudest):F0} dB");
         }
+    }
+
+    // Średnia głośność i szczyt po rozkręceniu się głosu.
+    static (double Loud, double Peak) Listen(EngineTone tone)
+    {
+        var engines = new EngineSound { Tone = tone };
+        var samples = new float[2 * Track.Hop];
+        double energy = 0, peak = 0;
+        const int windows = 120, first = 40;
+        for (int i = 0; i < windows; i++)
+        {
+            Array.Clear(samples);
+            engines.AddTo(samples);
+            if (i < first) continue;
+            energy += samples.Sum(sample => (double)sample * sample);
+            peak = Math.Max(peak, samples.Max(Math.Abs));
+        }
+        return (
+            Math.Sqrt(energy / ((windows - first) * samples.Length)), peak);
+    }
+
+    static void CheckEngineSound(Content core)
+    {
+        var world = new World(core);
+        Loadout at = LaunchFrom(world, "husarz");
+        Craft craft = world.Spawn(at.RocketId, at.Body, at.Site);
+        EngineTone off = EngineTone.Of(craft, 100);
+        world.Apply(craft.Id, new(default, 1));
+        EngineTone near = EngineTone.Of(craft, 100);
+        EngineTone far = EngineTone.Of(craft, 3000);
+        (double loud, double peak) = Listen(near);
+        double quiet = Listen(far).Loud;
+        Check(
+            "silniki słychać, a z daleka ciszej i głucho",
+            off.Level == 0 && Listen(off).Peak == 0
+                && loud is > 0.05 and < 0.5 && peak < 1
+                && quiet < loud / 3 && far.Bright < near.Bright / 2,
+            $"{20 * Math.Log10(loud):F0} dB, z 3 km "
+                + $"{20 * Math.Log10(quiet):F0} dB, "
+                + $"huk {near.Pitch:F0} Hz");
+
+        var shake = new CameraShake();
+        shake.Rest(1);
+        for (int i = 0; i < 60; i++) shake.Feel(1, 1 / 60.0);
+        double calm = shake.Size;
+        for (int i = 0; i < 240; i++) shake.Feel(4, 1 / 60.0);
+        double pressed = shake.Size;
+        shake.Feel(0, 1 / 60.0);
+        double jolted = shake.Size;
+        for (int i = 0; i < 240; i++) shake.Feel(0, 1 / 60.0);
+        Check(
+            "przeciążenie trzęsie kamerą, a spokojny lot nie",
+            calm < 1e-6 && pressed > 0.002 && jolted > pressed
+                && shake.Size < 1e-4,
+            $"4 g: {1000 * pressed:F1} mrad, "
+                + $"szarpnięcie: {1000 * jolted:F1} mrad");
     }
 }

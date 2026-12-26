@@ -66,7 +66,8 @@ void main() {
     outLocal = vertex.point;
     outLocalNormal = unpackNormal(vertex.normal);
     outPoint = model.place
-        + turned(model.rotation, vertex.point) * model.scale;
+        + turned(model.rotation, swivelled(model, vertex.point))
+            * model.scale;
     outNormal = turned(model.rotation, outLocalNormal);
     outPlace = vertex.place;
     vec4 color = unpackUnorm4x8(vertex.color);

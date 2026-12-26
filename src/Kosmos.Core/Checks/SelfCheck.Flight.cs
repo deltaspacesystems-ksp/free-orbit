@@ -10,6 +10,9 @@ public static partial class SelfCheck
     {
         foreach (string rocket in core.Rockets.Keys) CheckLaunch(core, rocket);
         CheckWings(core);
+        CheckStaging(core);
+        CheckGimbal(core);
+        CheckChutes(core);
         CheckBalance(core);
         CheckTumble(core);
     }
@@ -98,21 +101,147 @@ public static partial class SelfCheck
             + East(craft) * Portable.Cos(pitch);
     }
 
+    // Człon po odrzuceniu ma lecieć dalej sam, a pęd i masa nie znikają.
+    static void CheckStaging(Content core)
+    {
+        var world = new World(core);
+        Craft craft = world.Spawn(
+            "orlik", IndexOf(world.System, "Ziemia"));
+        Vector3D up = craft.Position.Unit;
+        craft.Place(
+            craft.Reference, up * (craft.Body.Radius + 300_000),
+            craft.Body.EastAt(up) * 7000);
+        double mass = craft.Mass;
+        Vector3D before = craft.Velocity * mass;
+        world.Apply(craft.Id, new(default, 0, Stage: 1));
+        world.Advance();
+        Craft spent = world.Crafts.Single(other => other.Parent == craft.Id);
+        Vector3D after =
+            craft.Velocity * craft.Mass + spent.Velocity * spent.Mass;
+        for (int i = 0; i < 500; i++) world.Advance();
+        double away = (craft.Position - spent.Position).Length;
+        byte[] saved = world.Save();
+        Check(
+            "odrzucony człon leci dalej sam",
+            Math.Abs(craft.Mass + spent.Mass - mass) < 1
+                // Jeden takt grawitacji to 0,2 m/s.
+                && (after - before).Length / mass < 0.3
+                && !craft.Crashed && !spent.Crashed && away is > 20 and < 80
+                && World.Load(core, saved).Save().AsSpan()
+                    .SequenceEqual(saved),
+            $"{spent.Mass:F0} kg, po 10 s {away:F0} m za statkiem");
+
+        world.Remove(craft.Id);
+        Check(
+            "człony znikają razem ze swoim statkiem",
+            world.Crafts.Count == 0, $"zostało {world.Crafts.Count}");
+    }
+
+    // Kapsuła na spadochronach ma osiąść cało, a tkanina zostać w całości.
+    static void CheckChutes(Content core)
+    {
+        var world = new World(core);
+        Craft craft = world.Spawn(
+            "orlik", IndexOf(world.System, "Ziemia"));
+        world.Apply(craft.Id, new(default, 0, Stage: 3));
+        world.Advance();
+        Vector3D up = craft.Position.Unit;
+        craft.Place(
+            craft.Reference, up * (craft.Body.Radius + 1500),
+            craft.Body.GroundVelocityAt(craft.Position)
+                + craft.Body.EastAt(up) * 80);
+        PlacedPart pack = craft.Rocket.Placed.Single(
+            part => part.Type.OpenDrag > 0);
+        CraftInput open =
+            new CraftInput(default, 0, Stage: 3).Toggle(pack.Number);
+        var chutes = new Chutes();
+        double hardest = 0, falling = 0;
+        for (int i = 0; i < 20_000 && craft.Flying; i++)
+        {
+            if (craft.Height > 5)
+                falling = Dot(craft.SurfaceVelocity, craft.Position.Unit);
+            world.Apply(craft.Id, open);
+            world.Advance();
+            chutes.Update(world, (float)World.Tick);
+            hardest = Math.Max(hardest, craft.Load);
+        }
+        byte[]? cloth = chutes.VerticesOf(craft, pack, out _);
+        float highest = cloth == null ? 0 : Enumerable
+            .Range(0, cloth.Length / Model.VertexSize)
+            .Max(n => System.Runtime.InteropServices.MemoryMarshal
+                .Read<Vector3>(cloth.AsSpan(n * Model.VertexSize)).Length());
+        Check(
+            "kapsuła siada cało na spadochronach z tkaniny",
+            craft is { Landed: true, Crashed: false }
+                && highest is > 20 and < 60 && hardest < 8,
+            $"{craft.Mass:F0} kg, dotyka przy {-falling:F1} m/s, "
+                + $"szarpnięcie {hardest:F1} g, tkanina do {highest:F0} m");
+    }
+
+    // Pod ciągiem rakietą kręcą dysze: wychylają się i wracają.
+    static void CheckGimbal(Content core)
+    {
+        var world = new World(core);
+        Craft craft = world.Spawn(
+            "husarz", IndexOf(world.System, "Ziemia"));
+        Vector3D up = craft.Position.Unit;
+        craft.Place(
+            craft.Reference, up * (craft.Body.Radius + 300_000), default);
+        double most = 0, fastest = 0;
+        void Hold(Vector3 steer, int ticks)
+        {
+            for (int i = 0; i < ticks; i++)
+            {
+                Vector3D nose = craft.Nose;
+                Fly(world, craft, steer, 1);
+                most = Math.Max(most, craft.Gimbal.Length());
+                fastest = Math.Max(
+                    fastest, (craft.Nose - nose).Length / World.Tick);
+            }
+        }
+        Hold(new(1, 0, 0), 200);
+        Hold(default, 300);
+        Check(
+            "rakietę obracają wychylane dysze, spokojnie i do zera",
+            most is > 0.5 and <= 1.01 && fastest is > 0.1 and < 0.3
+                && craft.Gimbal.Length() < 0.05,
+            $"najwyżej {double.RadiansToDegrees(fastest):F0}°/s, "
+                + $"wychylenie {100 * most:F0}%, na koniec "
+                + $"{100 * craft.Gimbal.Length():F1}%");
+    }
+
     // Skrzydła mają nieść dalej niż goły kadłub, a zbyt duży kąt natarcia ma
     // przeciągać.
     static void CheckWings(Content core)
     {
         double hull = Glide(core, "pionier", attackDegrees: 6);
         double wings = Glide(core, "jaskolka", attackDegrees: 6);
-        double stalled = Glide(core, "jaskolka", attackDegrees: 35);
+        double held = LiftToDrag(core, "jaskolka", attackDegrees: 6);
+        double stalled = LiftToDrag(core, "jaskolka", attackDegrees: 35);
         Check(
             "skrzydła niosą",
             wings > 2 * hull && wings > 4,
             $"{wings:F1} m lotu na 1 m wysokości, bez skrzydeł {hull:F1} m");
         Check(
             "przeciągnięcie psuje lot",
-            stalled < wings / 2,
-            $"przy 35° tylko {stalled:F1} m");
+            stalled < held / 2,
+            $"przy 35° siła nośna to {stalled:F1} oporu, przy 6° "
+                + $"{held:F1}");
+    }
+
+    // Ile razy siła nośna jest większa od oporu przy 150 m/s nad ziemią.
+    static double LiftToDrag(
+        Content core, string rocketId, double attackDegrees)
+    {
+        var world = new World(core);
+        Craft craft = world.Spawn(rocketId, IndexOf(world.System, "Nova"));
+        double attack = double.DegreesToRadians(attackDegrees);
+        Vector3D ahead = new(0, Portable.Cos(attack), Portable.Sin(attack));
+        Vector3D force = Aerodynamics.On(
+            craft.Rocket, ahead * 150, default, craft.Body.AirAt(0),
+            craft.Rocket.Look.Length / 2).Force;
+        double drag = -Dot(force, ahead);
+        return (force + ahead * drag).Length / drag;
     }
 
     // Lot bez silnika ze stałym kątem natarcia. Zwraca, ile metrów w poziomie

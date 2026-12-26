@@ -104,7 +104,7 @@ sealed class Turn
 
     static void Spawn(World world, int craftId, in Loadout loadout)
     {
-        if (craftId is <= 0 or int.MaxValue || world.Find(craftId) != null
+        if (craftId is <= 0 or > World.MostId || world.Find(craftId) != null
             || !loadout.ExistsIn(world))
             throw new InvalidDataException("nie da się postawić statku");
         world.Spawn(

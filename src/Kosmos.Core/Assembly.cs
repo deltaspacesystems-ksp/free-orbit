@@ -49,7 +49,7 @@ static class Assembly
             !own || stages == 1, rocket,
             "\"look\" nie łączy się z członami, wystarczą \"parts\"");
         if (own)
-            return Wired(rocket with
+            return Finished(rocket with
             {
                 Placed  = parts,
                 Engines = EnginesAmong(parts),
@@ -59,7 +59,15 @@ static class Assembly
         // Od ostatniego, bo każdy człon wskazuje ten po nim.
         Rocket? next = null;
         for (int stage = stages; stage >= 1; stage--)
-            next = Stage(rocket, parts, stage, stage == stages, next);
+        {
+            bool last = stage == stages;
+            next = Stage(
+                rocket,
+                [.. parts.Where(p => p.Stage == 0 || p.Stage >= stage)],
+                part => part.Stage == stage || last && part.Stage == 0,
+                next,
+                last ? null : Spent(rocket, parts, stage));
+        }
         return next!;
     }
 
@@ -101,14 +109,25 @@ static class Assembly
         }
     }
 
-    // Rakieta w chwili, gdy pracuje podany człon.
-    static Rocket Stage(
-        Rocket rocket, PlacedPart[] all, int stage, bool last, Rocket? next)
+    // Odrzucony człon jako osobna rakieta; brak = nic nie odpada.
+    // shortcut: dwie boczne rakiety lecą dalej jak jedna sztywna całość;
+    // rozdzielić je, gdy rakiety będzie się składać z części w grze.
+    static Rocket? Spent(Rocket rocket, PlacedPart[] all, int stage)
     {
-        PlacedPart[] parts =
-            [.. all.Where(part => part.Stage == 0 || part.Stage >= stage)];
+        PlacedPart[] parts = [.. all.Where(part => part.Stage == stage)];
+        return parts.Any(part => part.Type.Radius > 0)
+            ? Stage(rocket, parts, _ => true, null, null) : null;
+    }
+
+    // Rakieta z podanych części w chwili, gdy pracują te z works.
+    static Rocket Stage(
+        Rocket rocket, PlacedPart[] parts, Predicate<PlacedPart> works,
+        Rocket? next, Rocket? spent)
+    {
         PlacedPart[] body = [.. parts.Where(part => part.OnAxis)];
-        Require(body.Length > 0, rocket, $"człon {stage} jest pusty");
+        if (body.Length == 0)
+            body = [.. parts.Where(part => part.Type.Radius > 0)];
+        Require(body.Length > 0, rocket, "jeden z członów jest pusty");
         float floor = body.Min(part => part.Place.Y);
         parts =
         [
@@ -117,11 +136,7 @@ static class Assembly
                 Place = part.Place - new Vector3(0, floor, 0),
             }),
         ];
-        PlacedPart[] working =
-        [
-            .. parts.Where(part => part.Stage == stage
-                || last && part.Stage == 0),
-        ];
+        PlacedPart[] working = [.. parts.Where(part => works(part))];
         double thrust = working.Sum(part => part.Type.Thrust);
         double flow = working
             .Where(part => part.Type.Thrust > 0)
@@ -142,7 +157,7 @@ static class Assembly
             .Select(part => part.Top)
             .DefaultIfEmpty(1).Max();
         double nose = Math.Clamp(top.Type.Length, 0.1, 0.5 * length);
-        return Wired(new()
+        return Finished(new()
         {
             Name       = rocket.Name,
             About      = rocket.About,
@@ -150,6 +165,7 @@ static class Assembly
             Placed     = parts,
             Engines    = EnginesAmong(working),
             Next       = next,
+            Spent      = spent,
             Source     = rocket,
             Floor      = floor,
             DryMass    = dry,
@@ -177,6 +193,23 @@ static class Assembly
                 Accent     = Color.White,
             },
         });
+    }
+
+    static Rocket Finished(Rocket rocket) => Wired(Swivelled(rocket));
+
+    // Zbiera wychylenia wszystkich dysz w jedno.
+    static Rocket Swivelled(Rocket rocket)
+    {
+        double Aside(PlacedPart engine) =>
+            engine.Type.Thrust * engine.Type.GimbalSine;
+        double all = rocket.Engines.Sum(engine => engine.Type.Thrust);
+        double aside = rocket.Engines.Sum(Aside);
+        return rocket with
+        {
+            GimbalShare  = all > 0 ? aside / all : 0,
+            GimbalHeight = aside > 0
+                ? rocket.Engines.Sum(e => Aside(e) * e.Place.Y) / aside : 0,
+        };
     }
 
     // Łączy części w jedną instalację elektryczną.

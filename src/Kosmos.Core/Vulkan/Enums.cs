@@ -53,6 +53,7 @@ enum StructureType : uint
     CommandBufferAllocateInfo = 40,
     CommandBufferBeginInfo = 42,
     ImageMemoryBarrier = 45,
+    MemoryBarrier = 46,
     SwapchainCreateInfo = 1000001000,
     PresentInfo = 1000001001,
     RenderingInfo = 1000044000,
@@ -95,6 +96,7 @@ enum ImageLayout : uint
 enum PipelineStages : uint
 {
     TopOfPipe = 0x1,
+    VertexShader = 0x8,
     FragmentShader = 0x80,
     DepthTests = 0x300,         // wczesny i późny
     ColorAttachmentOutput = 0x400,

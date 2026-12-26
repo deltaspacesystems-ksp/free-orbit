@@ -31,3 +31,6 @@ photograph orbita 400,7700,0,2,0 --kadr 160,22,72,2
 photograph ciag 3,300,90,2,0 --ciag --kadr 100,5,150,2
 # Saturn: na karcie Apple za krawędzią pierścieni wychodziło kiedyś 0/0.
 photograph saturn 1.2,90,90,2,0 --mapa 53 --kadr 20,40,450000000,1
+# Tkanina zmienia wierzchołki co klatkę, a człon leci jako drugi statek.
+photograph spadochron 2,80,-60,2 --rakieta orlik --czlon 3 --rozloz --kadr 60,10,75,14,6
+photograph czlon 40,1900,20,2 --ciag --odrzuc --rakieta orlik --kadr 0,10,170,5,0

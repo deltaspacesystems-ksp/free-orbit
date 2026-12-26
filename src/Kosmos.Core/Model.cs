@@ -39,6 +39,19 @@ public sealed class Model
                 .Select(Vector3D.From)]));
     }
 
+    /// <summary>
+    /// Siatka, której wierzchołki zmieniają się co klatkę; na początku
+    /// niewidoczna.
+    /// </summary>
+    /// <param name="vertices">Ile ma wierzchołków.</param>
+    /// <param name="indices">Trójkąty.</param>
+    /// <param name="reach">Najdalej od początku układu, m.</param>
+    internal static Model Moving(int vertices, uint[] indices, float reach) =>
+        new(new byte[vertices * VertexSize], indices)
+        {
+            Low = new(-reach), High = new(reach),
+        };
+
     /// <summary>Wierzchołki gotowe dla karty.</summary>
     internal byte[] Vertices { get; }
 
@@ -53,10 +66,10 @@ public sealed class Model
     internal Vector3D[] Extremes => extremes.Value;
 
     /// <summary>Róg prostopadłościanu, w którym się mieści, m.</summary>
-    public Vector3 Low { get; }
+    public Vector3 Low { get; private init; }
 
     /// <summary>Przeciwny róg, m.</summary>
-    public Vector3 High { get; }
+    public Vector3 High { get; private init; }
 
     /// <summary>Środek tego prostopadłościanu, m.</summary>
     public Vector3 Center => (Low + High) / 2;

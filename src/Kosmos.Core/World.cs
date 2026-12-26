@@ -35,7 +35,15 @@ public sealed class World
     /// <summary>Limit statków w jednym świecie.</summary>
     public const int MaxCrafts = 256;
 
-    const byte SaveFormat = 4;
+    /// <summary>
+    /// Limit odrzuconych członów; przy następnym znika najstarszy.
+    /// </summary>
+    public const int MostSpent = 16;
+
+    /// <summary>Największy numer statku.</summary>
+    internal const int MostId = int.MaxValue / Assembly.MostStages - 2;
+
+    const byte SaveFormat = 5;
 
     // Niżej szuka się budynków i skał, o które można zahaczyć, m.
     internal const double TallestBuilding = 400;
@@ -190,16 +198,45 @@ public sealed class World
         }
     }
 
-    /// <summary>Usuwa statek razem z jego numerem.</summary>
+    /// <summary>
+    /// Usuwa statek razem z jego numerem i z członami, które odrzucił.
+    /// </summary>
     /// <returns>False, gdy nie ma statku o tym numerze.</returns>
     public bool Remove(int craftId)
     {
         int removed = crafts.FindIndex(craft => craft.Id == craftId);
         if (removed < 0) return false;
+        RemoveSpent(craft => craft.Parent == craftId);
+        removed = crafts.FindIndex(craft => craft.Id == craftId);
+        RemoveAt(removed);
+        return true;
+    }
+
+    // Gracz, który przyspiesza czas, nie czeka, aż człon za nim spłonie.
+    void RemoveSpent(Predicate<Craft> which)
+    {
+        for (int i = crafts.Count - 1; i >= 0; i--)
+            if (crafts[i].Parent != 0 && which(crafts[i])) RemoveAt(i);
+    }
+
+    /// <summary>Dodaje człon, który statek właśnie odrzuca.</summary>
+    /// <param name="ship">Statek tuż przed odrzuceniem.</param>
+    internal void Release(Craft ship)
+    {
+        if (ship.Rocket.Spent is not { } spent) return;
+        if (crafts.Count(craft => craft.Parent != 0) >= MostSpent)
+            RemoveAt(crafts.FindIndex(craft => craft.Parent != 0));
+        if (crafts.Count == MaxCrafts) return;
+        // Numery ujemne nie zderzą się z tymi, które nadaje gospodarz.
+        Add(-(ship.Id * Assembly.MostStages + ship.Dropped), ship.RocketId)
+            .BreakOff(ship, spent);
+    }
+
+    void RemoveAt(int removed)
+    {
         crafts.RemoveAt(removed);
         System.RemoveCraft(removed);
         for (int i = removed; i < crafts.Count; i++) crafts[i].Index = i;
-        return true;
     }
 
     /// <summary>Statek o podanym numerze albo null.</summary>
@@ -264,7 +301,7 @@ public sealed class World
     /// <returns>False, gdy nie ma statku o tym numerze.</returns>
     public bool Apply(int craftId, CraftInput input)
     {
-        if (Find(craftId) is not { } craft) return false;
+        if (Find(craftId) is not { Parent: 0 } craft) return false;
         craft.Input = input.Sanitized();
         return true;
     }
@@ -273,12 +310,18 @@ public sealed class World
     public void Advance()
     {
         RunMods();
-        foreach (Craft craft in crafts) craft.FollowStaging();
+        // Odrzucony człon trafia na koniec tej samej listy, a czasem
+        // wypycha z niej najstarszy.
+        foreach (Craft craft in crafts.ToArray()) craft.FollowStaging();
 
         double left = Tick * Warp;
         while (left > 0)
         {
-            bool precise = crafts.Exists(craft => craft.NeedsPrecision);
+            bool precise = crafts.Exists(
+                craft => craft.Parent == 0 && craft.NeedsPrecision);
+            if (!precise && Warp > MaxPreciseWarp)
+                RemoveSpent(craft => craft.NeedsPrecision);
+            precise = crafts.Exists(craft => craft.NeedsPrecision);
             if (precise && Warp > MaxPreciseWarp)
             {
                 Warp = 1;
@@ -418,7 +461,8 @@ public sealed class World
         string rocketId = reader.ReadString();
         if (!Content.Rockets.ContainsKey(rocketId))
             throw new InvalidDataException("nieznana rakieta");
-        if (id <= 0 || id == int.MaxValue || Find(id) != null)
+        if (id is 0 or > MostId or < -(MostId + 1) * Assembly.MostStages
+            || Find(id) != null)
             throw new InvalidDataException("zły numer statku");
         Add(id, rocketId).Read(reader);
     }

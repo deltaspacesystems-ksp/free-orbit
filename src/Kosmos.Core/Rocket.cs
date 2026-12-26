@@ -5,6 +5,9 @@ namespace Kosmos;
 /// <summary>Rakieta z pliku w <c>rockets/</c>.</summary>
 public sealed record Rocket
 {
+    // Rakieta z samym wyglądem ma dyszę wychylaną o 5 stopni.
+    const double PlainGimbal = 0.087;
+
     const double StandardGravity = 9.80665;     // m/s², z definicji Isp
 
     /// <summary>Nazwa na ekranie.</summary>
@@ -92,6 +95,20 @@ public sealed record Rocket
     /// </summary>
     [JsonIgnore]
     public Rocket? Next { get; init; }
+
+    /// <summary>To, co wtedy odpada i leci dalej samo.</summary>
+    [JsonIgnore]
+    public Rocket? Spent { get; init; }
+
+    /// <summary>
+    /// Jaka część ciągu idzie w bok przy największym wychyleniu dysz.
+    /// </summary>
+    [JsonIgnore]
+    internal double GimbalShare { get; init; } = PlainGimbal;
+
+    /// <summary>Wysokość wychylanych dysz nad podstawą, m.</summary>
+    [JsonIgnore]
+    internal double GimbalHeight { get; init; }
 
     /// <summary>O ile wyżej niż cała rakieta zaczyna się ten człon, m.
     /// </summary>

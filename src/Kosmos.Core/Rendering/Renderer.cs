@@ -73,7 +73,8 @@ public sealed unsafe partial class Renderer : IDisposable
     const int IndicesStart = VerticesStart + VerticesSize;
     const int WakeStart = IndicesStart + IndicesSize;
     const int ModelsStart = WakeStart + WakeFlow.Bytes;
-    const int FrameSize = ModelsStart + ModelsSize;
+    const int ClothStart = ModelsStart + ModelsSize;
+    const int FrameSize = ClothStart + Chutes.Most * Chutes.Bytes;
     const ShaderStages AllStages =
         ShaderStages.Vertex | ShaderStages.Fragment;
 

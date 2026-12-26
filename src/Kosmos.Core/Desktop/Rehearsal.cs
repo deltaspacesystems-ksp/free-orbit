@@ -44,6 +44,10 @@ namespace Kosmos.Desktop;
 /// <param name="Turning">
 /// O ile stopni na klatkę obraca się kamera, z --obrot; do szukania smug.
 /// </param>
+/// <param name="Steer">Trzymany ster pochylenia, -1 do 1, z --ster.
+/// </param>
+/// <param name="Release">Czy przed pierwszym obrazem odrzucić człon,
+/// z --odrzuc.</param>
 /// <param name="Shots">Kolejne obrazy.</param>
 /// <param name="Folder">Folder, do którego trafią 1.bmp, 2.bmp...</param>
 sealed record Rehearsal(
@@ -63,6 +67,8 @@ sealed record Rehearsal(
     int Inset,
     string? Screen,
     float Turning,
+    float Steer,
+    bool Release,
     IReadOnlyList<Rehearsal.Shot> Shots,
     string Folder)
 {
@@ -117,6 +123,9 @@ sealed record Rehearsal(
             After("--ekran"),
             float.Parse(
                 After("--obrot") ?? "0", CultureInfo.InvariantCulture),
+            float.Parse(
+                After("--ster") ?? "0", CultureInfo.InvariantCulture),
+            arguments.Contains("--odrzuc"),
             [
                 .. AllOf("--kadr").Select(shot => new Shot(
                     shot[0], shot[1], shot[2], shot[3],
@@ -145,6 +154,7 @@ sealed record Rehearsal(
             Site, Star, Rocket, Dropped, Open, Burn);
         if (Map is { } body) game.ShowMap(body, Target);
         if (Screen != null) game.Show(Screen == "ustawienia");
+        if (Release) game.Do(Command.Stage);
         for (int i = 0; i < Shots.Count; i++)
         {
             Shot shot = Shots[i];
@@ -169,8 +179,11 @@ sealed record Rehearsal(
                     renderer.SaveNext(
                         Path.Combine(Folder, $"{i + 1}.bmp"));
                 game.Frame(
-                    Step, HandOf(shot, frame == 1, window), window.Width,
-                    window.Height);
+                    Step, HandOf(shot, frame == 1, window) with
+                    {
+                        Steer = new(Steer, 0, 0),
+                    },
+                    window.Width, window.Height);
             }
             Console.WriteLine(
                 $"OBRAZ {i + 1}: {renderer.Scale * 100:F0}%, "

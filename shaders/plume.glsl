@@ -184,9 +184,23 @@ vec4 gasLight(Gas gas, float shocked, float heated) {
     return vec4(light, cover);
 }
 
-Wall wallBelow(vec3 up) {
+// Kierunek ciągu w układzie rakiety; Packed w Flames.cs.
+vec3 thrustAxis() {
+    vec2 whole = vec2(floor(flow.swivel / 4096.0), mod(flow.swivel, 4096.0));
+    vec2 swivel = whole / 4096.0 - 0.5;
+    return normalize(vec3(swivel.x, 1.0, swivel.y));
+}
+
+// Najkrótszy obrót, który stawia kierunek axis pionowo.
+vec3 alongJet(vec3 axis, vec3 v) {
+    vec3 around = vec3(-axis.z, 0.0, axis.x);
+    return v + cross(around, v)
+        + cross(around, cross(around, v)) / (1.0 + axis.y);
+}
+
+// up to góra w układzie płomienia, a height wysokość dyszy nad gruntem.
+Wall wallBelow(vec3 up, float height) {
     float sinking = max(up.y, 0.02);
-    float height = max(ship.plumeHeight + dot(flow.place, up), 0.0);
     float way = height / sinking;
     return Wall(
         up, height, way, vec3(0.0, -way, 0.0), fireRadius(way),
@@ -310,10 +324,14 @@ vec4 plumeLight(vec3 origin, vec3 ray, vec3 up, float limit, float shift) {
         flow = fleet.flows[i];
         // Zdławiony silnik ma krótszy i rzadszy płomień.
         flow.reach *= mix(0.35, 1.0, ship.flame);
-        Wall wall = wallBelow(up);
-        vec3 from = origin - flow.place;
-        marchFree(from, ray, wall, limit, shift, sum);
-        marchWall(from, ray, wall, limit, shift, sum);
+        vec3 axis = thrustAxis();
+        Wall wall = wallBelow(
+            alongJet(axis, up),
+            max(ship.plumeHeight + dot(flow.place, up), 0.0));
+        vec3 from = alongJet(axis, origin - flow.place);
+        vec3 along = alongJet(axis, ray);
+        marchFree(from, along, wall, limit, shift, sum);
+        marchWall(from, along, wall, limit, shift, sum);
     }
     return vec4(
         sum.rgb * mix(0.3, 1.0, ship.flame) * flicker(), sum.a);

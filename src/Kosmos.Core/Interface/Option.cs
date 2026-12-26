@@ -83,9 +83,19 @@ sealed record Option(
     public static readonly Option Island = new(
         "wyspa", "Dynamic Island", [(0, "nic"), (1, "paliwo i prąd")], 1);
 
+    /// <summary>Drgania kamery od przeciążenia, procent.</summary>
+    public static readonly Option Shake = new(
+        "drgania", "Drgania kamery",
+        [(0, "nie"), (50, "lekkie"), (100, "zwykłe"), (170, "mocne")], 100);
+
+    /// <summary>Głośność silników, procent.</summary>
+    public static readonly Option Engines = new(
+        "silniki", "Silniki",
+        [(0, "cisza"), (30, "30%"), (60, "60%"), (100, "100%")], 60);
+
     /// <summary>Ustawienia obrazu w kolejności na ekranie.</summary>
     public static readonly Option[] Picture =
-        [Sharpness, FrameRate, Clouds, Trees, Shadows, Flare, Statistics];
+        [Sharpness, FrameRate, Clouds, Trees, Shadows, Flare, Shake, Statistics];
 
     /// <summary>Nazwy poziomów z <see cref="ByQuality"/>.</summary>
     public static readonly string[] Levels = ["niska", "średnia", "wysoka"];

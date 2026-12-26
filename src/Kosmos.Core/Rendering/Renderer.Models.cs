@@ -18,9 +18,10 @@ public sealed unsafe partial class Renderer
     const int ModelsHeader = 256;
     const int ModelsSize =
         ModelsHeader + ModelList.Most * ModelInstanceSize;
-    const int ModelInstanceSize = 64;
+    const int ModelInstanceSize = 80;
 
-    readonly record struct ModelPart(uint FirstIndex, uint Indices);
+    readonly record struct ModelPart(
+        uint FirstIndex, uint Indices, uint FirstVertex);
 
     readonly ulong modelPipeline, modelShadowPipeline;
     ulong vertexBuffer, vertexMemory, indexBuffer, indexMemory;
@@ -67,7 +68,8 @@ public sealed unsafe partial class Renderer
             var first = (uint)(vertex / Model.VertexSize);
             for (int k = 0; k < model.Indices.Length; k++)
                 indices[index + k] = first + model.Indices[k];
-            modelParts[i] = new((uint)index, (uint)model.Indices.Length);
+            modelParts[i] = new(
+                (uint)index, (uint)model.Indices.Length, first);
             vertex += model.Vertices.Length;
             index += model.Indices.Length;
         }
@@ -173,9 +175,52 @@ public sealed unsafe partial class Renderer
             instances[i] = list.Entries[i].Instance;
     }
 
+    // Przepisuje na kartę wierzchołki tkaniny, zanim ktoś je narysuje.
+    void Reshape(ModelList list)
+    {
+        if (list.Reshaped.Count == 0) return;
+        nint commands = CurrentFrame.Commands;
+        // Poprzednia klatka może jeszcze czytać stare.
+        VertexBarrier(
+            commands, PipelineStages.VertexShader, AccessFlags.ShaderRead,
+            PipelineStages.Transfer, AccessFlags.TransferWrite);
+        int at = ClothStart;
+        foreach (var (model, vertices) in list.Reshaped)
+        {
+            vertices.CopyTo(
+                new Span<byte>(CurrentFrame.Mapped + at, vertices.Length));
+            var copy = new BufferCopy
+            {
+                srcOffset = (ulong)at,
+                dstOffset = (ulong)modelParts[model].FirstVertex
+                    * Model.VertexSize,
+                size      = (ulong)vertices.Length,
+            };
+            vkCmdCopyBuffer(
+                commands, CurrentFrame.Buffer, vertexBuffer, 1, &copy);
+            at += vertices.Length;
+        }
+        VertexBarrier(
+            commands, PipelineStages.Transfer, AccessFlags.TransferWrite,
+            PipelineStages.VertexShader, AccessFlags.ShaderRead);
+    }
+
+    static void VertexBarrier(
+        nint commands, PipelineStages from, AccessFlags written,
+        PipelineStages to, AccessFlags read)
+    {
+        var barrier = new MemoryBarrier
+        {
+            srcAccessMask = written, dstAccessMask = read,
+        };
+        vkCmdPipelineBarrier(
+            commands, from, to, 0, 1, &barrier, 0, null, 0, null);
+    }
+
     void DrawModels(ModelList list, Extent2D area)
     {
         nint commands = CurrentFrame.Commands;
+        Reshape(list);
         vkCmdBindIndexBuffer(commands, indexBuffer, 0, indexType: 1);
         for (int i = 0; i < ShadowMaps; i++)
         {

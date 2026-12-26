@@ -171,6 +171,7 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
                         .Name,
                 };
             Head("Dźwięk");
+            Choose(Option.Engines);
             int percent = (int)MathF.Round(settings.Loudness * 100);
             if (Row("Muzyka", percent == 0 ? "cisza" : $"{percent}%"))
                 settings = settings with

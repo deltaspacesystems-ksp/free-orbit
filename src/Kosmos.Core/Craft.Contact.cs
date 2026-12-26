@@ -136,6 +136,9 @@ public sealed partial class Craft
             calm = 0;
             return;
         }
+        // Po dotknięciu ziemi linki wiotczeją i czasza gaśnie w sekundę;
+        // inaczej wiatr ciągnąłby kapsułę bez końca.
+        Filled = Math.Max(Filled - seconds, 0);
         Mover ship = MoverIn(axes, SurfaceVelocity), ground = default;
         var (into, along) =
             Contacts.Speed(touches, ship, ground, default);
@@ -288,8 +291,12 @@ public sealed partial class Craft
             - state.Positions[first.Slot];
         double reach = first.Hull.Reach + second.Hull.Reach;
         if (first.Crashed || second.Crashed
-            || first.Landed && second.Landed
-            || Dot(apart, apart) > reach * reach) return;
+            || first.Landed && second.Landed) return;
+        if (Dot(apart, apart) > reach * reach)
+        {
+            LetGo(first, second);
+            return;
+        }
 
         List<Contact> touches = first.touches;
         touches.Clear();
@@ -310,7 +317,13 @@ public sealed partial class Craft
                     here - normal * ball.Radius - center, normal, depth));
             }
         }
-        if (touches.Count == 0) return;
+        if (touches.Count == 0)
+        {
+            LetGo(first, second);
+            return;
+        }
+        // Dysza następnego członu wychodzi z wnętrza odrzuconego.
+        if (first.Leaves(second) || second.Leaves(first)) return;
 
         // Prędkości liczy się względem pierwszego, żeby nie gubić cyfr.
         Vector3D shared = state.Velocities[first.Slot];
@@ -326,6 +339,15 @@ public sealed partial class Craft
         Vector3D shift = Contacts.Shift(touches) / 2;
         first.Shove(shared + one.Velocity, one.Spin, shift);
         second.Shove(shared + two.Velocity, two.Spin, -shift);
+    }
+
+    // Czy to człon, który jeszcze nie wysunął się z tego statku.
+    bool Leaves(Craft ship) => Parent == ship.Id && !apart;
+
+    static void LetGo(Craft first, Craft second)
+    {
+        if (first.Leaves(second)) first.apart = true;
+        if (second.Leaves(first)) second.apart = true;
     }
 
     void Shove(Vector3D velocity, Vector3D turning, Vector3D shift)

@@ -33,6 +33,12 @@ sealed class SceneModels
             numbers[name] = numbers.Count;
     }
 
+    /// <summary>Tkanina otwartych spadochronów.</summary>
+    public Chutes Chutes { get; } = new();
+
+    /// <summary>Wszystkie siatki w kolejności numerów na karcie.</summary>
+    public Model[] All => [.. content.Models.Values, .. Chutes.Models];
+
     /// <summary>Modele do rysowania w tej klatce.</summary>
     public ModelList List { get; } = new();
 
@@ -54,8 +60,15 @@ sealed class SceneModels
             if (craft.Crashed || place.Length > Visible) continue;
             bool mine = craft == own;
             foreach (PlacedPart part in PartsOf(craft.Rocket))
+            {
+                // Model stoi obrócony wokół osi rakiety, więc ukos też.
+                Vector2 swivel = craft.SwivelOf(part);
+                Vector3 local = Vector3.Transform(
+                    new(swivel.X, 0, swivel.Y),
+                    Quaternion.Conjugate(part.Rotation));
+                bool cloth = AddCloth(craft, part, place, state);
                 AddPart(
-                    part, craft.IsOn(part), place, state.RotationOf(craft),
+                    part, craft.IsOn(part) && !cloth, place, state.RotationOf(craft),
                     new()
                     {
                         Scale  = 1,
@@ -64,9 +77,35 @@ sealed class SceneModels
                         Marked = mine && part.Number == marked ? 1 : 0,
                         Seed   = part.Number * 0.37f + craft.Id,
                         Own    = mine ? 1 : 0,
+                        Pivot  = part.Type.Pivot,
+                        Swivel = new(local.X, local.Z),
                     },
                     mine ? ShadowMap.Craft : ShadowMap.Site);
+            }
         }
+    }
+
+    // Rozwinięta tkanina; pojemnik, z którego wyszła, rysuje się dalej.
+    bool AddCloth(
+        Craft craft, PlacedPart part, Vector3D place, InterpolatedState state)
+    {
+        if (part.Type.OpenDrag == 0
+            || Chutes.VerticesOf(craft, part, out int slot) is not { } mesh)
+            return false;
+        int number = content.Models.Count + slot;
+        List.Reshaped.Add((number, mesh));
+        List.Add(
+            number, Chutes.Models[slot],
+            place + Turning.Rotate(
+                state.RotationOf(craft), Chutes.HookOf(part)),
+            new()
+            {
+                Scale    = 1,
+                Rotation = Quaternion.Identity,
+                Tint     = Vector3.One,
+            },
+            ShadowMap.Site);
+        return true;
     }
 
     /// <summary>Zabudowa wokół najbliższej platformy; null = nie ma jej.

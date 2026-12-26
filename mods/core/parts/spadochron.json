@@ -6,6 +6,7 @@
   "length": 0.6,
   "radius": 0.5,
   "mass": 290,
-  "openDrag": 430,
+  "openDrag": 1600,
+  "canopies": 3,
   "openModel": "spadochron-otwarty"
 }

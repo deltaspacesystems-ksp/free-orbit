@@ -47,7 +47,7 @@ struct Flow {
     float together;     // promień dyszy o polu wszystkich razem, m
     float widest;       // odległość najdalszej dyszy od osi, m
     float seed;
-    float unused;
+    float swivel;       // ukos dysz, dwie liczby po 12 bitów
     vec4 pairs[FLOW_NOZZLES / 2];   // x i z dwóch dysz
 };
 

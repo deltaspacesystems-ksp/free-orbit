@@ -51,7 +51,11 @@ sealed class ModelList
         public float Seed;
         /// <summary>1 = należy do statku gracza.</summary>
         public float Own;
-        float unused;
+        /// <summary>Wysokość, poniżej której odchyla się dysza, m.</summary>
+        public float Pivot;
+        /// <summary>O ile idzie w bok (X i Z) na metr w dół.</summary>
+        public Vector2 Swivel;
+        Vector2 unused;
     }
     #pragma warning restore CS0169
 
@@ -65,6 +69,10 @@ sealed class ModelList
     }
 
     readonly List<Entry> entries = [];
+
+    /// <summary>Siatki, które w tej klatce zmieniły kształt.</summary>
+    public List<(int Model, byte[] Vertices)> Reshaped { get; } = [];
+
     readonly Vector4[] shadows = new Vector4[3];
     View view;
     double pixelAngle;
@@ -84,6 +92,7 @@ sealed class ModelList
     public void Begin(in View view, double pixelAngle)
     {
         entries.Clear();
+        Reshaped.Clear();
         shadows.AsSpan().Clear();
         (this.view, this.pixelAngle) = (view, pixelAngle);
     }

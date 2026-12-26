@@ -94,13 +94,25 @@ static class Flames
         foreach (PlacedPart engine in EnginesOf(craft.Rocket))
         {
             if ((count + 1) * Size > into.Length) break;
-            Describe(engine, PlumeOf(engine.Type, craft),
+            Describe(
+                engine, PlumeOf(engine.Type, craft), craft.SwivelOf(engine),
                 into.Slice(count++ * Size, Size));
         }
         return count;
     }
 
-    static void Describe(PlacedPart engine, Plume plume, Span<Vector4> into)
+    // Dwie liczby od -0,5 do 0,5 w jednej, bo w opisie jest jedno miejsce.
+    static float Packed(Vector2 swivel)
+    {
+        const float steps = 4096;
+        static float Whole(float part) =>
+            MathF.Round(Math.Clamp(part, -0.499f, 0.499f) * steps)
+                + steps / 2;
+        return Whole(swivel.X) * steps + Whole(swivel.Y);
+    }
+
+    static void Describe(
+        PlacedPart engine, Plume plume, Vector2 swivel, Span<Vector4> into)
     {
         double[][] nozzles = engine.Type.Nozzles;
         (float sin, float cos) = MathF.SinCos(engine.Angle);
@@ -114,7 +126,8 @@ static class Flames
             pair = i % 2 == 0 ? new(x, z, 0, 0) : pair with { Z = x, W = z };
         }
         Vector3 place =
-            engine.Place + new Vector3(0, (float)nozzles[0][1], 0);
+            engine.Place + new Vector3(0, (float)nozzles[0][1], 0)
+            - new Vector3(swivel.X, 0, swivel.Y) * engine.Type.Pivot;
         into[0] = new(place, nozzles.Length);
         into[1] = new(
             plume.Exit, plume.Radius, plume.Cell, plume.Length);
@@ -123,6 +136,6 @@ static class Flames
             (int)engine.Type.Flame);
         into[3] = new(
             plume.Exit * MathF.Sqrt(nozzles.Length), widest,
-            engine.Number, 0);
+            engine.Number, Packed(swivel));
     }
 }

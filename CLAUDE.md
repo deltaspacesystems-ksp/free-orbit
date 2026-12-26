@@ -41,7 +41,8 @@ Uruchamianie, budowa i mody: `README.md`. Rozmowa z autorem po polsku.
   `Body.WildnessAt` i `wildnessAt` w `terrain.glsl`, `BuiltArea.cs`
   i `builtUp` w `common.glsl`, `Model.cs`, `bryla.py` i `models.glsl`,
   numery materiałów w `bryla.py` i `materials.glsl`, `ModelList.cs`
-  i `models.glsl`, `RockField.cs` i `glazy.py`, `Flames.cs`
+  i `models.glsl`, `Vertex` w `Chutes.cs` i `ModelVertex` w `models.glsl`,
+  `RockField.cs` i `glazy.py`, `Flames.cs`
   i `plume.glsl`, `StarMap.cs`, `stars.glsl` i `niebo.py`, `Track.cs`
   i `muzyka.py`, `AsteroidBelt.cs` i `pas.py`, `Orbit.cs`, `Spin.cs`
   i `uklad.py` (pisze też `JplVectors.cs`), `Op` w `ModMethod.cs`

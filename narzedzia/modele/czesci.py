@@ -1282,7 +1282,8 @@ def oslona_cieplna():
 
 @czesc("spadochron", "Spadochron", "Parachute",
        "Trzy czasze z nylonu. Otwórz poniżej 250 m/s.",
-       length=0.6, radius=0.5, mass=290, openDrag=430,
+       length=0.6, radius=0.5, mass=290, openDrag=1600,
+       canopies=3,
        openModel="spadochron-otwarty")
 def spadochron():
     result = tocz([(0, 0), (0.5, 0), (0.5, 0.36), (0.42, 0.52), (0.2, 0.6),
