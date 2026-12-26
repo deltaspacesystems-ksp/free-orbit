@@ -53,6 +53,7 @@ sealed class Camera(float yaw, float pitch)
     const float DragSpeed = 0.005f;         // radiany na piksel
     const float ZoomSpeed = 0.15f;
     const float MaxPitch = 1.5f;            // tuż przed zenitem
+    const float GlideSpeed = 6;              // 1/s
     const double AboveGround = 1.5;         // m
 
     // Środek obrazu w długościach rakiety od jej podstawy: nisko, żeby
@@ -69,6 +70,8 @@ sealed class Camera(float yaw, float pitch)
     /// </summary>
     public float ViewAngle { get; set; } = 60;
 
+    float goal;     // odległość, do której dojeżdża kamera; 0 = stoi
+
     float TanHalfView => MathF.Tan(float.DegreesToRadians(ViewAngle) / 2);
 
     /// <summary>
@@ -81,12 +84,30 @@ sealed class Camera(float yaw, float pitch)
     /// <summary>Odległość od środka obrazu, m.</summary>
     public float Distance { get; set; } = 1;
 
+    /// <summary>Płynnie zmienia odległość na podaną, m.</summary>
+    public void GlideTo(float distance) => goal = distance;
+
+    /// <summary>
+    /// Jaką część pozostałej drogi płynny ruch pokonuje w tym czasie, 0..1.
+    /// </summary>
+    public static float GlidePart(float seconds) =>
+        1 - MathF.Exp(-GlideSpeed * seconds);
+
     /// <summary>Obraca i przybliża kamerę według ruchów gracza.</summary>
     /// <param name="controls">Ruchy myszy albo palców.</param>
     /// <param name="nearest">Najmniejsza odległość, m.</param>
     /// <param name="farthest">Największa odległość, m.</param>
-    public void Move(in Controls controls, float nearest, float farthest)
+    /// <param name="seconds">Czas od poprzedniej klatki.</param>
+    public void Move(
+        in Controls controls, float nearest, float farthest, float seconds)
     {
+        // Kółko przerywa dojazd do nowego miejsca.
+        if (controls.Zoom != 0) goal = 0;
+        if (goal > 0)
+        {
+            Distance *= MathF.Pow(goal / Distance, GlidePart(seconds));
+            if (MathF.Abs(goal / Distance - 1) < 0.002f) goal = 0;
+        }
         yaw += controls.DragX * DragSpeed;
         pitch = Math.Clamp(
             pitch + controls.DragY * DragSpeed, -MaxPitch, MaxPitch);
@@ -104,7 +125,7 @@ sealed class Camera(float yaw, float pitch)
     {
         yaw = around;
         pitch = Math.Clamp(above, -MaxPitch, MaxPitch);
-        Distance = distance;
+        (Distance, goal) = (distance, 0);
     }
 
     /// <summary>Powoli krąży, na przykład za menu.</summary>

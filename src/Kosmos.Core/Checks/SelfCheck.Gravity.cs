@@ -186,7 +186,8 @@ public static partial class SelfCheck
         var path = new Trajectory(world.System);
         path.Predict(craft);
 
-        Vector3D predicted = path.Points[path.Apoapsis];
+        Vector3D predicted = path.Points[
+            path.Marks.Find(mark => mark.Kind == MarkKind.Apoapsis).Point];
         double miss = double.MaxValue, period = craft.Orbit.Period;
         while (world.Time < period)
         {

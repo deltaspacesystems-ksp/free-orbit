@@ -28,6 +28,10 @@ namespace Kosmos.Desktop;
 /// <param name="Burn">
 /// Czy lecieć na pełnym ciągu, z --ciag; inaczej bez paliwa.
 /// </param>
+/// <param name="Map">
+/// Numer ciała na środku mapy, z --mapa; -1 = statek, brak = bez mapy.
+/// </param>
+/// <param name="Target">Numer ciała, do którego leci, z --cel.</param>
 /// <param name="Shots">Kolejne obrazy.</param>
 /// <param name="Folder">Folder, do którego trafią 1.bmp, 2.bmp...</param>
 sealed record Rehearsal(
@@ -41,6 +45,8 @@ sealed record Rehearsal(
     int Dropped,
     bool Open,
     bool Burn,
+    int? Map,
+    int? Target,
     IReadOnlyList<Rehearsal.Shot> Shots,
     string Folder)
 {
@@ -88,6 +94,7 @@ sealed record Rehearsal(
                 After("--czlon") ?? "0", CultureInfo.InvariantCulture),
             arguments.Contains("--rozloz"),
             arguments.Contains("--ciag"),
+            Number(After("--mapa")), Number(After("--cel")),
             [
                 .. AllOf("--kadr").Select(shot => new Shot(
                     shot[0], shot[1], shot[2], shot[3],
@@ -97,6 +104,9 @@ sealed record Rehearsal(
             ],
             After("--zrzuty") ?? ".");
     }
+
+    static int? Number(string? text) => text == null
+        ? null : int.Parse(text, CultureInfo.InvariantCulture);
 
     static double Or(double[] given, int place, double usual) =>
         place < given.Length ? given[place] : usual;
@@ -108,6 +118,7 @@ sealed record Rehearsal(
         game.Rehearse(
             Height * 1000, Speed, double.DegreesToRadians(Lean), Weather,
             Site, Star, Rocket, Dropped, Open, Burn);
+        if (Map is { } body) game.ShowMap(body, Target);
         for (int i = 0; i < Shots.Count; i++)
         {
             Shot shot = Shots[i];

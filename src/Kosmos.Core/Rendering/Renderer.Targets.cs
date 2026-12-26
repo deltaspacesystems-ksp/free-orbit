@@ -36,6 +36,16 @@ public sealed unsafe partial class Renderer
         public float History;
         public int FrameNumber;
         public int Step;
+        public float Dazzle;
+    }
+
+    /// <summary>
+    /// Siła blasku gwiazdy w obiektywie, 0 do 1; mapa go przygasza.
+    /// </summary>
+    public float Dazzle
+    {
+        get => passData.Dazzle;
+        set => passData.Dazzle = value;
     }
 
     readonly ResolutionControl resolution = new();

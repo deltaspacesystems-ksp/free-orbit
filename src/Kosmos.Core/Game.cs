@@ -23,7 +23,7 @@ public sealed class Game
 
     // Granice przybliżenia: w metrach, w długościach rakiety i w promieniach
     // ciała na środku mapy.
-    const float FarthestFlight = 2e6f, FarthestMap = 1e12f;
+    const float FarthestFlight = 2e6f, FarthestMap = 3e13f;
     // W promieniach rakiety i w promieniach ciała.
     const float NearestFlight = 2.5f, NearestMap = 1.15f;
 
@@ -52,6 +52,7 @@ public sealed class Game
     readonly Camera mapCamera = new(yaw: 0.5f, pitch: 0.7f);
     readonly Ui ui;
     readonly MapScreen map;
+    readonly MapPanels panels;
     readonly Layout layout;
     readonly string? settingsFile;
     readonly Arranger arranger;
@@ -78,7 +79,9 @@ public sealed class Game
     Settings settings;
     Screen screen, beforeSettings;
     bool mapOpen;
-    int focus;              // numer ciała na środku mapy
+    int focus;              // numer ciała na środku mapy albo MapScreen.Ship
+    Vector3D mapLag;        // ile środkowi obrazu brakuje do tego miejsca, m
+    float pathAt;        // kiedy liczono tor, według clock
     int launchSite, rocket;
     (byte[] World, double? Liftoff)? saved;
     double? liftoff;        // czas świata, brak = jeszcze stoi
@@ -121,6 +124,7 @@ public sealed class Game
         renderer.LoadModels([.. content.Models.Values]);
         ui = new(renderer);
         map = new(renderer, ui);
+        panels = new(ui, map);
         string? FileFor(string name) =>
             playerFolder == null ? null : Path.Combine(playerFolder, name);
         layout = new(FileFor("uklad.json"));
@@ -433,7 +437,7 @@ public sealed class Game
                 ToggleMap();
                 break;
             case Command.NextFocus when mapOpen:
-                Focus((focus + 1) % world.System.Bodies.Length);
+                Focus((focus + 2) % (world.System.Bodies.Length + 1) - 1);
                 break;
             case Command.Pause:
                 screen = Screen.Paused;
@@ -467,19 +471,48 @@ public sealed class Game
     void ToggleMap()
     {
         mapOpen = !mapOpen;
-        if (mapOpen) Focus(ship.Reference);
+        if (mapOpen)
+        {
+            Focus(ship.Reference);
+            // Mapa otwiera się od strony statku i odjeżdża.
+            mapLag = default;
+            mapCamera.Distance = 0.3f * MapSize(focus);
+        }
         renderer.ForgetPast();
     }
 
     // Ustawia ciało na środku mapy, tak żeby zmieściła się i orbita statku.
     void Focus(int body)
     {
+        Vector3D before = FocusPlace + mapLag;
         focus = body;
-        double size = 3.5 * world.System.Bodies[body].Radius;
+        mapLag = before - FocusPlace;
+        mapCamera.GlideTo(MapSize(body));
+    }
+
+    Vector3D FocusPlace =>
+        state.Positions[focus == MapScreen.Ship ? ship.Slot : focus];
+
+    // Z jakiej odległości widać całe ciało, a przy nim orbitę statku, m.
+    float MapSize(int body)
+    {
         Orbit orbit = ship.Orbit;
-        if (body == ship.Reference && ship.Flying && orbit.Closed)
-            size = Math.Max(size, 2.6 * orbit.Apoapsis);
-        mapCamera.Distance = (float)size;
+        bool circling = ship.Flying && orbit.Closed;
+        if (body == MapScreen.Ship)
+            return (float)Math.Max(
+                ship.Altitude, 20 * ship.Rocket.Look.Length);
+        double size = 3.5 * world.System.Bodies[body].Radius;
+        return (float)(body == ship.Reference && circling
+            ? Math.Max(size, 2.6 * orbit.Apoapsis)
+            : size);
+    }
+
+    // Środek mapy płynie do wybranego miejsca.
+    void GlideMap(float seconds)
+    {
+        if (mapLag == default) return;
+        mapLag *= 1 - Camera.GlidePart(seconds);
+        if (mapLag.Length < 1e-3 * mapCamera.Distance) mapLag = default;
         renderer.ForgetPast();
     }
 
@@ -531,10 +564,26 @@ public sealed class Game
         throttle = burn ? 1 : 0;
     }
 
+    /// <summary>Otwiera mapę z tym ciałem na środku.</summary>
+    internal void ShowMap(int body, int? target)
+    {
+        if (!mapOpen) ToggleMap();
+        path.Target = target;
+        Focus(body);
+    }
+
     /// <summary>Ustawia kamerę lotu, kąty w radianach.</summary>
     internal void Watch(
         float yaw, float pitch, float distance, double aim)
     {
+        if (mapOpen)
+        {
+            // Dodatnia odległość zastępuje tę, którą dobrała mapa.
+            mapCamera.Stand(
+                yaw, pitch, distance > 0 ? distance : MapSize(focus));
+            mapLag = default;
+            return;
+        }
         flightCamera.Stand(yaw, pitch, distance);
         flightCamera.Aim = aim;
     }
@@ -580,15 +629,20 @@ public sealed class Game
             : controls;
         if (ui.OwnsWheel) moves = moves with { Zoom = 0 };
         if (mapOpen)
+        {
+            GlideMap(seconds);
             mapCamera.Move(
                 moves,
-                (float)world.System.Bodies[focus].Radius * NearestMap,
-                FarthestMap);
+                focus == MapScreen.Ship
+                    ? 5 * ship.Rocket.Look.Length
+                    : (float)world.System.Bodies[focus].Radius * NearestMap,
+                FarthestMap, seconds);
+        }
         else
             flightCamera.Move(
                 moves,
                 ship.Rocket.Look.Radius * NearestFlight,
-                FarthestFlight);
+                FarthestFlight, seconds);
     }
 
     void Steer(float seconds, in Controls controls)
@@ -657,7 +711,7 @@ public sealed class Game
         float aspect = (float)renderer.Width / renderer.Height;
         View view = mapOpen
             ? mapCamera.LookAt(
-                state.Positions[focus], state.Positions[ship.Slot], aspect)
+                FocusPlace + mapLag, state.Positions[ship.Slot], aspect)
             : flightCamera.LookAt(ship, state, aspect);
         // W menu rakieta stoi na środku tego, co zostaje obok arkusza.
         if (InMenu)
@@ -667,6 +721,7 @@ public sealed class Game
         SceneData.Effects effects = DescribeEffects(view);
         ModelList drawn = DescribeModels(view, effects.PixelAngle);
         StreamMaps(view.Position, effects.PixelAngle);
+        renderer.Dazzle = mapOpen ? 0.08f : 1;
         renderer.Scene(
             SceneData.Describe(
                 world, ship, state, view, effects, renderer.MapNumber) with
@@ -741,14 +796,18 @@ public sealed class Game
                 ref playerName, ref address, joining != null, HostGame);
             return;
         }
-        if (ship.Flying) path.Predict(ship);
+        PredictPath();
         double? missionTime = world.Time - liftoff;
         var flight = new Flight(
             world, ship, path, state.RotationOf(ship), missionTime, mapOpen,
             session.Players);
         if (mapOpen)
         {
-            int chosen = map.Draw(flight, state, view, focus);
+            int chosen =
+                map.Draw(flight, state, view, focus, mapCamera.Distance);
+            int? target = path.Target;
+            chosen = panels.Draw(flight, state, chosen);
+            if (path.Target != target) pathAt = -1;
             if (chosen != focus) Focus(chosen);
         }
         else
@@ -774,6 +833,16 @@ public sealed class Game
             if (ship.Crashed && crashAge > LossDelay)
                 menu.DrawLoss(ship.Damage, Leave);
         }
+    }
+
+    // Bez ciągu tor się nie zmienia, więc wystarczy liczyć go rzadziej.
+    void PredictPath()
+    {
+        const float often = 0.25f;      // s
+        if (!ship.Flying
+            || !ship.Burning && clock - pathAt is >= 0 and < often) return;
+        pathAt = clock;
+        path.Predict(ship);
     }
 
     void DrawMenu()

@@ -92,7 +92,7 @@ float outline() {
 void main() {
     vec2 place = vec2(ndc.x, -ndc.y) * 0.5 + 0.5;
     vec3 light = mix(sharpScene(), texture(glow[0], place).rgb, GLOW)
-        + lensFlare();
+        + pass.dazzle * lensFlare();
     // Szum zamiast widocznych pasów na niebie.
     float dither = hash(ivec3(gl_FragCoord.xy, 0)) - 0.5;
     light *= whiteBalance() * EXPOSURE;

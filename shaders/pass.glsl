@@ -7,6 +7,7 @@ layout(push_constant) uniform Pass {
     float history;      // 0 = poprzednia klatka do niczego się nie nada
     int frameNumber;
     int step;
+    float dazzle;       // siła blasku gwiazdy w obiektywie, 0..1
 } pass;
 
 // O ile piksela przesunięte są w tej klatce próbki chmur, -0.5..0.5. Ciąg R2

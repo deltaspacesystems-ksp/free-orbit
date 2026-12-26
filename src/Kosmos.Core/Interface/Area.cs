@@ -12,6 +12,11 @@ readonly record struct Area(float X, float Y, float Width, float Height)
     public bool Contains(Vector2 point) =>
         point.X >= X && point.X < Right && point.Y >= Y && point.Y < Bottom;
 
+    /// <summary>Czy prostokąty się nakładają.</summary>
+    public bool Meets(Area other) =>
+        X < other.Right && other.X < Right
+        && Y < other.Bottom && other.Y < Bottom;
+
     /// <summary>Koło o podanym środku, wpisane w kwadrat.</summary>
     public static Area Around(Vector2 center, float radius) => new(
         center.X - radius, center.Y - radius, 2 * radius, 2 * radius);
