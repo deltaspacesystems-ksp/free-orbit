@@ -17,7 +17,13 @@ struct Value
     public readonly int Int => (int)Bits;
     public readonly bool Bool => Bits != 0;
     public readonly float Single => BitConverter.Int32BitsToSingle((int)Bits);
-    public readonly double Double => BitConverter.Int64BitsToDouble(Bits);
+
+    public double Double
+    {
+        readonly get => BitConverter.Int64BitsToDouble(Bits);
+        set => Bits = BitConverter.DoubleToInt64Bits(value);
+    }
+
     public readonly string Text => (string)Ref!;
 
     public static Value From(object? reference) => new() { Ref = reference };

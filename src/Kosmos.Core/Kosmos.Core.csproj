@@ -19,6 +19,9 @@
     <Compile
       Include="..\Kosmos.TestMod\Language.cs"
       Link="Checks\Language.cs" />
+    <Compile
+      Include="..\Kosmos.TestMod\Workload.cs"
+      Link="Checks\Workload.cs" />
   </ItemGroup>
   <!-- Biblioteka dla modów i mod testowy: dane dla interpretera, a nie kod
        gry. -->

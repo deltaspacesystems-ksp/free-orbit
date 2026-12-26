@@ -71,7 +71,12 @@ sealed record Code(
     Instruction[] Instructions,
     Handler[] Handlers,
     ModType[] Locals,
-    int FrameSize);
+    int FrameSize)
+{
+    /// <summary>Czy zmienne wystarczy na starcie wyzerować.</summary>
+    public readonly bool HasPlainLocals =
+        !Locals.Any(local => local.Kind == Kind.Struct);
+}
 
 /// <summary>Jeden rozkaz; znaczenie pól zależy od <see cref="Op"/>.</summary>
 struct Instruction
@@ -105,18 +110,26 @@ enum Op : byte
     /// <summary>Kładzie Bits i Ref.</summary>
     Constant,
 
-    // Parametry i zmienne: miejsce A w ramce. "Struct" kopiuje strukturę.
+    /// <summary>Kładzie liczbę Bits.</summary>
+    ConstantNumber,
+
+    // Parametry i zmienne: miejsce A w ramce. "Struct" kopiuje strukturę,
+    // a "Number" nie rusza Ref, bo zapis odwołania kosztuje najwięcej.
     LoadSlot,
     LoadSlotStruct,
+    LoadSlotNumber,
     StoreSlot,
     StoreSlotStruct,
+    StoreSlotNumber,
     SlotAddress,
 
     // Pole A obiektu albo struktury ze stosu.
     LoadField,
     LoadFieldStruct,
+    LoadFieldNumber,
     StoreField,
     StoreFieldStruct,
+    StoreFieldNumber,
     FieldAddress,
 
     /// <summary>Zamienia adres struktury A miejsc niżej w nią samą.</summary>
@@ -141,8 +154,10 @@ enum Op : byte
     ArrayLength,
     LoadElement,
     LoadElementStruct,
+    LoadElementNumber,
     StoreElement,
     StoreElementStruct,
+    StoreElementNumber,
     ElementAddress,
 
     // Rachunki; A to działanie z Arithmetic.
@@ -150,10 +165,31 @@ enum Op : byte
     Unary,
     Convert,
 
+    // Najczęstsze rachunki mają własne rozkazy.
+    AddInt,
+    SubtractInt,
+    MultiplyInt,
+    AndInt,
+    AddDouble,
+    SubtractDouble,
+    MultiplyDouble,
+    DivideDouble,
+    IntToDouble,
+
     // Skoki do rozkazu A.
     Jump,
     JumpIf,
     JumpUnless,
+
+    // Porównanie dwóch liczb i skok naraz; Bits to działanie z Arithmetic.
+    JumpIfCompared,
+    JumpUnlessCompared,
+    JumpIfEqualInt,
+    JumpUnlessEqualInt,
+    JumpIfLessInt,
+    JumpUnlessLessInt,
+    JumpIfGreaterInt,
+    JumpUnlessGreaterInt,
 
     /// <summary>Ref to tablica celów.</summary>
     Switch,

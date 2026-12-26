@@ -53,7 +53,11 @@ sealed class ModType(
         ModType[] Interfaces,
         ModField[] Fields,
         ModField[] Statics,
-        Dictionary<string, ModMethod[]> Methods);
+        Dictionary<string, ModMethod[]> Methods)
+    {
+        public readonly bool HoldsStructs =
+            Fields.Any(field => field.Type.Kind == Kind.Struct);
+    }
 
     public readonly ModProgram Program = program;
     public readonly ModModule? Module = module;
@@ -102,6 +106,9 @@ sealed class ModType(
     public ModField[] Fields => Content.Fields;
 
     public ModField[] Statics => Content.Statics;
+
+    /// <summary>Czy jakieś pole jest strukturą.</summary>
+    public bool HoldsStructs => Content.HoldsStructs;
 
     /// <summary>Konstruktor statyczny albo null.</summary>
     public ModMethod? Initializer =>

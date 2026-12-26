@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Kosmos.Checks;
 using Kosmos.Modding;
 using Kosmos.Network;
@@ -62,6 +63,7 @@ public static partial class SelfCheck
         var program =
             new ModProgram("Test", [Embedded("Kosmos.TestMod.dll")]);
         program.CheckLibrary();
+        CheckSpeed(program);
         string[] expected = Language.Results().Split('\n');
         string[] actual = Machine.Evaluate(
             program, "Kosmos.Checks.Language", "Results").Split('\n');
@@ -72,6 +74,26 @@ public static partial class SelfCheck
             "interpreter modów liczy tak samo jak .NET",
             expected.SequenceEqual(actual),
             $"{expected.Length} prób języka C#");
+    }
+
+    // Pierwsze przebiegi się nie liczą: tłumaczą kod i rozgrzewają pamięć.
+    static void CheckSpeed(ModProgram program)
+    {
+        const int warmUp = 20, runs = 60;
+        string expected = Workload.Results();
+        var times = new double[warmUp + runs];
+        bool same = true;
+        for (int i = 0; i < times.Length; i++)
+        {
+            long started = Stopwatch.GetTimestamp();
+            same &= expected == Machine.Evaluate(
+                program, "Kosmos.Checks.Workload", "Results");
+            times[i] = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+        }
+        Check(
+            "rachunki moda jak w .NET", same,
+            $"{times.Skip(warmUp).Order().ElementAt(runs / 2):F2} ms "
+            + "na zestaw");
     }
 
     static World WorldWithMod(Content content)

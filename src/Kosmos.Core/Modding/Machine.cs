@@ -36,6 +36,9 @@ sealed partial class Machine(
 
     readonly Value[] stack = new Value[StackSize];
     readonly Dictionary<ModType, Value[]> statics = [];
+
+    // Ramki czekają na kolejne wywołania na tej samej głębokości.
+    readonly Frame?[] frames = new Frame?[DeepestCall + 1];
     int steps, depth;
     long allocated;
     int free;                       // pierwsze wolne miejsce na stosie
@@ -45,19 +48,26 @@ sealed partial class Machine(
     public ModScreen Screen => screen;
 
     /// <summary>Stan jednego wywołania metody.</summary>
-    sealed class Frame(ModMethod method, Code code, int start)
+    sealed class Frame
     {
-        public readonly ModMethod Method = method;
-        public readonly Code Code = code;
-        public readonly int Start = start;
-        public readonly int Bottom =
-            start + method.Slots + code.Locals.Length;
-        public int Top, Next;
+        public ModMethod Method = null!;
+        public Code Code = null!;
+        public int Start, Bottom, Top, Next;
 
         // Od którego bloku szukać, gdy wyjątek wyszedł z finally.
         public int FirstHandler;
 
         public ModException?[]? Caught;
+
+        public void Enter(ModMethod method, Code code, int start)
+        {
+            Method = method;
+            Code = code;
+            Start = start;
+            Top = Bottom = start + method.Slots + code.Locals.Length;
+            FirstHandler = 0;
+            Caught = null;
+        }
     }
 
     /// <summary>Zeruje limity; wołać przed każdym taktem.</summary>
@@ -134,10 +144,14 @@ sealed partial class Machine(
         Reserve(start + code.FrameSize);
         if (++depth > DeepestCall)
             throw new ModStoppedException("mod woła sam siebie bez końca");
-        var frame = new Frame(method, code, start);
-        for (int i = 0; i < code.Locals.Length; i++)
-            stack[start + method.Slots + i] = Default(code.Locals[i]);
-        frame.Top = frame.Bottom;
+        Frame frame = frames[depth] ??= new();
+        frame.Enter(method, code, start);
+        int first = start + method.Slots;
+        if (code.HasPlainLocals)
+            stack.AsSpan(first, code.Locals.Length).Clear();
+        else
+            for (int i = 0; i < code.Locals.Length; i++)
+                stack[first + i] = Default(code.Locals[i]);
         Run(frame, 0, 0, code.Instructions.Length);
         depth--;
     }
@@ -206,6 +220,8 @@ sealed partial class Machine(
     int Handle(Frame frame, ModException error, int from, int to)
     {
         int place = frame.Next;
+        // Kod sprzed wyjątku nie doszedł do skoku, który by go policzył.
+        Spend(place + 1);
         Handler[] handlers = frame.Code.Handlers;
         for (int i = frame.FirstHandler; i < handlers.Length; i++)
         {
@@ -281,6 +297,13 @@ sealed partial class Machine(
         return frame.Caught![index]!;
     }
 
+    // Rozkazy liczą się dopiero przy skoku albo powrocie, całym odcinkiem.
+    void Spend(int count)
+    {
+        steps -= count;
+        if (steps < 0) throw new ModStoppedException("mod liczy za długo");
+    }
+
     // Serce interpretera. Kolejność rozkazów jak w Op.
     void Loop(Frame frame, int next)
     {
@@ -288,10 +311,9 @@ sealed partial class Machine(
         Instruction[] code = frame.Code.Instructions;
         int start = frame.Start;
         int top = frame.Top;                // pierwsze wolne miejsce
+        int counted = next;                 // stąd zaczyna się odcinek
         while (true)
         {
-            if (--steps < 0)
-                throw new ModStoppedException("mod liczy za długo");
             ref readonly Instruction now = ref code[next];
             frame.Next = next++;
             switch (now.Op)
@@ -314,17 +336,27 @@ sealed partial class Machine(
                     stack[top++].Ref = now.Ref;
                     break;
 
+                case Op.ConstantNumber:
+                    PutNumber(ref stack[top++], now.Bits);
+                    break;
+
                 case Op.LoadSlot:
                     stack[top++] = stack[start + now.A];
                     break;
                 case Op.LoadSlotStruct:
                     stack[top++] = Copy(stack[start + now.A]);
                     break;
+                case Op.LoadSlotNumber:
+                    PutNumber(ref stack[top++], stack[start + now.A].Bits);
+                    break;
                 case Op.StoreSlot:
                     stack[start + now.A] = stack[--top];
                     break;
                 case Op.StoreSlotStruct:
                     Overwrite(stack[start + now.A], stack[--top]);
+                    break;
+                case Op.StoreSlotNumber:
+                    stack[start + now.A].Bits = stack[--top].Bits;
                     break;
                 case Op.SlotAddress:
                     stack[top++] = Value.Address(stack, start + now.A);
@@ -336,6 +368,10 @@ sealed partial class Machine(
                 case Op.LoadFieldStruct:
                     stack[top - 1] = Copy(FieldsAt(top - 1)[now.A]);
                     break;
+                case Op.LoadFieldNumber:
+                    PutNumber(
+                        ref stack[top - 1], FieldsAt(top - 1)[now.A].Bits);
+                    break;
                 case Op.StoreField:
                     top -= 2;
                     FieldsAt(top)[now.A] = stack[top + 1];
@@ -343,6 +379,10 @@ sealed partial class Machine(
                 case Op.StoreFieldStruct:
                     top -= 2;
                     Overwrite(FieldsAt(top)[now.A], stack[top + 1]);
+                    break;
+                case Op.StoreFieldNumber:
+                    top -= 2;
+                    FieldsAt(top)[now.A].Bits = stack[top + 1].Bits;
                     break;
                 case Op.FieldAddress:
                     stack[top - 1] =
@@ -410,6 +450,12 @@ sealed partial class Machine(
                     stack[top - 1] =
                         Copy(ItemsAt(top - 1)[stack[top].Bits]);
                     break;
+                case Op.LoadElementNumber:
+                    top--;
+                    PutNumber(
+                        ref stack[top - 1],
+                        ItemsAt(top - 1)[stack[top].Bits].Bits);
+                    break;
                 case Op.StoreElement:
                     top -= 3;
                     ItemsAt(top)[stack[top + 1].Bits] = stack[top + 2];
@@ -418,6 +464,11 @@ sealed partial class Machine(
                     top -= 3;
                     Overwrite(
                         ItemsAt(top)[stack[top + 1].Bits], stack[top + 2]);
+                    break;
+                case Op.StoreElementNumber:
+                    top -= 3;
+                    ItemsAt(top)[stack[top + 1].Bits].Bits =
+                        stack[top + 2].Bits;
                     break;
                 case Op.ElementAddress:
                     top--;
@@ -438,19 +489,88 @@ sealed partial class Machine(
                     Arithmetic.Convert(now.A, ref stack[top - 1]);
                     break;
 
-                case Op.Jump:
-                    next = now.A;
+                case Op.AddInt:
+                    top--;
+                    stack[top - 1].Bits = stack[top - 1].Int + stack[top].Int;
                     break;
+                case Op.SubtractInt:
+                    top--;
+                    stack[top - 1].Bits = stack[top - 1].Int - stack[top].Int;
+                    break;
+                case Op.MultiplyInt:
+                    top--;
+                    stack[top - 1].Bits = stack[top - 1].Int * stack[top].Int;
+                    break;
+                case Op.AndInt:
+                    top--;
+                    stack[top - 1].Bits = stack[top - 1].Int & stack[top].Int;
+                    break;
+                case Op.AddDouble:
+                    top--;
+                    stack[top - 1].Double += stack[top].Double;
+                    break;
+                case Op.SubtractDouble:
+                    top--;
+                    stack[top - 1].Double -= stack[top].Double;
+                    break;
+                case Op.MultiplyDouble:
+                    top--;
+                    stack[top - 1].Double *= stack[top].Double;
+                    break;
+                case Op.DivideDouble:
+                    top--;
+                    stack[top - 1].Double /= stack[top].Double;
+                    break;
+                case Op.IntToDouble:
+                    stack[top - 1].Double = stack[top - 1].Int;
+                    break;
+
+                case Op.Jump:
+                    goto jump;
                 case Op.JumpIf:
-                    if (IsTrue(stack[--top])) next = now.A;
+                    if (IsTrue(stack[--top])) goto jump;
                     break;
                 case Op.JumpUnless:
-                    if (!IsTrue(stack[--top])) next = now.A;
+                    if (!IsTrue(stack[--top])) goto jump;
+                    break;
+                case Op.JumpIfCompared:
+                case Op.JumpUnlessCompared:
+                    top -= 2;
+                    Arithmetic.Apply(
+                        (int)now.Bits, ref stack[top], stack[top + 1]);
+                    if (stack[top].Bool == (now.Op == Op.JumpIfCompared))
+                        goto jump;
+                    break;
+                case Op.JumpIfEqualInt:
+                    top -= 2;
+                    if (stack[top].Int == stack[top + 1].Int) goto jump;
+                    break;
+                case Op.JumpUnlessEqualInt:
+                    top -= 2;
+                    if (stack[top].Int != stack[top + 1].Int) goto jump;
+                    break;
+                case Op.JumpIfLessInt:
+                    top -= 2;
+                    if (stack[top].Int < stack[top + 1].Int) goto jump;
+                    break;
+                case Op.JumpUnlessLessInt:
+                    top -= 2;
+                    if (stack[top].Int >= stack[top + 1].Int) goto jump;
+                    break;
+                case Op.JumpIfGreaterInt:
+                    top -= 2;
+                    if (stack[top].Int > stack[top + 1].Int) goto jump;
+                    break;
+                case Op.JumpUnlessGreaterInt:
+                    top -= 2;
+                    if (stack[top].Int <= stack[top + 1].Int) goto jump;
                     break;
                 case Op.Switch:
                     var targets = (int[])now.Ref!;
                     uint choice = (uint)stack[--top].Int;
-                    if (choice < targets.Length) next = targets[choice];
+                    if (choice >= targets.Length) break;
+                    Spend(next - counted);
+                    counted = next = targets[choice];
                     break;
 
                 case Op.Call:
@@ -473,6 +593,7 @@ sealed partial class Machine(
                         top++;
                     break;
                 case Op.Return:
+                    Spend(next - counted);
                     if (now.A != 0) stack[start] = stack[top - 1];
                     return;
                 case Op.Initialize:
@@ -555,14 +676,26 @@ sealed partial class Machine(
                 case Op.Leave:
                     Leave(frame, frame.Next, now.A);
                     top = frame.Top;
-                    next = now.A;
-                    break;
+                    goto jump;
                 case Op.EndFinally:
+                    Spend(next - counted);
                     return;
                 default:
                     throw new ModStoppedException($"rozkaz {now.Op}");
             }
+            continue;
+
+        jump:
+            Spend(next - counted);
+            counted = next = now.A;
         }
+    }
+
+    // Zapis null, inaczej niż zwykłego odwołania, prawie nic nie kosztuje.
+    static void PutNumber(ref Value place, long bits)
+    {
+        place.Bits = bits;
+        place.Ref = null;
     }
 
     static bool IsTrue(in Value value) =>
@@ -597,6 +730,7 @@ sealed partial class Machine(
     {
         if (nesting > DeepestStruct)
             throw new ModStoppedException("struktura zawiera samą siebie");
+        if (fields.Length == 0) return [];
         var values = new Value[fields.Length];
         for (int i = 0; i < values.Length; i++)
             if (fields[i].Type.Kind == Kind.Struct)
@@ -608,12 +742,11 @@ sealed partial class Machine(
     static Value Copy(in Value value)
     {
         var source = (Instance)value.Ref!;
-        var fields = new Value[source.Fields.Length];
-        ModField[] layout = source.Type.Fields;
-        for (int i = 0; i < fields.Length; i++)
-            fields[i] = layout[i].Type.Kind == Kind.Struct
-                ? Copy(source.Fields[i])
-                : source.Fields[i];
+        var fields = source.Fields.AsSpan().ToArray();
+        if (source.Type.HoldsStructs)
+            for (int i = 0; i < fields.Length; i++)
+                if (source.Type.Fields[i].Type.Kind == Kind.Struct)
+                    fields[i] = Copy(fields[i]);
         return Value.From(new Instance(source.Type, fields));
     }
 
@@ -622,6 +755,11 @@ sealed partial class Machine(
     {
         var to = (Instance)target.Ref!;
         var from = (Instance)source.Ref!;
+        if (!to.Type.HoldsStructs)
+        {
+            from.Fields.CopyTo(to.Fields, 0);
+            return;
+        }
         ModField[] layout = to.Type.Fields;
         for (int i = 0; i < layout.Length; i++)
             if (layout[i].Type.Kind == Kind.Struct)

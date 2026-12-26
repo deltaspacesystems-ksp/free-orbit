@@ -89,7 +89,8 @@ sealed class Compiler
         for (int i = 0; i < code.Count; i++)
         {
             Instruction jump = code[i];
-            if (jump.Op is Op.Jump or Op.JumpIf or Op.JumpUnless or Op.Leave)
+            if (jump.Op is Op.Leave
+                or >= Op.Jump and <= Op.JumpUnlessGreaterInt)
                 jump.A = places[jump.A];
             if (jump.Op == Op.Switch)
                 jump.Ref = Array.ConvertAll(
@@ -114,9 +115,34 @@ sealed class Compiler
     void Emit(Op op, int a = 0, object? reference = null, long bits = 0) =>
         code.Add(new() { Op = op, A = a, Ref = reference, Bits = bits });
 
-    // Wersje "Struct" stoją w Op zaraz za zwykłymi.
+    // Wersje "Struct" stoją w Op zaraz za zwykłymi, a za nimi "Number".
     void EmitFor(ModType type, Op op, int a = 0, object? reference = null) =>
-        Emit(type.Kind == Kind.Struct ? op + 1 : op, a, reference);
+        Emit(
+            type.Kind == Kind.Struct ? op + 1
+                : IsNumber(type) && HasNumberForm(op) ? op + 2
+                : op,
+            a, reference);
+
+    static bool IsNumber(ModType type) =>
+        type.Kind is > Kind.Void and < Kind.Ref;
+
+    static bool HasNumberForm(Op op) => op
+        is Op.LoadSlot or Op.StoreSlot or Op.LoadField or Op.StoreField
+        or Op.LoadElement or Op.StoreElement;
+
+    // Struktura, z której następny rozkaz tylko czyta, nie musi być kopią.
+    // Skok prosto do tego rozkazu niczego nie psuje, bo oba zostają.
+    void ReadInPlace()
+    {
+        if (code.Count == 0) return;
+        Instruction last = code[^1];
+        bool copies = last.Op is Op.LoadSlotStruct or Op.LoadFieldStruct
+            or Op.LoadStaticStruct or Op.LoadTargetStruct
+            or Op.LoadElementStruct;
+        if (!copies) return;
+        last.Op--;
+        code[^1] = last;
+    }
 
     void Push(ModType type)
     {
@@ -135,7 +161,10 @@ sealed class Compiler
 
     void Constant(ModType type, Value value)
     {
-        Emit(Op.Constant, 0, value.Ref, value.Bits);
+        Emit(
+            value.Ref == null && IsNumber(type)
+                ? Op.ConstantNumber : Op.Constant,
+            0, value.Ref, value.Bits);
         Push(type);
     }
 
@@ -276,6 +305,7 @@ sealed class Compiler
             case ILOpCode.Stsfld:
                 ModField stored = Field(ref reader);
                 Pop();
+                ReadInPlace();
                 EmitFor(
                     stored.Type, Op.StoreStatic, stored.Index, stored.Owner);
                 break;
@@ -325,7 +355,10 @@ sealed class Compiler
             case ILOpCode.Stelem:
                 StoreElement(Type(ref reader));
                 break;
-            case >= ILOpCode.Stelem_i and <= ILOpCode.Stelem_ref:
+            case >= ILOpCode.Stelem_i and <= ILOpCode.Stelem_r8:
+                StoreElement(Int);
+                break;
+            case ILOpCode.Stelem_ref:
                 StoreElement(Object);
                 break;
 
@@ -355,6 +388,7 @@ sealed class Compiler
                 Push(Object);
                 break;
             case ILOpCode.Ret:
+                ReadInPlace();
                 Emit(Op.Return, method.Result.Kind == Kind.Void ? 0 : 1);
                 return false;
 
@@ -444,6 +478,7 @@ sealed class Compiler
     void StoreSlot(int slot)
     {
         Pop();
+        ReadInPlace();
         EmitFor(slots[slot], Op.StoreSlot, slot);
     }
 
@@ -458,6 +493,7 @@ sealed class Compiler
     {
         if (field.IsStatic)
             throw new UnsupportedException($"{field.Owner}.{field.Name}");
+        ReadInPlace();
         Follow(0);
         Pop();
         EmitFor(field.Type, Op.LoadField, field.Index);
@@ -474,6 +510,7 @@ sealed class Compiler
 
     void StoreField(ModField field)
     {
+        ReadInPlace();
         Follow(1);
         Pop();
         Pop();
@@ -509,6 +546,7 @@ sealed class Compiler
     {
         Pop();
         Pop();
+        ReadInPlace();
         EmitFor(type, Op.StoreTarget);
     }
 
@@ -525,6 +563,7 @@ sealed class Compiler
         Pop();
         Pop();
         Pop();
+        ReadInPlace();
         EmitFor(type, Op.StoreElement);
     }
 
@@ -570,26 +609,25 @@ sealed class Compiler
             return false;
         }
         if (isShort) opcode += ILOpCode.Br - ILOpCode.Br_s;
-        Op jump = opcode switch
+        (Op jump, int compared) = opcode switch
         {
-            ILOpCode.Br      => Op.Jump,
-            ILOpCode.Brtrue  => Op.JumpIf,
-            ILOpCode.Brfalse => Op.JumpUnless,
-            _                => Compare(opcode),
+            ILOpCode.Br      => (Op.Jump, 0),
+            ILOpCode.Brtrue  => (Op.JumpIf, 0),
+            ILOpCode.Brfalse => (Op.JumpUnless, 0),
+            _                => CompareAndJump(opcode),
         };
-        if (jump != Op.Jump) Pop();
-        Emit(jump, target);
+        if (jump is Op.JumpIf or Op.JumpUnless) Pop();
+        Emit(jump, target, null, compared);
         Remember(target);
         return jump != Op.Jump;
     }
 
     // "Skocz, gdy a >= b" to "nie skacz, gdy a < b"; przy NaN zaprzeczenie
     // zamienia też wersję zwykłą i "un".
-    Op Compare(ILOpCode opcode)
+    (BinaryOp Op, bool Negated) Comparison(ILOpCode opcode, Number number)
     {
-        bool isFraction = Arithmetic.NumberOf(stack[^1].Kind)
-            is Number.Float or Number.Double;
-        (BinaryOp op, bool negated) = opcode switch
+        bool isFraction = number is Number.Float or Number.Double;
+        return opcode switch
         {
             ILOpCode.Beq    => (BinaryOp.Equal, false),
             ILOpCode.Bne_un => (BinaryOp.Equal, true),
@@ -607,8 +645,23 @@ sealed class Compiler
                 ? BinaryOp.Greater : BinaryOp.GreaterUnsigned, true),
             _ => throw new UnsupportedException($"rozkaz {opcode}"),
         };
-        Binary(op, Int);
-        return negated ? Op.JumpUnless : Op.JumpIf;
+    }
+
+    // Zdejmuje oba porównywane składniki i daje gotowy rozkaz skoku.
+    (Op Jump, int Compared) CompareAndJump(ILOpCode opcode)
+    {
+        Pop();
+        // Jak w Binary: rodzaj działania wynika z pierwszego składnika.
+        Number number = Arithmetic.NumberOf(Pop().Kind);
+        (BinaryOp op, bool negated) = Comparison(opcode, number);
+        Op jump = (op, number) switch
+        {
+            (BinaryOp.Equal, Number.Int)   => Op.JumpIfEqualInt,
+            (BinaryOp.Less, Number.Int)    => Op.JumpIfLessInt,
+            (BinaryOp.Greater, Number.Int) => Op.JumpIfGreaterInt,
+            _                              => Op.JumpIfCompared,
+        };
+        return (negated ? jump + 1 : jump, Arithmetic.Code(op, number));
     }
 
     void Switch(ref BlobReader reader)
@@ -644,9 +697,21 @@ sealed class Compiler
         // O rodzaju działania decyduje pierwszy składnik, bo drugi przy
         // przesunięciu jest zawsze int.
         ModType left = Pop();
+        Number number = Arithmetic.NumberOf(left.Kind);
         Emit(
-            Op.Binary,
-            Arithmetic.Code(op, Arithmetic.NumberOf(left.Kind)));
+            (op, number) switch
+            {
+                (BinaryOp.Add, Number.Int)         => Op.AddInt,
+                (BinaryOp.Subtract, Number.Int)    => Op.SubtractInt,
+                (BinaryOp.Multiply, Number.Int)    => Op.MultiplyInt,
+                (BinaryOp.And, Number.Int)         => Op.AndInt,
+                (BinaryOp.Add, Number.Double)      => Op.AddDouble,
+                (BinaryOp.Subtract, Number.Double) => Op.SubtractDouble,
+                (BinaryOp.Multiply, Number.Double) => Op.MultiplyDouble,
+                (BinaryOp.Divide, Number.Double)   => Op.DivideDouble,
+                _                                  => Op.Binary,
+            },
+            Arithmetic.Code(op, number));
         Push(result ?? left);
     }
 
@@ -729,7 +794,11 @@ sealed class Compiler
         Number from = Arithmetic.NumberOf(Pop().Kind);
         if (from == Number.Reference)
             throw new UnsupportedException($"wskaźniki w {method}");
-        Emit(Op.Convert, Arithmetic.Code(target.Kind, from) | flags);
+        bool isPlain = flags == 0 && from == Number.Int
+            && target.Kind == Kind.Double;
+        Emit(
+            isPlain ? Op.IntToDouble : Op.Convert,
+            Arithmetic.Code(target.Kind, from) | flags);
         Push(target);
         return true;
     }
