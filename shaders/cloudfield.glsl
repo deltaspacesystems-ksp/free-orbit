@@ -3,7 +3,9 @@
 // nieba, b i a to samo dla dużych. Kwadrat powtarza się w poziomie.
 layout(set = 0, binding = 26) uniform sampler3D cloudField;
 
-const vec2 FIELD_WIDE = vec2(7680.0, 10240.0);  // m, bok małego i dużego
+// Bok małego i dużego pola, m. Szerszy niż w symulacji: chmury wyszły w niej
+// za wąskie jak na swoją wysokość.
+const vec2 FIELD_WIDE = vec2(11000.0, 14000.0);
 const vec2 FIELD_HIGH = vec2(2880.0, 3840.0);   // m, wysokość
 const float FIELD_LAYERS = 96.0;
 const float FIELD_REACH = 300.0;                // m, najdalsza odległość
@@ -68,16 +70,16 @@ float cloudLumps(vec3 q, float pixel, float puffy, bool detailed) {
         detailed && pixel < 40.0
             ? textureLod(noiseVolume, q.yzx / 640.0, 0.0).ba : vec2(0.5));
     waves -= 0.5;
-    vec4 lumps = mix(1.5 * waves, 2.0 * (abs(waves) - MEAN), puffy);
+    vec4 lumps = mix(1.8 * waves, 2.0 * (abs(waves) - MEAN), 0.3 * puffy);
     // Długości tych fal to 425, 160, 80 i 30 m.
     vec4 seen = clamp(
         vec4(1.6) - pixel * vec4(0.004, 0.011, 0.022, 0.058), 0.0, 1.0);
-    float sum = dot(lumps * seen, vec4(80.0, 130.0, 95.0, 70.0));
+    float sum = dot(lumps * seen, vec4(70.0, 150.0, 130.0, 110.0));
     if (detailed && pixel < 7.0) {
         vec2 fine = textureLod(noiseVolume, q.zxy / 118.0, 0.0).ba - 0.5;
         sum += dot(
-            mix(1.5 * fine, 2.0 * (abs(fine) - MEAN.xy), 0.7 * puffy),
-            vec2(60.0, 40.0) * clamp(1.6 - pixel * 0.2, 0.0, 1.0));
+            mix(1.8 * fine, 2.0 * (abs(fine) - MEAN.xy), 0.3 * puffy),
+            vec2(90.0, 70.0) * clamp(1.6 - pixel * 0.2, 0.0, 1.0));
     }
     return sum;
 }

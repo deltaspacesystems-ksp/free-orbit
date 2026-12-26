@@ -244,6 +244,7 @@ def grow(name, folder, hours):
 # --- plik dla gry
 
 HIGH = 96           # warstw w pliku
+SPECK = 0.02e9      # m3, mniejsze strzępy znikają
 REACH = 300.0       # m, najdalsza zapisana odległość od brzegu chmury
 EDGE = 1e-5 * 1e6   # mg/kg, od tylu wody zaczyna się chmura
 
@@ -276,7 +277,26 @@ def distance(liquid, cell):
     away -= distance_transform_edt(~solid).astype(np.float32)
     away = away.reshape(
         *(v for n in wide.shape for v in (n, 2))).mean((1, 3, 5)) * cell / 2
-    return away[edge:-edge, edge:-edge, edge:-edge]
+    return without_specks(away[edge:-edge, edge:-edge, edge:-edge], cell)
+
+
+def without_specks(away, cell):
+    """Usuwa oderwane strzępy. Gra przesuwa brzeg chmur, żeby zakryły więcej
+    nieba, i z każdego strzępa wyrastała osobna gładka kula."""
+    from scipy.ndimage import distance_transform_edt, label
+    edge = int(REACH / cell) + 2
+    beside = ((0, 0), (edge, edge), (edge, edge))
+    wide = np.pad(away, beside, mode="wrap")
+    inside = wide > 0
+    parts, _ = label(inside)
+    kept = (np.bincount(parts.ravel()) * cell ** 3 >= SPECK)[parts] & inside
+    # Najbliższa chmura jest strzępem: licz odległość od następnej.
+    nearest = distance_transform_edt(
+        ~inside, return_distances=False, return_indices=True)
+    lost = ~kept[tuple(nearest)]
+    further = 0.5 - distance_transform_edt(~kept).astype(np.float32)
+    wide = np.where(lost, further * cell, wide)
+    return wide[:, edge:-edge, edge:-edge]
 
 
 def sky_light(away, cell):

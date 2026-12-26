@@ -15,6 +15,8 @@ const float DIM = 0.45;         // tyle przechodzi tam, gdzie zaczyna się głą
 // wtedy miękkie, a kłęby nadal rzucają na siebie wyraźne cienie.
 const float SHADED = 2.6;
 const float THICKEST_STEP = 0.55;
+// Pełna biel razi i gubi kłęby, więc klisza dostaje trochę mniej.
+const float CLOUD_SHINE = 0.66;
 
 // Rozmiar piksela chmur w odległości at, m. Jedna klatka ma niższą
 // rozdzielczość niż reszta sceny.
@@ -65,7 +67,10 @@ float cloudAlongLight(
     float moved = 0.95 + 0.1 * shift;
     for (int i = 0; i < (deep ? LIGHT_STEPS / 2 : LIGHT_STEPS); i++) {
         vec3 probe = p + body.toStar * reach * moved;
-        sum += cloudDensity(body, probe, weather, pixel, false) * reach;
+        // Najbliższe kłęby rzucają cień ze szczegółami: bez tego
+        // powierzchnia chmury wygląda jak wosk.
+        sum += cloudDensity(body, probe, weather, pixel, i < 2 && !deep)
+            * reach;
         reach *= growth;
     }
     return sum;
@@ -192,15 +197,15 @@ Medium marchClouds(
             * cloudAlongLight(body, p, weather, pixel, shift, deep);
         // Niebo świeci z góry i zagląda do szczelin tym słabiej, im głębiej.
         // Chmura miesza jego barwy, więc jej cienie są tylko sinawe.
-        vec3 sky = grayed(skyLight(body, sunHeight), 0.40)
-            * open * mix(1.0, 0.6, depthInside);
+        vec3 sky = grayed(skyLight(body, sunHeight), 0.75)
+            * open * mix(0.85, 0.45, depthInside);
         // Grunt odbija część światła z powrotem na podstawę.
         vec3 bounced = star * 0.04 * max(sunHeight, 0.0) * (1.0 - level);
         // Na rzadkim brzegu światło ucieka, zamiast błądzić, więc jest
         // ciemniejszy od środka. Liczy się głębokość w gładkiej bryle:
         // z rozwianej wyszłyby plamy.
-        vec3 light = star * mediumGlow(depth, turn)
-                * mix(0.72, 1.08, depthInside)
+        vec3 light = star * CLOUD_SHINE * mediumGlow(depth, turn)
+                * mix(0.62, 1.10, depthInside)
             + sky + bounced
             + flashLight(ray * at);
 
