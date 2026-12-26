@@ -107,7 +107,7 @@ sealed unsafe class PhoneWindow : IWindow
             active.Wait();
         }
         while (events.TryDequeue(out Action? happened)) happened();
-        typing = Ui.Typing;
+        typing = TouchPad.Typing;
         return true;
     }
 

@@ -62,6 +62,9 @@ public sealed class TouchPad(PlayerInput input)
     float width = 1240, height = 720, scale = 1;
     float apart;            // odległość dwóch palców, piksele; 0 = nie ma
 
+    /// <summary>Czy gracz pisze w polu tekstowym.</summary>
+    public static bool Typing => Ui.Typing;
+
     /// <summary>Czy przyrządy są na ekranie; ustawia gra.</summary>
     internal bool Shown { get; private set; }
 
