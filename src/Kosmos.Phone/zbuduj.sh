@@ -47,6 +47,14 @@ app="$out/Payload/FreeOrbit.app"
 rm -rf "$out/Payload"
 mkdir -p "$app/Frameworks"
 cp "$here/powloka/Info.plist" "$app/"
+# Po numerze programy do wgrywania poznają, że jest nowsza wersja.
+if [ -n "$APP_VERSION" ]
+then
+    plutil -replace CFBundleShortVersionString -string "$APP_VERSION" \
+        "$app/Info.plist"
+    plutil -replace CFBundleVersion -string "${APP_VERSION##*.}" \
+        "$app/Info.plist"
+fi
 cp "$out/biblioteka/Kosmos.dylib" "$app/Frameworks/"
 cp -R "$root/mods" "$app/mods"
 

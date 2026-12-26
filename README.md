@@ -143,7 +143,14 @@ iPhone i iPad z iOS 16 lub nowszym: plik IPA buduje GitHub po każdej zmianie
 (`.github/workflows/ios.yml`). Jest do pobrania po zalogowaniu na stronie
 przebiegu w zakładce Actions, w części Artifacts. Nie ma podpisu Apple, więc
 wgrywa się go programem, który podpisuje własnym Apple ID, na przykład
-AltStore albo Sideloadly. Na Macu z Xcode i MoltenVK to samo robi:
+AltStore albo Sideloadly. LiveContainer, AltStore i SideStore pobierają
+najnowszą wersję same, gdy doda się w nich źródło:
+
+```
+https://github.com/deltaspacesystems-ksp/free-orbit/releases/download/iphone/source.json
+```
+
+Na Macu z Xcode i MoltenVK plik IPA robi:
 
 ```sh
 sh src/Kosmos.Phone/zbuduj.sh iphoneos folder-z-MoltenVK wynik
