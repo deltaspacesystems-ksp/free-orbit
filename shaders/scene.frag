@@ -181,7 +181,10 @@ void main() {
     if (models.at < NEVER) {
         // Tuż przed tłem model przesłania to samo powietrze i dym co tło,
         // a tuż za rakietą tylko to, co jest przed nią.
-        float behind = clamp(models.at / exp2(distant.a), 0.0, 1.0);
+        float plane = rocketPlane(ray);
+        float behind = clamp(
+            (models.at - plane) / max(exp2(distant.a) - plane, 1.0),
+            0.0, 1.0);
         vec3 veil = near.rgb + far * behind;
         vec3 kept = mix(vec3(near.a), through, behind);
         color = color * (1.0 - models.light.a)

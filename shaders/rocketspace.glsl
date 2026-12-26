@@ -117,3 +117,14 @@ vec3 engineLight(vec3 p) {
         * 1000.0 * size
         / (40.0 * size + dot(p, p));
 }
+
+// Odległość wzdłuż promienia do płaszczyzny ekranu przechodzącej przez
+// rakietę. Z daleka rakiety nie widać, więc wszystko jest za nią.
+float rocketPlane(vec3 ray) {
+    if (length(ship.rocket) > ROCKET_VISIBLE) return 0.0;
+    vec3 forward = cross(scene.up, scene.right);
+    vec3 fromBase = toRocket(ship.rocket);
+    vec3 fromMiddle = fromBase - vec3(0.0, ship.tankLength * 0.5, 0.0);
+    float depth = -dot(fromMiddle, toRocket(forward));
+    return max(depth, 0.0) / dot(ray, forward);
+}

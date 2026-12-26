@@ -622,8 +622,13 @@ float middleClouds(
 // wiatr. Przy wieży gruby, ku brzegowi coraz cieńszy i postrzępiony
 // w promieniste włókna. Wymiary w metrach i ułamkach warstwy chmur.
 const float ANVIL_DENSITY = 0.6;
+const float ANVIL_ERODED = 0.52;
+const float MAMMA_WAVE = 5200.0;        // wymiona co 860 m
+const float MAMMA_DROOP = 0.07;         // i jak nisko zwisają
 
-float anvil(vec3 q, Weather weather, float level, float pixel) {
+float anvil(
+    vec3 q, Weather weather, float level, float pixel, bool detailed
+) {
     if (level <= 0.55 || level >= 0.95) return 0.0;
     vec2 scaled = anvilPlace(weather, q);
     float apart = length(scaled);
@@ -638,14 +643,23 @@ float anvil(vec3 q, Weather weather, float level, float pixel) {
         + 0.40 * fibres * smoothstep(0.45, 1.0, apart));
 
     // Spód opada ku wieży jak kielich i zwisa z niego kilka wymion.
+    float mamma = faded(
+        cloudNoise(TILTED * q / MAMMA_WAVE).g, PUFF_MEAN, 860.0, pixel)
+        - PUFF_MEAN;
     float lower = mix(0.58, 0.80, smoothstep(0.16, 0.60, apart))
-        + 0.07 * smoothstep(0.5, 1.0, apart) + 0.03 * folds;
+        + 0.07 * smoothstep(0.5, 1.0, apart) + 0.03 * folds
+        - MAMMA_DROOP * mamma * smoothstep(1.0, 0.4, apart);
     float upper = 0.935 - 0.02 * apart;
     float rim = smoothstep(1.05, 0.30, apart);
     // Z orbity zastępuje je gęstsza mapa, jak w lowClouds.
-    return ANVIL_DENSITY * rim * smoothstep(1200.0, 250.0, pixel)
+    float solid = rim * smoothstep(1200.0, 250.0, pixel)
         * smoothstep(lower, lower + 0.05, level)
         * smoothstep(upper, upper - 0.05, level);
+    if (solid <= 0.0) return 0.0;
+    // Lód rozwiewa się jak reszta chmur, tylko większymi strzępami.
+    float kept = cloudErosion(q / 2.2, pixel / 2.2, 0.4, detailed);
+    float inside = max(solid - ANVIL_ERODED * (1.0 - kept), 0.0);
+    return ANVIL_DENSITY * smoothstep(0.0, 0.7, inside);
 }
 
 // Gęstość 0..1. Szczegóły drobniejsze niż piksel (m) wygasają do średniej.
@@ -660,7 +674,8 @@ float cloudDensity(
     float high = max(
         weather.middle > 0.02
             ? middleClouds(body, q, weather, level, pixel) : 0.0,
-        weather.cell.w > 0.0 ? anvil(q, weather, level, pixel) : 0.0);
+        weather.cell.w > 0.0
+            ? anvil(q, weather, level, pixel, detailed) : 0.0);
     if (high > density) cloudDepth = 0.6;
     return max(density, high);
 }

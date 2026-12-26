@@ -26,17 +26,6 @@ layout(location = 1) out vec4 outFar;       // światło i log2 odległości
 layout(location = 2) out vec4 outThrough;   // co zostaje ze światła tła;
                                             // w a tylko przez chmury
 
-// Odległość wzdłuż promienia do płaszczyzny ekranu przechodzącej przez
-// rakietę. Z daleka rakiety nie widać, więc wszystko jest za nią.
-float rocketPlane(vec3 ray) {
-    if (length(ship.rocket) > ROCKET_VISIBLE) return 0.0;
-    vec3 forward = cross(scene.up, scene.right);
-    vec3 fromBase = toRocket(ship.rocket);
-    vec3 fromMiddle = fromBase - vec3(0.0, ship.tankLength * 0.5, 0.0);
-    float depth = -dot(fromMiddle, toRocket(forward));
-    return max(depth, 0.0) / dot(ray, forward);
-}
-
 void main() {
     overcast = storm.y;
     int index = scene.bodyCount - 1;
