@@ -117,6 +117,28 @@ public sealed class Ship : IEquatable<Ship>
     /// <summary>Pojemność zbiorników, kg.</summary>
     public double MaxFuel => Number(ShipNumber.MaxFuel);
 
+    /// <summary>Energia w akumulatorach, J.</summary>
+    public double Charge => Number(ShipNumber.Charge);
+
+    /// <summary>Pojemność akumulatorów, J; 0 = nie ma ich.</summary>
+    public double MaxCharge => Number(ShipNumber.MaxCharge);
+
+    /// <summary>Napięcie instalacji, V.</summary>
+    public double Volts => Number(ShipNumber.Volts);
+
+    /// <summary>Prąd z akumulatorów, A; ujemny = ładowanie.</summary>
+    public double Amps => Number(ShipNumber.Amps);
+
+    /// <summary>Moc źródeł, W.</summary>
+    public double PowerMade => Number(ShipNumber.PowerMade);
+
+    /// <summary>Moc odbiorników, W.</summary>
+    public double PowerUsed => Number(ShipNumber.PowerUsed);
+
+    /// <summary>Czy jest prąd; bez niego nie ma sterów ani silnika.
+    /// </summary>
+    public bool Powered => Number(ShipNumber.Powered) != 0;
+
     /// <summary>
     /// Ciąg, 0 do 1. Gracz też nim steruje, więc żeby go przytrzymać, trzeba
     /// ustawiać go w każdym takcie. Tak samo <see cref="Steer"/>

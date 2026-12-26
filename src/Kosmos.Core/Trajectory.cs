@@ -123,7 +123,7 @@ public sealed class Trajectory(StarSystem system)
             Points.Add(relative + Legs[^1].Center);
             MarkExtreme(beforeLast, last, relative, frame);
             if (last != default)
-                turned += Math.Atan2(
+                turned += Portable.Atan2(
                     Cross(last, relative).Length, Dot(last, relative));
             (beforeLast, last) = (last, relative);
             MeetTarget(position, frame);

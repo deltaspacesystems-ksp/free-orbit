@@ -49,6 +49,10 @@ Dalsze przełączniki próby:
 | `--cel 4` | wybrane ciało, do którego leci |
 | `--skala 1` | stała dokładność obrazu, 0.3 do 2 |
 | `--dotyk` | przyrządy z telefonu na ekranie; działa też w grze |
+| `--telefon` | zwykłe ustawienia takie jak na telefonie |
+| `--pas 118` | tyle pikseli z boku zasłania wyspa z kamerą |
+| `--ekran ustawienia` | pokazuje ten ekran albo `pauza` |
+| `--obrot 2` | kamera obraca się o tyle stopni na klatkę |
 
 Każdy build i każdy test zwiększa numer w `numer-budowania.txt`, który gra
 pokazuje w menu.
@@ -69,6 +73,12 @@ pokazuje w menu.
 Po najechaniu część rakiety dostaje obrys, a prawy przycisk otwiera jej menu.
 Na iPhonie są drążek, suwak ciągu i przycisk członu; dwa palce przybliżają,
 a przytrzymanie części to prawy przycisk.
+
+## Ustawienia
+
+Jakość ustawia naraz chmury, drzewa i cienie; każde można też zmienić osobno.
+„Ostrość” dobiera się sama do szybkości karty. „Licznik klatek” pokazuje, ile
+trwa każdy etap obrazu. Nowe ustawienie dopisuje się w `Option.cs`.
 
 ## Układ przyrządów
 
@@ -161,6 +171,14 @@ a statek przyciągają wszystkie naraz. Całkowanie to Runge-Kutta 4. rzędu na
 `double`, z krokiem dobieranym do najszybszego ruchu. „Ciało odniesienia"
 służy tylko ekranowi, kamerze i autopilotowi.
 
+Zderzenia (`Contacts.cs`): kadłub to kapsuły (`Hull.cs`), a budynki, głazy
+i inne statki stawiają mu opór. Zbyt mocne uderzenie go niszczy. Ramiona wieży
+tuż przy rakiecie są wyjątkiem, bo i tak odchylają się przy starcie.
+
+Prąd (`Electricity.cs`) liczy się w woltach, amperach i watach: panele według
+odległości i kąta do Słońca, akumulator z napięciem zależnym od naładowania
+i oporem wewnętrznym. Bez prądu statek nie słucha sterów.
+
 ## Obraz
 
 Klatka powstaje w przebiegach (`Renderer.Targets.cs`), a każdy to jeden
@@ -206,10 +224,9 @@ World copy = World.Load(world.Content, snapshot);
 
 - `body` to numer w `world.System.Bodies`.
 - `Load` wymaga tych samych modów, z którymi powstał zapis.
-- Te same wejścia dają co do bitu ten sam świat. Sprawdzone w Windows
-  i Linuksie na jednym komputerze, z JIT i bez, także bez rozkazów AVX.
-  Na iPhonie `Math.Sin` i podobne różnią się na ostatnich bitach, więc odcisk
-  jest inny, a zgodność w sieci trzymają migawki gospodarza. Do porównania służy odcisk, który wypisują testy.
+- Te same wejścia dają co do bitu ten sam świat na każdym systemie. Funkcje
+  takie jak sinus liczy `Portable.cs`, bo systemowe różnią się na ostatnich
+  bitach. Testy pilnują, że odcisk świata wszędzie jest ten sam.
 
 ## Mody
 
@@ -253,7 +270,8 @@ mods/moj-mod/
   z boku w niutonach, która łamie kadłub (zwykle 0,6 ciągu).
 - `parts/` to części: `kind`, `model`, `length` i `radius` w metrach, `mass`
   i `fuel` w kilogramach, a dla silników `thrust`, `isp`, `exit` (promień
-  wylotu), `nozzles` i `flame`. Wszystkie pola opisuje `Part.cs`.
+  wylotu), `nozzles` i `flame`. Prąd opisują `power` w watach (ujemne to
+  zużycie), `volts`, `fuelRate` ogniwa i `halfLife` generatora. Wszystkie pola opisuje `Part.cs`.
 - Rakieta to lista `parts` od dołu. `stage` mówi, z którym członem część
   odpada (0 = nigdy), `copies` i `ring` rozstawiają kopie wokół osi, a `up`
   wiesza część z boku na tej wysokości.

@@ -54,7 +54,9 @@ struct SceneData
     /// <summary>Połowa boku <see cref="BuiltUp"/>, m; 0 = nie ma jej.
     /// </summary>
     public float BuiltHalf;
-    readonly System.Numerics.Vector2 unused;
+    /// <summary>1 = rosną drzewa, 0 = wyłączone.</summary>
+    public float Trees;
+    readonly float unused;
     public BodyArray Bodies;
     public SkyArray Sky;
     public BuiltArea.Rows BuiltUp;

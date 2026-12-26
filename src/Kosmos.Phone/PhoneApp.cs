@@ -94,10 +94,13 @@ static unsafe class PhoneApp
             i => Marshal.PtrToStringUTF8((nint)arguments[i])!),
     ];
 
-    /// <summary>Ekran się obrócił albo zmienił rozmiar.</summary>
+    /// <summary>
+    /// Ekran się obrócił albo zmienił rozmiar; inset to pas przy krótszych
+    /// krawędziach zajęty przez wyspę z kamerą. Wszystko w pikselach.
+    /// </summary>
     [UnmanagedCallersOnly(EntryPoint = "fo_resize")]
-    static void Resize(int width, int height) =>
-        window?.Resize(width, height);
+    static void Resize(int width, int height, int inset) =>
+        window?.Resize(width, height, inset);
 
     /// <summary>Ruch palca; phase jak w <see cref="TouchPhase"/>.</summary>
     [UnmanagedCallersOnly(EntryPoint = "fo_touch")]

@@ -72,6 +72,18 @@ public sealed record Rocket
     [JsonIgnore]
     public PlacedPart[] Engines { get; init; } = [];
 
+    /// <summary>Części, które dają prąd, biorą go albo trzymają.</summary>
+    [JsonIgnore]
+    internal PlacedPart[] PoweredParts { get; init; } = [];
+
+    /// <summary>Czy są wśród nich panele.</summary>
+    [JsonIgnore]
+    internal bool HasPanels { get; init; }
+
+    /// <summary>Wszystkie akumulatory razem.</summary>
+    [JsonIgnore]
+    internal Battery Battery { get; init; }
+
     /// <summary>Dane z pliku, z których policzono resztę.</summary>
     [JsonIgnore]
     internal Rocket? Source { get; init; }

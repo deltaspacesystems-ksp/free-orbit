@@ -12,7 +12,6 @@ public sealed unsafe partial class Renderer
     const Format ModelInfoFormat = Format.R16G16Sfloat;
     const Format DepthFormat = Format.D32Sfloat;
     const uint ModelSamples = 4;        // tyle umie każda karta
-    const int ModelShadowSize = 2048;
     const int ShadowMaps = 3;           // tyle co w enum ShadowMap
 
     // Nagłówek z kulami cieni, a za nim modele.
@@ -29,7 +28,22 @@ public sealed unsafe partial class Renderer
     Target[] modelSamples = [];         // światło i opis, po 4 próbki
     Target[] modelImages = [];          // to samo uśrednione
     Target[] modelDepth = [];
-    readonly Target[] modelShadows;
+    Target[] modelShadows;
+    int shadowSize = 2048;
+
+    /// <summary>Bok mapy cienia rakiet i budynków, punkty.</summary>
+    public int ModelShadowSize
+    {
+        get => shadowSize;
+        set
+        {
+            if (value == shadowSize) return;
+            shadowSize = value;
+            Check(vkDeviceWaitIdle(device));
+            Destroy(modelShadows);
+            modelShadows = CreateModelShadows();
+        }
+    }
 
     /// <summary>
     /// Wgrywa modele na kartę. Wołać raz, przed pierwszą klatką; potem
@@ -135,7 +149,7 @@ public sealed unsafe partial class Renderer
     {
         var size = new Extent2D
         {
-            width = ModelShadowSize, height = ModelShadowSize,
+            width = (uint)shadowSize, height = (uint)shadowSize,
         };
         Target[] created =
         [

@@ -4,8 +4,6 @@ namespace Kosmos;
 /// Głazy rozsypane wokół kamery. Każdy zawsze leży w tym samym miejscu, bo
 /// wynika z numeru kratki, a nie z losowania w chwili rysowania.
 /// </summary>
-// shortcut: głazy są tylko widoczne, statek przez nie przenika; dodać
-// kolizje, gdy dojdzie podwozie.
 sealed class RockField
 {
     /// <summary>Jeden głaz w układzie ciała.</summary>
@@ -43,18 +41,35 @@ sealed class RockField
     /// <param name="local">Kamera w układzie ciała, m.</param>
     /// <param name="free">Czy w tym kierunku nic nie stoi.</param>
     public IEnumerable<Rock> Around(
-        Body body, Vector3D local, Func<Vector3D, bool> free)
+        Body body, Vector3D local, Func<Vector3D, bool> free) =>
+        Scattered(body, local, 0, double.MaxValue, free);
+
+    /// <summary>
+    /// Głazy, o które można zahaczyć; drobne kamienie statek rozgniata.
+    /// </summary>
+    /// <param name="body">Ciało, po którym są rozsypane.</param>
+    /// <param name="local">Miejsce w układzie ciała, m.</param>
+    /// <param name="reach">Jak daleko od niego szukać, m.</param>
+    /// <param name="free">Czy w tym kierunku nic nie stoi.</param>
+    public IEnumerable<Rock> Within(
+        Body body, Vector3D local, double reach, Func<Vector3D, bool> free) =>
+        Scattered(body, local, 1, reach, free);
+
+    IEnumerable<Rock> Scattered(
+        Body body, Vector3D local, int smallest, double farthest,
+        Func<Vector3D, bool> free)
     {
         if (body != owner || cells.Count > MostKept) cells.Clear();
         owner = body;
         double height = local.Length - body.Radius - body.TerrainAt(local);
         var (face, s, t) = CubeSides.OnCube(local);
-        for (int kind = 0; kind < kinds.Length; kind++)
+        for (int kind = smallest; kind < kinds.Length; kind++)
         {
             Kind sort = kinds[kind];
-            if (height > sort.Reach) continue;
+            double range = Math.Min(sort.Reach, farthest + sort.Most);
+            if (height > range) continue;
             double step = sort.Cell / body.Radius;
-            int reach = (int)(sort.Reach / sort.Cell) + 1;
+            int reach = (int)(range / sort.Cell) + 1;
             int column = (int)Math.Floor(s / step);
             int row = (int)Math.Floor(t / step);
             for (int j = row - reach; j <= row + reach; j++)
@@ -99,7 +114,7 @@ sealed class RockField
         Vector3D side = Vector3D.Cross(
             q, Math.Abs(q.Z) < 0.9 ? new(0, 0, 1) : new(1, 0, 0)).Unit;
         (double sin, double cos) =
-            Math.SinCos(2 * Math.PI * Dice(key, 10 * n + 4));
+            Portable.SinCos(2 * Math.PI * Dice(key, 10 * n + 4));
         Vector3D along = side * cos + Vector3D.Cross(q, side) * sin;
         double sunk = 0.25 * size * Dice(key, 10 * n + 5);
         return new(

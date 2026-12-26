@@ -19,6 +19,9 @@ public sealed class Model
     const int MaxVertices = 2_000_000, MaxIndices = 6_000_000;
     const float Farthest = 5000;        // m od początku układu
 
+    readonly Lazy<MeshTree> tree;
+    readonly Lazy<Vector3D[]> extremes;
+
     Model(byte[] vertices, uint[] indices)
     {
         (Vertices, Indices) = (vertices, indices);
@@ -29,6 +32,11 @@ public sealed class Model
             Low = Vector3.Min(Low, Point(i));
             High = Vector3.Max(High, Point(i));
         }
+        tree = new(() => new(
+            [.. Indices.Select(index => Point((int)index))]));
+        extremes = new(() => Hull.Farthest(
+            [.. Enumerable.Range(0, Count).Select(Point).Distinct()
+                .Select(Vector3D.From)]));
     }
 
     /// <summary>Wierzchołki gotowe dla karty.</summary>
@@ -36,6 +44,13 @@ public sealed class Model
 
     /// <summary>Trójkąty, po trzy numery wierzchołków.</summary>
     internal uint[] Indices { get; }
+
+    /// <summary>Drzewo trójkątów do zderzeń, liczone za pierwszym razem.
+    /// </summary>
+    internal MeshTree Tree => tree.Value;
+
+    /// <summary>Skrajne punkty modelu, m.</summary>
+    internal Vector3D[] Extremes => extremes.Value;
 
     /// <summary>Róg prostopadłościanu, w którym się mieści, m.</summary>
     public Vector3 Low { get; }

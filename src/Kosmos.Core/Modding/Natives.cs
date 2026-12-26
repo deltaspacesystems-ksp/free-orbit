@@ -208,20 +208,20 @@ static partial class Natives
         foreach (var (name, function) in new (string, Func<double, double>)[]
         {
             ("Sqrt",     Math.Sqrt),
-            ("Cbrt",     Math.Cbrt),
-            ("Sin",      Math.Sin),
-            ("Cos",      Math.Cos),
-            ("Tan",      Math.Tan),
-            ("Asin",     Math.Asin),
-            ("Acos",     Math.Acos),
-            ("Atan",     Math.Atan),
-            ("Sinh",     Math.Sinh),
-            ("Cosh",     Math.Cosh),
-            ("Tanh",     Math.Tanh),
-            ("Exp",      Math.Exp),
-            ("Log",      Math.Log),
-            ("Log2",     Math.Log2),
-            ("Log10",    Math.Log10),
+            ("Cbrt",     Portable.Cbrt),
+            ("Sin",      Portable.Sin),
+            ("Cos",      Portable.Cos),
+            ("Tan",      Portable.Tan),
+            ("Asin",     Portable.Asin),
+            ("Acos",     Portable.Acos),
+            ("Atan",     Portable.Atan),
+            ("Sinh",     Portable.Sinh),
+            ("Cosh",     Portable.Cosh),
+            ("Tanh",     Portable.Tanh),
+            ("Exp",      Portable.Exp),
+            ("Log",      Portable.Log),
+            ("Log2",     Portable.Log2),
+            ("Log10",    Portable.Log10),
             ("Floor",    Math.Floor),
             ("Ceiling",  Math.Ceiling),
             ("Truncate", Math.Truncate),
@@ -234,9 +234,9 @@ static partial class Natives
                 Value.From((float)function(a[0].Single)));
         }
         yield return ("System.Math::Atan2/2", (_, _, a) =>
-            Value.From(Math.Atan2(a[0].Double, a[1].Double)));
+            Value.From(Portable.Atan2(a[0].Double, a[1].Double)));
         yield return ("System.Math::Pow/2", (_, _, a) =>
-            Value.From(Math.Pow(a[0].Double, a[1].Double)));
+            Value.From(Portable.Pow(a[0].Double, a[1].Double)));
         yield return ("System.Math::Round/2", (_, _, a) =>
             Value.From(Math.Round(a[0].Double, a[1].Int)));
 

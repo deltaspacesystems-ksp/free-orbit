@@ -59,7 +59,7 @@ public sealed class TouchPad(PlayerInput input)
     }
 
     readonly Dictionary<long, Finger> fingers = [];
-    float width = 1240, height = 720, scale = 1;
+    float width = 1240, height = 720, scale = 1, inset;
     float apart;            // odległość dwóch palców, piksele; 0 = nie ma
 
     /// <summary>Czy gracz pisze w polu tekstowym.</summary>
@@ -80,6 +80,10 @@ public sealed class TouchPad(PlayerInput input)
     Area Slider => new(
         width - Margin - SliderWidth, height - 128 - SliderHeight,
         SliderWidth, SliderHeight);
+
+    // Miejsce palca w jednostkach interfejsu.
+    Vector2 InUnits(Vector2 pixels) =>
+        (pixels - new Vector2(inset, 0)) / scale;
 
     /// <summary>Przyjmuje ruch jednego palca.</summary>
     /// <param name="finger">Numer palca, ten sam aż do oderwania.</param>
@@ -109,7 +113,7 @@ public sealed class TouchPad(PlayerInput input)
 
     void Put(long number, Vector2 place)
     {
-        Part part = Shown ? PartAt(place / scale) : Part.Free;
+        Part part = Shown ? PartAt(InUnits(place)) : Part.Free;
         fingers[number] = new(part, place);
         if (part == Part.Stage) input.Order(Command.Stage);
         if (part != Part.Free) return;
@@ -182,7 +186,8 @@ public sealed class TouchPad(PlayerInput input)
         get
         {
             if (On(Part.Stick) is not { } finger) return default;
-            Vector2 pull = (finger.Place / scale - StickCenter) / StickReach;
+            Vector2 pull =
+                (InUnits(finger.Place) - StickCenter) / StickReach;
             return pull.Length() > 1 ? Vector2.Normalize(pull) : pull;
         }
     }
@@ -206,7 +211,7 @@ public sealed class TouchPad(PlayerInput input)
                 -Vector3.One, Vector3.One),
             ThrottleAt = On(Part.Slider) is { } finger
                 ? Math.Clamp(
-                    (Slider.Bottom - 12 - finger.Place.Y / scale)
+                    (Slider.Bottom - 12 - InUnits(finger.Place).Y)
                         / (SliderHeight - 24), 0, 1)
                 : null,
         };
@@ -226,7 +231,8 @@ public sealed class TouchPad(PlayerInput input)
     /// <summary>Rysuje przyrządy; poza lotem nie ma ich wcale.</summary>
     internal void Draw(Ui ui, bool flying, double throttle)
     {
-        (width, height, scale) = (ui.Width, ui.Height, ui.Scale);
+        (width, height, scale, inset) =
+            (ui.Width, ui.Height, ui.Scale, ui.Inset);
         Shown = flying;
         if (!flying) return;
         Vector4 glass = Palette.Light with { W = 0.10f };

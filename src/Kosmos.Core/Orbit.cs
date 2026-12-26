@@ -45,7 +45,7 @@ public readonly record struct Orbit(
         get
         {
             // Równanie Keplera: anomalia średnia rośnie równo z czasem.
-            double mean = Anomaly - Eccentricity * Math.Sin(Anomaly);
+            double mean = Anomaly - Eccentricity * Portable.Sin(Anomaly);
             double time = (Math.PI - mean) / Math.Tau * Period;
             return time < 0 ? time + Period : time;
         }
@@ -56,8 +56,8 @@ public readonly record struct Orbit(
     /// mimośrodowej w radianach.
     /// </summary>
     public Vector3D At(double anomaly) =>
-        MajorAxis * (Math.Cos(anomaly) - Eccentricity)
-        + MinorAxis * Math.Sin(anomaly);
+        MajorAxis * (Portable.Cos(anomaly) - Eccentricity)
+        + MinorAxis * Portable.Sin(anomaly);
 
     /// <summary>
     /// Wyznacza orbitę z położenia (m) i prędkości (m/s) względem środka.
@@ -81,8 +81,8 @@ public readonly record struct Orbit(
         double radial = Dot(position, velocity)
             / Math.Sqrt(mu * Math.Abs(semiMajor));
         double anomaly = semiMajor > 0
-            ? Math.Atan2(radial, 1 - distance / semiMajor)
-            : Math.Asinh(radial / eccentricity);
+            ? Portable.Atan2(radial, 1 - distance / semiMajor)
+            : Portable.Asinh(radial / eccentricity);
         double semiMinor = Math.Abs(semiMajor)
             * Math.Sqrt(Math.Abs(1 - eccentricity * eccentricity));
 

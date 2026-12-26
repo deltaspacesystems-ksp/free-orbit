@@ -95,7 +95,7 @@ public static partial class SelfCheck
             world.WaitForMorning(body, 0);
             Craft craft = world.Spawn("husarz", body);
             NBody state = world.System.State;
-            double height = double.RadiansToDegrees(Math.Asin(Dot(
+            double height = double.RadiansToDegrees(Portable.Asin(Dot(
                 craft.Position.Unit,
                 (state.Positions[star] - state.Positions[body]).Unit)));
             Check(
@@ -151,9 +151,9 @@ public static partial class SelfCheck
             double progress =
                 Math.Clamp((craft.Altitude - 1500) / 118_000, 0, 1);
             double pitch =
-                Math.PI / 2 * (1 - Math.Pow(progress, 0.45));
-            Burn(craft.Position.Unit * Math.Sin(pitch)
-                + East(craft) * Math.Cos(pitch));
+                Math.PI / 2 * (1 - Portable.Pow(progress, 0.45));
+            Burn(craft.Position.Unit * Portable.Sin(pitch)
+                + East(craft) * Portable.Cos(pitch));
         }
         while (!craft.Crashed && craft.Orbit.TimeToApoapsis is > 15 and < 5000)
             Fly(world, craft, default, 0, Attitude.Prograde);
@@ -210,7 +210,7 @@ public static partial class SelfCheck
     {
         double Heat(double speed) => Heating.Flux(3.5, 0, speed, 3e-4, 300);
         double growth = Heat(11_000) / Heat(7800);
-        double air = Math.Pow(11_000 / 7800.0, 3);
+        double air = Portable.Pow(11_000 / 7800.0, 3);
         Check(
             "plazma grzeje światłem powyżej 9 km/s",
             growth > 1.1 * air && Heat(8999) < Heat(9001),
@@ -231,7 +231,7 @@ public static partial class SelfCheck
         craft.Place(
             earth,
             new(0, craft.Body.Radius + 119_000, 0),
-            new(7800 * Math.Cos(slope), -7800 * Math.Sin(slope), 0));
+            new(7800 * Portable.Cos(slope), -7800 * Portable.Sin(slope), 0));
         craft.Rotation = NoseEastWingsLevel();
         double hottest = 0, strongest = 0;
         while (!craft.Crashed && craft.Altitude is > 10_000 and < 200_000)

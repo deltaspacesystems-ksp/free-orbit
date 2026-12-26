@@ -146,7 +146,7 @@ public sealed class StarSystem
         if (parent < 0) return double.PositiveInfinity;
         double distance =
             (state.Positions[body] - state.Positions[parent]).Length;
-        return distance * Math.Pow(state.Mu[body] / state.Mu[parent], 0.4);
+        return distance * Portable.Pow(state.Mu[body] / state.Mu[parent], 0.4);
     }
 
     /// <summary>

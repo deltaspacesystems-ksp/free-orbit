@@ -13,9 +13,6 @@ sealed class PartMenu(Ui ui, Action<PlacedPart> toggle)
     const float Width = 236, Margin = 14, Row = 17;
     const float SmallText = 7.5f, NameText = 9.5f;
 
-    // Światło Słońca w odległości Ziemi, 1 j.a. w metrach.
-    const double SunDistance = 1.495978707e11;
-
     PlacedPart? hovered, chosen;
     Vector2 corner;
 
@@ -46,26 +43,29 @@ sealed class PartMenu(Ui ui, Action<PlacedPart> toggle)
         return chosen ?? hovered;
     }
 
-    Vector3D RayAt(in View view, Vector2 hand) =>
-        (view.Forward
-            + view.Right * ((2 * hand.X / ui.Width - 1) * view.TanX)
-            + view.Up * ((1 - 2 * hand.Y / ui.Height) * view.TanY)).Unit;
+    Vector3D RayAt(in View view, Vector2 hand)
+    {
+        Vector2 part = ui.ToScreen(hand);
+        return (view.Forward
+            + view.Right * ((2 * part.X - 1) * view.TanX)
+            + view.Up * ((1 - 2 * part.Y) * view.TanY)).Unit;
+    }
 
     /// <summary>Rysuje nazwę albo menu.</summary>
-    public void Draw(World world, Craft craft)
+    public void Draw(Craft craft)
     {
         if (chosen is { } part)
-            DrawMenu(world, craft, part);
+            DrawMenu(craft, part);
         else if (hovered is { } under)
             ui.Text(
                 under.Type.Name, ui.Hand.X + 16, ui.Hand.Y + 14, 8.5f,
                 Palette.Light, shadow: 0.8f);
     }
 
-    void DrawMenu(World world, Craft craft, PlacedPart part)
+    void DrawMenu(Craft craft, PlacedPart part)
     {
         string[] about = [.. Wrap(part.Type.About, Width - 2 * Margin)];
-        (string, string)[] rows = [.. Describe(world, craft, part)];
+        (string, string)[] rows = [.. Describe(craft, part)];
         bool opens = part.Type.OpenModel != null;
         float height = 2 * Margin + 20 + 12 * about.Length + 8
             + Row * rows.Length + (opens ? 38 : 0);
@@ -119,7 +119,7 @@ sealed class PartMenu(Ui ui, Action<PlacedPart> toggle)
     }
 
     static IEnumerable<(string Label, string Value)> Describe(
-        World world, Craft craft, PlacedPart part)
+        Craft craft, PlacedPart part)
     {
         PartType type = part.Type;
         double fuel = FuelIn(craft, part);
@@ -130,18 +130,28 @@ sealed class PartMenu(Ui ui, Action<PlacedPart> toggle)
                 $"{fuel / 1000:F1} z {type.Fuel / 1000:F1} t");
         if (type.Thrust > 0)
         {
-            yield return ("Ciąg", $"{type.Thrust / 1000:N0} kN");
+            yield return (
+                "Ciąg", type.Thrust < 10
+                    ? $"{type.Thrust:F3} N"
+                    : $"{type.Thrust / 1000:N0} kN");
             yield return ("Impuls właściwy", $"{type.Isp:F0} s");
         }
         if (type.Charge > 0)
-            yield return ("Akumulator", $"{type.Charge / 3600:F1} kWh");
-        if (type.Kind == PartKind.Solar)
             yield return (
-                "Moc teraz", $"{SolarPower(world, craft, part):N0} W");
-        else if (type.Power != 0)
+                "Akumulator",
+                $"{type.Charge / 3600 * craft.ChargeShare:F1} "
+                    + $"z {type.Charge / 3600:F1} kWh");
+        if (type.Power != 0)
+        {
+            double power = craft.PowerOf(part), volts = craft.Grid.Volts;
             yield return (
-                type.Power > 0 ? "Daje" : "Pobiera",
-                $"{Math.Abs(type.Power):N0} W");
+                type.Power > 0 ? "Daje teraz" : "Pobiera teraz",
+                $"{Math.Abs(power):N0} W z {Math.Abs(type.Power):N0} W");
+            if (volts > 0)
+                yield return (
+                    "Prąd", $"{Math.Abs(power) / volts:F1} A "
+                        + $"przy {volts:F1} V");
+        }
         if (type.WingArea > 0)
             yield return ("Pole", $"{type.WingArea:F1} m²");
         if (type.OpenDrag > 0)
@@ -162,22 +172,5 @@ sealed class PartMenu(Ui ui, Action<PlacedPart> toggle)
         return !working || craft.Rocket.FuelMass == 0
             ? part.Type.Fuel
             : part.Type.Fuel * craft.Fuel / craft.Rocket.FuelMass;
-    }
-
-    // Panel, który się obraca, jest zawsze ustawiony do słońca.
-    static double SolarPower(World world, Craft craft, PlacedPart part)
-    {
-        if (part.Type.OpenModel != null && !craft.IsOn(part)) return 0;
-        double sum = 0;
-        Body[] bodies = world.System.Bodies;
-        for (int i = 0; i < bodies.Length; i++)
-        {
-            if (bodies[i].Light == null) continue;
-            Vector3D away = world.System.State.Positions[craft.Slot]
-                - world.System.State.Positions[i];
-            double near = SunDistance / away.Length;
-            sum += part.Type.Power * near * near;
-        }
-        return sum;
     }
 }

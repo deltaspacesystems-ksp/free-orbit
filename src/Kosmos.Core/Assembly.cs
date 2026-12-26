@@ -49,12 +49,12 @@ static class Assembly
             !own || stages == 1, rocket,
             "\"look\" nie łączy się z członami, wystarczą \"parts\"");
         if (own)
-            return rocket with
+            return Wired(rocket with
             {
                 Placed  = parts,
                 Engines = EnginesAmong(parts),
                 Source  = rocket,
-            };
+            });
 
         // Od ostatniego, bo każdy człon wskazuje ten po nim.
         Rocket? next = null;
@@ -91,9 +91,9 @@ static class Assembly
                 yield return new(
                     number++, entry.Part.ToLowerInvariant(), type!,
                     new(
-                        (float)(Math.Sin(angle) * entry.Ring),
+                        (float)(Portable.Sin(angle) * entry.Ring),
                         (float)height,
-                        (float)(Math.Cos(angle) * entry.Ring)),
+                        (float)(Portable.Cos(angle) * entry.Ring)),
                     (float)angle, stage);
             }
             if (entry.Up == null)
@@ -142,7 +142,7 @@ static class Assembly
             .Select(part => part.Top)
             .DefaultIfEmpty(1).Max();
         double nose = Math.Clamp(top.Type.Length, 0.1, 0.5 * length);
-        return new()
+        return Wired(new()
         {
             Name       = rocket.Name,
             About      = rocket.About,
@@ -176,6 +176,31 @@ static class Assembly
                 Body       = Color.White,
                 Accent     = Color.White,
             },
+        });
+    }
+
+    // Łączy części w jedną instalację elektryczną.
+    // shortcut: akumulatory o różnych napięciach działają jak jeden
+    // o najwyższym; w statku robią to przetwornice, tu bez strat.
+    static Rocket Wired(Rocket rocket)
+    {
+        PlacedPart[] parts =
+        [
+            .. rocket.Placed.Where(part =>
+                part.Type.Power != 0 || part.Type.Charge > 0),
+        ];
+        // Sama antena na rakiecie bez źródła prądu nie może jej uziemić:
+        // komputer lotu ma zawsze własną małą baterię.
+        if (!parts.Any(part => part.Type.Charge > 0 || part.Type.Power > 0))
+            parts = [];
+        return rocket with
+        {
+            PoweredParts = parts,
+            HasPanels    = parts.Any(p => p.Type.Kind == PartKind.Solar),
+            Battery      = new(
+                parts.Sum(part => part.Type.Charge * 1000),
+                parts.Select(part => part.Type.Volts)
+                    .DefaultIfEmpty(0).Max()),
         };
     }
 

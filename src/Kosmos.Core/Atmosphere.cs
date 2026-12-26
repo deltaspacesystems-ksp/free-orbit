@@ -80,7 +80,7 @@ public sealed record Atmosphere
         if (Layers.Length == 0)
         {
             // Poniżej zera też: w głębi planety gazowej i kotlinach Marsa.
-            double thinner = Density * Math.Exp(-altitude / ScaleHeight);
+            double thinner = Density * Portable.Exp(-altitude / ScaleHeight);
             double heat = gravity * ScaleHeight;    // stała gazowa razy T
             return new(
                 thinner, thinner * heat, Math.Sqrt(HeatRatio * heat));
@@ -103,8 +103,8 @@ public sealed record Atmosphere
             double below = Layers[i].Temperature;
             temperature = below + lapse * climb;
             pressure *= lapse == 0
-                ? Math.Exp(-gravity * climb / (GasConstant * below))
-                : Math.Pow(
+                ? Portable.Exp(-gravity * climb / (GasConstant * below))
+                : Portable.Pow(
                     below / temperature, gravity / (GasConstant * lapse));
         }
         return new(

@@ -219,8 +219,8 @@ sealed class Guest : Session
         }
     }
 
-    // Na innym systemie Math.Sin może różnić się ostatnim bitem, a błąd
-    // rośnie, więc świat gospodarza zawsze wygrywa.
+    // Oba światy powinny być równe co do bitu, także na innym systemie. Gdy
+    // coś jednak pójdzie nie tak, wygrywa świat gospodarza.
     void Compare(byte[] snapshot)
     {
         if (World != null)

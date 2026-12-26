@@ -95,7 +95,7 @@ readonly record struct StandingBuilding(
         Vector3D up =
             (pad * body.Radius + east * toEast + north * toNorth).Unit;
         (double sin, double cos) =
-            Math.SinCos(double.DegreesToRadians(building.Turn));
+            Portable.SinCos(double.DegreesToRadians(building.Turn));
         Vector3D along = east * cos + north * sin;
         return new(
             building.Model.ToLowerInvariant(),

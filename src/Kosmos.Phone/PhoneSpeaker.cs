@@ -35,6 +35,7 @@ sealed unsafe class PhoneSpeaker : ISpeaker
     readonly GCHandle self;
     readonly nint queue;
     int turn;
+    bool started;
     volatile bool disposed;
 
     public PhoneSpeaker()
@@ -61,7 +62,6 @@ sealed unsafe class PhoneSpeaker : ISpeaker
             Check(AudioQueueAllocateBuffer(queue, BufferBytes, &buffer));
             buffers[i] = buffer;
         }
-        Check(AudioQueueStart(queue, null));
     }
 
     static void Check(int result)
@@ -89,6 +89,10 @@ sealed unsafe class PhoneSpeaker : ISpeaker
         samples.CopyTo(new(buffer->data, Track.Hop * 2));
         buffer->length = (uint)samples.Length * sizeof(short);
         Check(AudioQueueEnqueueBuffer(queue, buffer, 0, null));
+        // Kolejka ruszona na pusto potrafi milczeć, więc najpierw zapas.
+        if (started || turn != 0) return;
+        started = true;
+        Check(AudioQueueStart(queue, null));
     }
 
     public void Dispose()

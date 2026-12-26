@@ -16,6 +16,11 @@ public interface IWindow : IDisposable
     /// <summary>Wysokość wnętrza, piksele; 0 = zwinięte.</summary>
     int Height { get; }
 
+    /// <summary>
+    /// Pas po lewej i po prawej, który zasłania obudowa, piksele.
+    /// </summary>
+    int SideInset => 0;
+
     /// <summary>To, co robi gracz; wypełnia je okno.</summary>
     PlayerInput Input { get; }
 

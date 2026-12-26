@@ -53,9 +53,11 @@ void main() {
         && leave > 0.0
     ) {
         veil = cirrus(index, center, ray, ground, veilAt);
+        // Powietrze jest gładkie, więc próbki skaczą o połowę mniej: na
+        // telefonie szum układał się w tkaninę na niebie.
         air = marchAir(
             index, center, ray, max(entry, 0.0), min(leave, ground),
-            medium.at, medium.through, shift);
+            medium.at, medium.through, mix(0.5, shift, 0.5));
     }
 
     // Światło odbite w powietrzu wiele razy oddaje dali błękit, który zabrało
@@ -74,7 +76,12 @@ void main() {
 
     // Dokąd sięgnąć w poprzedniej klatce: do tego, co najbardziej widać.
     bool solid = medium.through < 0.6;
-    float at = solid ? medium.at : min(min(ground, veilAt), 1e6);
+    float behind = min(ground, veilAt);
+    // Samo powietrze najmocniej świeci tam, gdzie promień mija ciało
+    // najbliżej.
+    float passing =
+        max(-dot(ray, body.up) * (body.radius + body.altitude), 1e6);
+    float at = solid ? medium.at : behind < NEVER ? behind : passing;
     outNear    = vec4(near, medium.nearThrough);
     outFar     = vec4(far, log2(max(at, 0.1)));
     outThrough = vec4(through, medium.through);

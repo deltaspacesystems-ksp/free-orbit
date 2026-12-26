@@ -18,6 +18,9 @@ public sealed class Music : IDisposable
     /// <summary>Utwór, który właśnie gra; brak = przerwa.</summary>
     public Track? Playing => playing;
 
+    /// <summary>Dlaczego jest cicho; brak = głośnik działa.</summary>
+    public string? Trouble { get; private set; }
+
     /// <summary>Wszystkie utwory, na listę autorów.</summary>
     public IReadOnlyList<Track> Tracks => tracks;
 
@@ -71,6 +74,7 @@ public sealed class Music : IDisposable
             or EntryPointNotFoundException)
         {
             playing = null;
+            Trouble = e.Message;
         }
     }
 

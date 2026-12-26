@@ -166,7 +166,7 @@ static class Aerodynamics
     // Gdzie ciągną skrzydła, m od podstawy. Powyżej prędkości dźwięku to
     // miejsce ucieka do tyłu i nos opada.
     static double WingPlace(RocketLook look, double mach) =>
-        WingBack * look.Radius + look.WingChord * double.Lerp(
+        WingBack * look.Radius + look.WingChord * Portable.Lerp(
             SlowWing, FastWing,
             Math.Clamp((mach - WaveStarts) / 0.4, 0, 1));
 
@@ -197,11 +197,11 @@ static class Aerodynamics
         // Powyżej dźwięku obowiązuje wzór Ackereta, 4 / √(M² - 1).
         double slope = Math.Min(
             LiftSlope, 4 / Math.Sqrt(Math.Max(mach * mach - 1, 1e-6)));
-        double attack = Math.Asin(sine);
+        double attack = Portable.Asin(sine);
         double stall = Math.Clamp(
             (Math.Abs(attack) - StallStarts) / (StallEnds - StallStarts),
             0,
             1);
-        return double.Lerp(slope * attack, PlateLift * sine, stall);
+        return Portable.Lerp(slope * attack, PlateLift * sine, stall);
     }
 }

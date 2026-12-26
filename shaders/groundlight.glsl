@@ -76,7 +76,8 @@ vec3 shadeGround(int index, vec3 ray, float at) {
     Ground flatter = ground;
     flatter.normal = plain;
     Forest forest = forestAt(
-        body, flatter, place, woodland(body, ground, surface));
+        body, flatter, place,
+        scene.trees > 0.0 ? woodland(body, ground, surface) : 0.0);
     float shaded = treeShadow(forest);
     vec3 direct = color / PI * SUN * arriving * (1.0 - 0.85 * shaded)
         * max(dot(ground.normal, body.toStar), 0.0)

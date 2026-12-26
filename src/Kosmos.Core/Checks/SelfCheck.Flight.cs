@@ -22,7 +22,7 @@ public static partial class SelfCheck
         {
             Rocket rocket = core.Rockets[rocketId];
             double attack = double.DegreesToRadians(4);
-            Vector3D flow = new(0, Math.Cos(attack), Math.Sin(attack));
+            Vector3D flow = new(0, Portable.Cos(attack), Portable.Sin(attack));
             // Moment wokół +X obraca nos (+Y) w stronę +Z, czyli lotu.
             return Aerodynamics.On(
                 rocket, flow * 250, default, new(1.2, 1e5, 340),
@@ -94,8 +94,8 @@ public static partial class SelfCheck
         double progress =
             Math.Clamp((craft.Altitude - 1000) / 44_000, 0, 1);
         double pitch = Math.PI / 2 * (1 - Math.Sqrt(progress));
-        return craft.Position.Unit * Math.Sin(pitch)
-            + East(craft) * Math.Cos(pitch);
+        return craft.Position.Unit * Portable.Sin(pitch)
+            + East(craft) * Portable.Cos(pitch);
     }
 
     // Skrzydła mają nieść dalej niż goły kadłub, a zbyt duży kąt natarcia ma
@@ -131,15 +131,16 @@ public static partial class SelfCheck
         craft.Rotation = NoseEastWingsLevel();
 
         double attack = double.DegreesToRadians(attackDegrees);
-        while (!craft.Landed)
+        // Do pierwszego dotknięcia, bo potem już tylko szoruje po ziemi.
+        while (craft.Height > craft.Rocket.Look.Length && !craft.Crashed)
         {
             Vector3D ahead = craft.Velocity.Unit, up = craft.Position.Unit;
             Vector3D lift = (up - ahead * Dot(up, ahead)).Unit;
             Vector3D nose =
-                ahead * Math.Cos(attack) + lift * Math.Sin(attack);
+                ahead * Portable.Cos(attack) + lift * Portable.Sin(attack);
             Fly(world, craft, craft.SteerTo(nose), 0);
         }
-        double angle = Math.Atan2(craft.Position.X, craft.Position.Y);
+        double angle = Portable.Atan2(craft.Position.X, craft.Position.Y);
         return angle * radius / startAltitude;
     }
 

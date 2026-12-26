@@ -105,9 +105,9 @@ public sealed record Body
     internal static Vector3D Toward(double latitude, double longitude)
     {
         (double sinUp, double cosUp) =
-            Math.SinCos(double.DegreesToRadians(latitude));
+            Portable.SinCos(double.DegreesToRadians(latitude));
         (double sinEast, double cosEast) =
-            Math.SinCos(double.DegreesToRadians(longitude));
+            Portable.SinCos(double.DegreesToRadians(longitude));
         return new(cosUp * sinEast, cosUp * cosEast, -sinUp);
     }
 
@@ -367,14 +367,14 @@ public sealed record BodyOrbit
         double angle = double.DegreesToRadians(Phase);
         double parameter = Distance * (1 - Eccentricity * Eccentricity);
         double distance =
-            parameter / (1 + Eccentricity * Math.Cos(angle));
+            parameter / (1 + Eccentricity * Portable.Cos(angle));
 
         var (toPeriapsis, ahead) =
             Plane(Equatorial ? parent.NorthPole : -BodyAxes.Fixed.South);
         Vector3D direction =
-            toPeriapsis * Math.Cos(angle) + ahead * Math.Sin(angle);
-        Vector3D heading = ahead * (Eccentricity + Math.Cos(angle))
-            - toPeriapsis * Math.Sin(angle);
+            toPeriapsis * Portable.Cos(angle) + ahead * Portable.Sin(angle);
+        Vector3D heading = ahead * (Eccentricity + Portable.Cos(angle))
+            - toPeriapsis * Portable.Sin(angle);
         return (direction * distance, heading * Math.Sqrt(mu / parameter));
     }
 
@@ -385,11 +385,11 @@ public sealed record BodyOrbit
         Vector3D zero = BodyAxes.Fixed.Meridian;
         zero = (zero - north * Dot(zero, north)).Unit;
         var (nodeSin, nodeCos) =
-            Math.SinCos(double.DegreesToRadians(Node));
+            Portable.SinCos(double.DegreesToRadians(Node));
         var (tiltSin, tiltCos) =
-            Math.SinCos(double.DegreesToRadians(Inclination));
+            Portable.SinCos(double.DegreesToRadians(Inclination));
         var (turnSin, turnCos) =
-            Math.SinCos(double.DegreesToRadians(Periapsis));
+            Portable.SinCos(double.DegreesToRadians(Periapsis));
 
         Vector3D aside = Cross(north, zero);
         Vector3D node = zero * nodeCos + aside * nodeSin;

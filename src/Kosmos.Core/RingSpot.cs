@@ -53,7 +53,7 @@ public readonly record struct RingSpot(
 
         Vector3D start = Vector3D.Cross(
             pole, Math.Abs(pole.X) < 0.7 ? new(1, 0, 0) : new(0, 1, 0)).Unit;
-        double angle = Math.Atan2(
+        double angle = Portable.Atan2(
             Vector3D.Dot(outward, Vector3D.Cross(pole, start)),
             Vector3D.Dot(outward, start));
         double along = radius * angle

@@ -9,7 +9,7 @@ public enum Damage : byte
     /// <summary>Nic, jest cały.</summary>
     None,
 
-    /// <summary>Uderzenie w grunt.</summary>
+    /// <summary>Uderzenie w grunt albo w coś twardego.</summary>
     Impact,
 
     /// <summary>Przegrzanie w powietrzu.</summary>
@@ -26,16 +26,10 @@ public enum Damage : byte
 /// Jeden statek. Położenie i prędkość podaje względem ciała odniesienia. Nos
 /// to lokalne +Y, a skrzydła leżą w płaszczyźnie XY.
 /// </summary>
-public sealed class Craft
+public sealed partial class Craft
 {
     // Największe przyspieszenie od spadochronu, m/s².
     const double ChuteLoad = 45;
-
-    /// <summary>Największa prędkość bezpiecznego lądowania, m/s.</summary>
-    public const double SafeTouchdown = 12;
-
-    // Cosinus przechyłu, przy którym statek jeszcze się nie przewraca.
-    const double SafeTilt = 0.9;
 
     static readonly Vector3D NoseAxis = new(0, 1, 0);
 
@@ -51,12 +45,14 @@ public sealed class Craft
     const double ShortestCoast = 0.5;       // s
     const double StandardGravity = 9.80665; // m/s²
 
+    // Słabszy ciąg, na przykład jonowy, nie wymaga krótkich kroków, m/s².
+    const double GentlePush = 0.01;
+
     readonly World world;
 
     // Ustalane przed krokiem i stałe w jego trakcie.
     Vector3D push;
-    Vector3D parkedSpot;                    // w układzie ciała
-    double stepMass;
+    double stepMass, steering;              // steering: 0 do 1
     Vector3 spin;
 
     internal Craft(World world, int index, int id, string rocketId)
@@ -67,6 +63,7 @@ public sealed class Craft
         RocketId = rocketId;
         Rocket = world.Content.Rockets[rocketId];
         Fuel = Rocket.FuelMass;
+        Charge = Rocket.Battery.Capacity;
         stepMass = Mass;
     }
 
@@ -193,10 +190,11 @@ public sealed class Craft
     /// O ile silnik może jeszcze zmienić prędkość, m/s (wzór Ciołkowskiego).
     /// </summary>
     public double DeltaV =>
-        Rocket.ExhaustVelocity * Math.Log(Mass / Rocket.DryMass);
+        Rocket.ExhaustVelocity * Portable.Log(Mass / Rocket.DryMass);
 
     /// <summary>Czy silnik pracuje.</summary>
-    public bool Burning => Input.Throttle > 0 && Fuel > 0 && !Crashed;
+    public bool Burning => 
+        Input.Throttle > 0 && Fuel > 0 && !Crashed && Powered;
 
     /// <summary>Czy leci: ani nie stoi, ani nie jest rozbity.</summary>
     public bool Flying => !Landed && !Crashed;
@@ -243,7 +241,10 @@ public sealed class Craft
     /// ciągiem.
     /// </summary>
     internal bool NeedsPrecision =>
-        !Parked && (Burning || NearGround || Pushed != default);
+        !Parked && (HardBurn || NearGround || Pushed != default);
+
+    bool HardBurn => Burning
+        && Rocket.Thrust * Input.Throttle > GentlePush * Mass;
 
     /// <summary>
     /// Najdłuższy krok w sekundach, który nie przeskoczy atmosfery ani gruntu.
@@ -280,7 +281,7 @@ public sealed class Craft
         // Cel dokładnie z przodu albo dokładnie z tyłu nie wyznacza osi.
         if (axis.Length < 1e-6)
             return target.Y >= 0 ? default : Vector3.UnitX;
-        double angle = Math.Atan2(axis.Length, target.Y);
+        double angle = Portable.Atan2(axis.Length, target.Y);
         // Szybciej niż da się wyhamować na pozostałym kącie nie wolno, bo
         // ciężka rakieta przeleciałaby za cel.
         Balance balance = Balance;
@@ -316,10 +317,13 @@ public sealed class Craft
     Vector3D SteeringTorque(
         in Balance balance, Vector3D turning, Vector3D air, double seconds)
     {
-        double response = (1 - Math.Exp(-TurnResponse * seconds)) / seconds;
+        double response = (1 - Portable.Exp(-TurnResponse * seconds)) / seconds;
         Vector3D lacking =
             (From(WantedSteer()) * TurnRate - turning) * response;
         Vector3D limit = SteeringLimit(balance);
+        steering = Math.Min(
+            (lacking.X * lacking.X + lacking.Z * lacking.Z)
+                * balance.Pitch * balance.Pitch / (limit.X * limit.X), 1);
         return new(
             Math.Clamp(
                 lacking.X * balance.Pitch - air.X, -limit.X, limit.X),
@@ -335,6 +339,8 @@ public sealed class Craft
     /// </summary>
     internal void Turn(double seconds)
     {
+        steering = 0;
+        WakeIfNeeded();
         if (Landed)
         {
             spin = default;
@@ -343,7 +349,7 @@ public sealed class Craft
         Balance balance = Balance;
         Vector3D turning = From(spin);
         Vector3D torque = FeelAir(AirVelocity, Body.AirAt(Altitude)).Torque;
-        if (!Crashed)
+        if (!Crashed && Powered)
             torque += SteeringTorque(balance, turning, torque, seconds);
 
         // Równania Eulera; walec ma dwa jednakowe momenty bezwładności.
@@ -408,7 +414,8 @@ public sealed class Craft
 
     internal void BeforeStep(double seconds)
     {
-        parkedSpot = Axes.ToLocal(Position);
+        if (Parked) Rest();
+        UsePower(seconds);
         double burned = Burning ? Math.Min(FuelFlow * seconds, Fuel) : 0;
         stepMass = Mass - burned / 2;
         push = Nose
@@ -425,7 +432,9 @@ public sealed class Craft
         // Podstawa statku przesuwa się do dna tego, co zostaje.
         State.Positions[Slot] += Turning.Rotate(
             Rotation, NoseAxis * (next.Floor - Rocket.Floor));
+        double share = ChargeShare;
         Rocket = next;
+        Charge = share * next.Battery.Capacity;
         Dropped++;
         Fuel = next.FuelMass;
         stepMass = Mass;
@@ -448,14 +457,12 @@ public sealed class Craft
         Warm(seconds);
         if (Parked)
         {
-            StandOnGround(Axes.ToWorld(parkedSpot).Unit);
+            FollowGround();
             return;
         }
         Strain();
         Reference = world.System.ReferenceFor(State.Positions[Slot]);
-        bool stoodBefore = Landed;
-        Landed = Height <= 0;
-        if (Landed) TouchGround(stoodBefore);
+        Collide(seconds);
     }
 
     void Warm(double seconds)
@@ -472,29 +479,6 @@ public sealed class Craft
     {
         if (!Crashed && FeelAir(AirVelocity, Body.AirAt(Altitude)).Bending
             > Rocket.SideLimit) Damage = Damage.Stress;
-    }
-
-    void TouchGround(bool stoodBefore)
-    {
-        Vector3D up = Position.Unit;
-        bool broken = SurfaceVelocity.Length > SafeTouchdown
-            || Dot(up, Nose) < SafeTilt;
-        if (Body.Gas != null) Damage = Damage.Pressure;
-        else if (broken && !Crashed) Damage = Damage.Impact;
-        StandOnGround(up);
-        if (!stoodBefore) world.RaiseTouchdown(this);
-    }
-
-    // shortcut: statek zawsze stoi pionowo, także na zboczu; zmienić, gdy
-    // dojdzie podwozie.
-    void StandOnGround(Vector3D up)
-    {
-        double ground = Body.GroundAt(Axes.ToLocal(up));
-        Vector3D position = up * (Body.Radius + ground);
-        State.Positions[Slot] = State.Positions[Reference] + position;
-        State.Velocities[Slot] = State.Velocities[Reference]
-            + Body.GroundVelocityAt(position);
-        if (!Crashed) Rotation = Turning.Swing(Rotation, Nose, up);
     }
 
     /// <summary>
@@ -532,6 +516,15 @@ public sealed class Craft
         writer.Write(Rotation);
         writer.Write(spin);
         Input.Write(writer);
+        writer.Write(Charge);
+        writer.Write(Powered);
+        writer.Write((byte)calm);
+        writer.Write(resting);
+        if (!resting) return;
+        writer.Write(restSpot);
+        writer.Write(restRotation);
+        writer.Write((ulong)(restSwitches >> 64));
+        writer.Write((ulong)restSwitches);
     }
 
     /// <summary>
@@ -563,5 +556,15 @@ public sealed class Craft
         Rotation  = reader.ReadQuaternion();
         spin      = reader.ReadVector3();
         Input     = CraftInput.Read(reader);
+        Charge    = reader.ReadFinite();
+        Powered   = reader.ReadBoolean();
+        calm      = reader.ReadByte();
+        resting   = reader.ReadBoolean();
+        if (Charge < 0 || Charge > Rocket.Battery.Capacity)
+            throw new InvalidDataException("zły stan statku");
+        if (!resting) return;
+        restSpot     = reader.ReadVector3D();
+        restRotation = reader.ReadQuaternion();
+        restSwitches = new(reader.ReadUInt64(), reader.ReadUInt64());
     }
 }

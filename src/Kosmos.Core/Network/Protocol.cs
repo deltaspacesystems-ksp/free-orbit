@@ -74,7 +74,7 @@ static class Protocol
     public const int DefaultPort = 24680;
 
     /// <summary>Rośnie przy każdej zmianie wiadomości i fizyki.</summary>
-    public const int Version = 8;
+    public const int Version = 9;
 
     /// <summary>Najdłuższa wiadomość od gościa, bajty.</summary>
     public const int LongestFromGuest = 1024;

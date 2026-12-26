@@ -29,9 +29,9 @@ readonly record struct Reentry(
         Craft craft, Quaternion rotation, float crashAge)
     {
         double speed = craft.AirVelocity.Length;
-        double plasma = Strength(craft) * Math.Exp(-1.5 * crashAge);
-        double thin = Math.Log(Dense / Math.Max(craft.AirDensity, 1e-12))
-            / Math.Log(Dense / Thin);
+        double plasma = Strength(craft) * Portable.Exp(-1.5 * crashAge);
+        double thin = Portable.Log(Dense / Math.Max(craft.AirDensity, 1e-12))
+            / Portable.Log(Dense / Thin);
         Vector3D flow = speed > 1 ? -craft.AirVelocity.Unit : -craft.Nose;
         return new(
             Turning.RotateBack(rotation, flow).ToSingle(),

@@ -32,9 +32,10 @@ public sealed record Spin
         {
             double tilt = double.DegreesToRadians(Tilt);
             double winter = double.DegreesToRadians(WinterAt);
-            Vector3D outward = new(Math.Sin(winter), Math.Cos(winter), 0);
-            return outward * Math.Sin(tilt)
-                - BodyAxes.Fixed.South * Math.Cos(tilt);
+            Vector3D outward =
+                new(Portable.Sin(winter), Portable.Cos(winter), 0);
+            return outward * Portable.Sin(tilt)
+                - BodyAxes.Fixed.South * Portable.Cos(tilt);
         }
     }
 
@@ -46,8 +47,8 @@ public sealed record Spin
         double days = time / Day;
         double angle = double.DegreesToRadians(Phase)
             + Math.Tau * (days - Math.Floor(days));
-        Vector3D meridian = start * Math.Cos(angle)
-            + Cross(pole, start) * Math.Sin(angle);
+        Vector3D meridian = start * Portable.Cos(angle)
+            + Cross(pole, start) * Portable.Sin(angle);
         return new(Cross(pole, meridian), meridian, -pole);
     }
 }

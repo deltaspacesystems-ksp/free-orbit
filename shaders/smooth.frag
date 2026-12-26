@@ -15,7 +15,7 @@ layout(location = 2) out vec4 outThrough;
 const float LATEST = 0.10;      // udział klatki, która trafiła w sam piksel
 const float LEAST = 0.02;       // i takiej, która trafiła daleko od niego
 const float SOFT = 0.7;         // ile średniej z sąsiadów w nowej klatce
-const float LOOSE = 2.5;        // szerokość przedziału w odchyleniach
+const float LOOSE = 3.0;        // szerokość przedziału w odchyleniach
 
 // Gdzie na poprzedniej klatce był punkt odległy o at na tym promieniu.
 vec2 pastPlace(vec3 ray, float at) {
@@ -63,11 +63,10 @@ vec4 smoothed(
     ivec2 size = textureSize(volume[0], 0);
     ivec2 last = ivec2(pass.volumeUsed * vec2(size) + 0.5) - 1;
     ivec2 nearest = ivec2(floor(here));
-    vec4 sum = vec4(0.0);
     vec4 squares = vec4(0.0);
     vec4 now = vec4(0.0);
-    // Rozmyta średnia. Zwykła jest stała w całym pikselu chmur i na brzegu,
-    // który się porusza, zostawiałaby schodki.
+    // Rozmyta średnia. Zwykła jest stała w całym pikselu chmur, więc na
+    // brzegu, który się porusza, i w przycinaniu zostawiałaby schodki.
     vec4 soft = vec4(0.0);
     float weights = 0.0;
     float closest = 0.0;
@@ -82,19 +81,17 @@ vec4 smoothed(
             0.75 - far * far, 0.5 * (1.5 - far) * (1.5 - far),
             step(0.5, far));
         soft += value * spline.x * spline.y;
+        squares += value * value * spline.x * spline.y;
         now += value * weight;
         weights += weight;
         closest = max(closest, weight);
-        sum += value;
-        squares += value * value;
     }
-    vec4 mean = sum / 9.0;
     now = mix(now / weights, soft, max(rough, SOFT));
     if (keep <= 0.0) return now;
 
-    vec4 range = LOOSE * sqrt(max(squares / 9.0 - mean * mean, 0.0))
-        + 0.004 * abs(mean);
-    vec4 before = clamp(sharpPast(layer, place), mean - range, mean + range);
+    vec4 range = LOOSE * sqrt(max(squares - soft * soft, 0.0))
+        + 0.004 * abs(soft);
+    vec4 before = clamp(sharpPast(layer, place), soft - range, soft + range);
     before = mix(before, soft, 0.5 * rough);
     return mix(before, now, mix(LEAST, LATEST, closest * closest));
 }

@@ -67,7 +67,9 @@ public static partial class SelfCheck
         world.Remove(2);
         Check(
             "statki stoją obok siebie i można je usuwać",
-            apart is > 100 and < 140 && last.Position == before
+            // Miejsce zajęte przez wyrzutnię zostaje puste.
+            apart is > 100 and < 200 && !last.TouchedSolids().Any()
+                && last.Position == before
                 && last.Index == 1 && !world.Remove(2),
             $"trzeci stoi {apart:F0} m od pierwszego");
     }

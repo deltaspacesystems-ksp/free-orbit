@@ -35,10 +35,16 @@ public sealed class World
     /// <summary>Limit statków w jednym świecie.</summary>
     public const int MaxCrafts = 256;
 
-    const byte SaveFormat = 3;
+    const byte SaveFormat = 4;
+
+    // Niżej szuka się budynków i skał, o które można zahaczyć, m.
+    internal const double TallestBuilding = 400;
 
     // Statki bez platformy stają co tyle metrów na wschód od niej.
     const double ParkingStep = 60;
+
+    // Tyle zajętych budynkami miejsc omija, zanim stanie gdziekolwiek.
+    const int MostTries = 30;
 
     // Krótszy krok bez ciągu oznacza uszkodzone dane; bez tej granicy takt
     // nigdy by się nie skończył. Sekundy.
@@ -54,6 +60,7 @@ public sealed class World
     {
         Content = content;
         System = new(content.Bodies);
+        Obstacles = new(content);
         mods =
         [
             .. content.Code.Select(
@@ -66,6 +73,9 @@ public sealed class World
 
     /// <summary>Ciała oraz ich i statków położenia.</summary>
     public StarSystem System { get; }
+
+    /// <summary>Budynki i głazy, o które rozbija się statki.</summary>
+    internal Obstacles Obstacles { get; }
 
     /// <summary>Statki w kolejności dodania.</summary>
     public IReadOnlyList<Craft> Crafts => crafts;
@@ -122,13 +132,30 @@ public sealed class World
         LaunchSite? start = ground.LaunchSites.ElementAtOrDefault(site);
         Vector3D spot = start?.Direction ?? new(0, 1, 0);
         double orbit = start?.Orbit ?? 0;
-        Vector3D position = FreePlace(
-            body, spot, orbit > 0 ? _ => orbit : ground.GroundAt);
+        Vector3D[] taken = [.. crafts
+            .Where(craft => craft.Reference == body)
+            .Select(craft => craft.Position)];
+        Craft fresh = Add(id, rocketId);
+        // Środek platformy jest zawsze dobry, a obok mogą stać budynki.
+        for (int tries = 0; ; tries++)
+        {
+            Vector3D position = FreePlace(
+                ground, ref spot, taken,
+                orbit > 0 ? _ => orbit : ground.GroundAt);
+            Stand(fresh, body, position, onPad: orbit <= 0);
+            if (orbit > 0 || taken.Length == 0 || tries >= MostTries
+                || !fresh.TouchedSolids().Any()) return fresh;
+            spot = Beside(ground, spot);
+        }
+    }
+
+    void Stand(Craft craft, int body, Vector3D position, bool onPad)
+    {
+        Body ground = System.Bodies[body];
         Vector3D up = position.Unit;
         Vector3D east = ground.EastAt(up);
-
-        Craft craft = Add(id, rocketId);
-        bool onPad = orbit <= 0;
+        // Nogi i stateczniki sięgają poniżej podstawy.
+        if (onPad) position -= up * craft.Hull.Lowest;
         craft.Place(body, position, onPad
             ? ground.GroundVelocityAt(position)
             : east * Math.Sqrt(ground.Mu / position.Length));
@@ -137,27 +164,29 @@ public sealed class World
         craft.Rotation = onPad
             ? Turning.FromAxes(east, up, Vector3D.Cross(east, up))
             : Turning.FromAxes(-up, east, Vector3D.Cross(-up, east));
-        return craft;
     }
 
-    // Najbliższe wolne miejsce na wysokości height, względem środka ciała.
-    // Każdy statek zajmuje najwyżej jedno, więc pętla się kończy.
+    // Następne miejsce w rzędzie na południe.
+    static Vector3D Beside(Body ground, Vector3D spot) => (spot
+        + Vector3D.Cross(new(0, 0, -1), spot).Unit
+            * (ParkingStep / ground.Radius)).Unit;
+
+    // Najbliższe miejsce z dala od statków w taken, na wysokości height,
+    // względem środka ciała. Każdy statek zajmuje najwyżej jedno, więc
+    // pętla się kończy.
     Vector3D FreePlace(
-        int body, Vector3D spot, Func<Vector3D, double> height)
+        Body ground, ref Vector3D spot, Vector3D[] taken,
+        Func<Vector3D, double> height)
     {
-        Body ground = System.Bodies[body];
         BodyAxes axes = ground.AxesAt(Time);
-        Vector3D north = new(0, 0, -1);
-        Vector3D aside =
-            Vector3D.Cross(north, spot).Unit * (ParkingStep / ground.Radius);
         while (true)
         {
             Vector3D place = axes.ToWorld(spot).Unit
                 * (ground.Radius + height(spot));
-            bool taken = crafts.Exists(craft => craft.Reference == body
-                && (craft.Position - place).Length < ParkingStep / 2);
-            if (!taken) return place;
-            spot = (spot + aside).Unit;
+            if (!Array.Exists(
+                taken, other => (other - place).Length < ParkingStep / 2))
+                return place;
+            spot = Beside(ground, spot);
         }
     }
 
@@ -292,6 +321,12 @@ public sealed class World
         foreach (Craft craft in crafts) craft.BeforeStep(seconds);
         System.State.Step(seconds, AddCraftForces);
         foreach (Craft craft in crafts) craft.AfterStep(seconds);
+        // shortcut: przy przyspieszonym czasie statki się przenikają;
+        // szukać spotkania w czasie, gdy dojdzie dokowanie.
+        if (seconds > Tick) return;
+        for (int i = 0; i < crafts.Count; i++)
+            for (int j = i + 1; j < crafts.Count; j++)
+                Craft.Collide(crafts[i], crafts[j]);
     }
 
     void AddCraftForces(

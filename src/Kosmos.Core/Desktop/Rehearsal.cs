@@ -36,6 +36,14 @@ namespace Kosmos.Desktop;
 /// <param name="Scale">
 /// Stała dokładność obrazu 0.3 do 2, z --skala; brak = dobierana sama.
 /// </param>
+/// <param name="Inset">
+/// Pas z boku zasłonięty jak na telefonie, piksele, z --pas.
+/// </param>
+/// <param name="Screen">Ekran do pokazania, z --ekran: "ustawienia" albo
+/// "pauza"; brak = lot.</param>
+/// <param name="Turning">
+/// O ile stopni na klatkę obraca się kamera, z --obrot; do szukania smug.
+/// </param>
 /// <param name="Shots">Kolejne obrazy.</param>
 /// <param name="Folder">Folder, do którego trafią 1.bmp, 2.bmp...</param>
 sealed record Rehearsal(
@@ -52,6 +60,9 @@ sealed record Rehearsal(
     int? Map,
     int? Target,
     float? Scale,
+    int Inset,
+    string? Screen,
+    float Turning,
     IReadOnlyList<Rehearsal.Shot> Shots,
     string Folder)
 {
@@ -102,6 +113,10 @@ sealed record Rehearsal(
             Number(After("--mapa")), Number(After("--cel")),
             After("--skala") is { } scale
                 ? float.Parse(scale, CultureInfo.InvariantCulture) : null,
+            Number(After("--pas")) ?? 0,
+            After("--ekran"),
+            float.Parse(
+                After("--obrot") ?? "0", CultureInfo.InvariantCulture),
             [
                 .. AllOf("--kadr").Select(shot => new Shot(
                     shot[0], shot[1], shot[2], shot[3],
@@ -123,10 +138,12 @@ sealed record Rehearsal(
     {
         Directory.CreateDirectory(Folder);
         if (Scale is { } scale) renderer.KeepScale(scale);
+        game.SideInset = Inset;
         game.Rehearse(
             Height * 1000, Speed, double.DegreesToRadians(Lean), Weather,
             Site, Star, Rocket, Dropped, Open, Burn);
         if (Map is { } body) game.ShowMap(body, Target);
+        if (Screen != null) game.Show(Screen == "ustawienia");
         for (int i = 0; i < Shots.Count; i++)
         {
             Shot shot = Shots[i];
@@ -136,6 +153,8 @@ sealed record Rehearsal(
                 (float)shot.Distance, shot.Aim);
             double perFrame = 0;
             int frames = Math.Max((int)(shot.Seconds / Step), 2);
+            // Smugi widać tylko, gdy tuż przed zdjęciem coś się rusza.
+            int settled = Turning == 0 ? frames : Math.Max(frames - 30, 1);
             long started = Stopwatch.GetTimestamp();
             for (int frame = 1; frame <= frames; frame++)
             {
@@ -143,7 +162,8 @@ sealed record Rehearsal(
                     perFrame = Stopwatch.GetElapsedTime(started)
                         .TotalMilliseconds / (frames - 1);
                 if (!window.ProcessEvents()) return;
-                if (frame == frames) WaitForMaps(game, renderer, window);
+                if (Turning != 0) Turn(game, shot, frame - frames);
+                if (frame == settled) WaitForMaps(game, renderer, window);
                 if (frame == frames)
                     renderer.SaveNext(
                         Path.Combine(Folder, $"{i + 1}.bmp"));
@@ -157,6 +177,12 @@ sealed record Rehearsal(
                 + $"({renderer.StageTimes}), klatka co {perFrame:F1} ms");
         }
     }
+
+    // Kamera w ruchu, która na zdjęciu stoi już tam, gdzie miała.
+    void Turn(Game game, Shot shot, int frame) => game.Watch(
+        float.DegreesToRadians((float)shot.Yaw + Turning * frame),
+        float.DegreesToRadians((float)shot.Pitch),
+        (float)shot.Distance, shot.Aim);
 
     static Controls HandOf(Shot shot, bool first, IWindow window) => new()
     {

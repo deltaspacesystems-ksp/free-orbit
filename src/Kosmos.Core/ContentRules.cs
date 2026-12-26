@@ -250,6 +250,9 @@ static class ContentRules
         range.Check("openDrag", part.OpenDrag, 0, 1e5);
         range.Check("charge", part.Charge, 0, 1e9);
         range.Check("power", part.Power, -1e7, 1e7);
+        range.Check("volts", part.Volts, 1, 1e5);
+        range.Check("fuelRate", part.FuelRate, 0, 100);
+        range.Check("halfLife", part.HalfLife, 0, 1e10);
         range.Check("wingArea", part.WingArea, 0, 1e5);
         range.Check("finSpan", part.FinSpan, 0, 50);
         range.Check("heatLimit", part.HeatLimit, 300, 1e5);

@@ -8,6 +8,10 @@ public static partial class SelfCheck
 {
     const int HalfFlight = 1500;        // takty
 
+    // Zmienia się tylko razem z fizyką albo układem zapisu. Gdy różni się
+    // na jednym systemie, gracze nie zobaczą tego samego świata.
+    const string WorldFingerprint = "B12890FD39CFAE7D";
+
     static void CheckNetwork(Content core)
     {
         // Bez skrótu plików modów, żeby odcisk zależał tylko od fizyki.
@@ -21,7 +25,8 @@ public static partial class SelfCheck
             Convert.ToHexString(SHA256.HashData(snapshot))[..16];
         Check(
             "ten sam przebieg daje ten sam świat",
-            snapshot.AsSpan().SequenceEqual(twin.Save()),
+            snapshot.AsSpan().SequenceEqual(twin.Save())
+                && fingerprint == WorldFingerprint,
             $"2 statki, {HalfFlight} taktów, "
             + $"migawka {snapshot.Length} B, odcisk {fingerprint}");
 

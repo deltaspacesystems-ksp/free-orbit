@@ -223,8 +223,7 @@ public sealed class NBody
             (Vector256.LoadUnsafe(ref pz, j) - toZ * back)
                 .StoreUnsafe(ref pz, j);
         }
-        var sum = new Vector3D(
-            Vector256.Sum(sumX), Vector256.Sum(sumY), Vector256.Sum(sumZ));
+        var sum = new Vector3D(Total(sumX), Total(sumY), Total(sumZ));
         for (int j = whole; j < count; j++)
         {
             Vector3D to = new Vector3D(xs[j], ys[j], zs[j]) - here;
@@ -236,6 +235,11 @@ public sealed class NBody
         }
         return sum;
     }
+
+    // Vector256.Sum dodaje na każdym procesorze w innej kolejności, a od
+    // niej zależy ostatni bit.
+    static double Total(Vector256<double> four) =>
+        four[0] + four[1] + (four[2] + four[3]);
 
     static double Cubed(Vector3D v)
     {

@@ -11,7 +11,8 @@
   "isp": 314,
   "exit": 0.75,
   "charge": 80000,
-  "power": 900,
+  "power": 2800,
+  "fuelRate": 0.39,
   "flame": "Hypergolic",
   "nozzles": [
     [0, -0.32, 0]

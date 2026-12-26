@@ -16,12 +16,12 @@ namespace Kosmos.Interface;
 sealed class FlightScreen(
     Ui ui, Arranger arranger, Action<Command> act)
 {
-    const float Margin = 26, Column = 100;
+    const float Margin = 26, Column = 92;
     const float SmallText = 7.5f, ValueText = 9.5f, BigText = 19;
     const float BallRadius = 66, DialRadius = 75;
 
     // Domyślne obszary przyrządów, do przeciągania.
-    const float RowWidth = 3 * Column + 24, RowHeight = 62;
+    const float RowWidth = 4 * Column - 20, RowHeight = 62;
     const float BallWidth = 460;
 
     // Od tego ułamka wytrzymałości cieplnej i od tylu g liczby ostrzegają.
@@ -34,7 +34,7 @@ sealed class FlightScreen(
     readonly record struct Figure(
         string Label, string Value, string Note = "", bool Alarm = false);
 
-    static string StartHint => OperatingSystem.IsIOS()
+    string StartHint => ui.ByTouch
         ? "Suwak po prawej odpala silnik, drążek steruje"
         : "Z odpala silnik, W A S D steruje";
 
@@ -150,6 +150,13 @@ sealed class FlightScreen(
         if (craft.Crashed) return;
         (string text, Vector4 color) = Overheating(craft)
             ? ("Poszycie się przegrzewa, ustaw się bokiem", Palette.Signal)
+            : !craft.Powered
+                ? ("Nie ma prądu: stery i silnik nie działają",
+                    Palette.Signal)
+            : LowCharge(craft)
+                ? (craft.Rocket.HasPanels
+                    ? "Kończy się prąd, rozłóż panele i ustaw je do słońca"
+                    : "Kończy się prąd", Palette.Signal)
             : craft.Landed && !craft.Burning
                 ? (StartHint, Palette.Light)
                 : ("", default);
@@ -160,6 +167,11 @@ sealed class FlightScreen(
 
     static bool Overheating(Craft craft) =>
         craft.SkinTemperature > Hot * craft.Rocket.HeatLimit;
+
+    // Mało w akumulatorach i dalej ubywa.
+    static bool LowCharge(Craft craft) =>
+        craft.Rocket.Battery.Capacity > 0 && craft.ChargeShare < 0.1
+            && craft.Grid.Amps > 0;
 
     // Rząd liczb wzdłuż dolnej krawędzi, od x co step.
     void DrawRow(
@@ -209,6 +221,11 @@ sealed class FlightScreen(
             yield return new(
                 "Paliwo", $"{FuelLeft(craft) * 100:F0}%",
                 $"{craft.DeltaV:F0} m/s", FuelLeft(craft) < 0.1);
+        if (craft.Rocket.Battery.Capacity > 0 && craft.Grid is var grid)
+            yield return new(
+                "Prąd", $"{craft.ChargeShare * 100:F0}%",
+                $"{grid.Volts:F1} V, {-grid.Amps:+0.0;−0.0;0} A",
+                !craft.Powered || LowCharge(craft));
         if (craft.Flying)
             yield return new(
                 "Przeciążenie", $"{craft.Load:F1} g", "",

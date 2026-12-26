@@ -7,6 +7,6 @@
   "radius": 1.95,
   "mass": 5600,
   "charge": 36000,
-  "power": -450,
+  "power": -1500,
   "heatLimit": 2400
 }

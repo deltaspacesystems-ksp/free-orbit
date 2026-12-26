@@ -57,7 +57,7 @@ public sealed record DustStorms
         double days = (years - number) * Year / 86400;
         double risen = Math.Min(days / Rising, 1);
         return (float)(risen * risen * (3 - 2 * risen)
-            * Math.Exp(-Math.Max(days - Full, 0) / Settling));
+            * Portable.Exp(-Math.Max(days - Full, 0) / Settling));
     }
 
     // Mieszanie bitów SplitMix64: to samo na każdym komputerze.

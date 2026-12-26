@@ -84,7 +84,7 @@ readonly record struct Plume(
         double turn = Math.Max(
             TurnAngle(gas.Gamma, mach) - TurnAngle(gas.Gamma, exitMach), 0);
         double thin = 1 - Math.Min(outside / (0.1 * SeaLevel), 1);
-        double mismatch = Math.Abs(Math.Log(
+        double mismatch = Math.Abs(Portable.Log(
             gas.AtExit / Math.Max(outside, Vacuum)));
         double together = Math.Sqrt(nozzles);
         return new(
@@ -92,7 +92,7 @@ readonly record struct Plume(
             (float)radius,
             (float)cell,
             (float)(together * Math.Max(gas.Reach * exit, 9 * radius)),
-            (float)(0.06 + thin * Math.Tan(Math.Min(turn, 0.8))),
+            (float)(0.06 + thin * Portable.Tan(Math.Min(turn, 0.8))),
             (float)(Math.Clamp(mismatch / 0.5, 0, 1) * (1 - thin)),
             (float)Math.Clamp(outside / SeaLevel * 2, 0, 1));
     }
@@ -100,7 +100,7 @@ readonly record struct Plume(
     // Liczba Macha gazu rozprężonego z komory do podanego ciśnienia.
     static double MachAt(Gas gas, double pressure)
     {
-        double ratio = Math.Pow(
+        double ratio = Portable.Pow(
             Math.Max(gas.Chamber / pressure, 2),
             (gas.Gamma - 1) / gas.Gamma);
         return Math.Sqrt(Math.Max(2 / (gas.Gamma - 1) * (ratio - 1), 1.1));
@@ -111,7 +111,7 @@ readonly record struct Plume(
     {
         double inner =
             2 / (gamma + 1) * (1 + (gamma - 1) / 2 * mach * mach);
-        return Math.Pow(inner, (gamma + 1) / (2 * (gamma - 1))) / mach;
+        return Portable.Pow(inner, (gamma + 1) / (2 * (gamma - 1))) / mach;
     }
 
     // Kąt Prandtla-Meyera, rad.
@@ -119,6 +119,6 @@ readonly record struct Plume(
     {
         double k = Math.Sqrt((gamma + 1) / (gamma - 1));
         double m = Math.Sqrt(mach * mach - 1);
-        return k * Math.Atan(m / k) - Math.Atan(m);
+        return k * Portable.Atan(m / k) - Portable.Atan(m);
     }
 }

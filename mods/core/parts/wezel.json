@@ -6,5 +6,6 @@
   "length": 3.2,
   "radius": 1.7,
   "mass": 4100,
-  "power": -80
+  "power": -80,
+  "volts": 124
 }

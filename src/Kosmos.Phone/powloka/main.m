@@ -9,7 +9,7 @@ void fo_start(
     void* layer, int width, int height, const char* documents,
     int count, char** arguments, void (*ended)(const char*));
 int fo_test(int count, char** arguments);
-void fo_resize(int width, int height);
+void fo_resize(int width, int height, int inset);
 void fo_touch(int64_t finger, int phase, float x, float y);
 void fo_type(uint16_t character);
 int fo_typing(void);
@@ -64,16 +64,23 @@ static void Ended(const char* problem) {
     CAMetalLayer* layer = (CAMetalLayer*)self.layer;
     layer.contentsScale = scale;
     layer.drawableSize = CGSizeMake(width, height);
-    if (started) {
-        fo_resize(width, height);
-        return;
+    if (!started) {
+        started = YES;
+        NSString* documents = NSSearchPathForDirectoriesInDomains(
+            NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
+        fo_start(
+            (__bridge void*)layer, width, height, documents.UTF8String,
+            argumentCount, givenArguments, Ended);
     }
-    started = YES;
-    NSString* documents = NSSearchPathForDirectoriesInDomains(
-        NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
-    fo_start(
-        (__bridge void*)layer, width, height, documents.UTF8String,
-        argumentCount, givenArguments, Ended);
+    // Wyspa z kamerą jest raz po lewej, raz po prawej, więc miejsce zostaje
+    // po obu stronach i nic nie skacze przy obracaniu telefonu.
+    UIEdgeInsets safe = self.safeAreaInsets;
+    fo_resize(width, height, MAX(safe.left, safe.right) * scale);
+}
+
+- (void)safeAreaInsetsDidChange {
+    [super safeAreaInsetsDidChange];
+    [self setNeedsLayout];
 }
 
 - (void)report:(NSSet<UITouch*>*)touches phase:(int)phase {
@@ -155,9 +162,11 @@ static void Ended(const char* problem) {
 @implementation GameDelegate
 - (BOOL)application:(UIApplication*)application
     didFinishLaunchingWithOptions:(NSDictionary*)options {
-    // Muzyka gry milknie przy wyciszonym telefonie i nie zatrzymuje innej.
+    // Gra słychać także przy wyciszonym dzwonku, jak film, i nie zatrzymuje
+    // muzyki z innego programu.
     [AVAudioSession.sharedInstance
-        setCategory:AVAudioSessionCategoryAmbient error:nil];
+        setCategory:AVAudioSessionCategoryPlayback
+        withOptions:AVAudioSessionCategoryOptionMixWithOthers error:nil];
     [AVAudioSession.sharedInstance setActive:YES error:nil];
     application.idleTimerDisabled = YES;
     self.window =

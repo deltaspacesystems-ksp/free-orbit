@@ -33,6 +33,13 @@ enum ShipNumber
     InOrbit,
     Apoapsis,
     Periapsis,
+    Charge,
+    MaxCharge,
+    Volts,
+    Amps,
+    PowerMade,
+    PowerUsed,
+    Powered,
 }
 
 enum ShipVector

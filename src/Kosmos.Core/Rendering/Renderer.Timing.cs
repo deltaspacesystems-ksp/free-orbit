@@ -30,6 +30,14 @@ public sealed unsafe partial class Renderer
     /// <param name="scale">Skala, 0.3 do 2.</param>
     public void KeepScale(float scale) => resolution.Keep(scale);
 
+    /// <summary>Wraca do dobierania rozdzielczości.</summary>
+    /// <param name="relaxed">Czy wystarczy 30 klatek na sekundę.</param>
+    public void FreeScale(bool relaxed)
+    {
+        resolution.Relaxed = relaxed;
+        resolution.Release();
+    }
+
     float NanosecondsPerTick()
     {
         byte* properties = stackalloc byte[1024];
@@ -78,7 +86,8 @@ public sealed unsafe partial class Renderer
         ulong* ticks = stackalloc ulong[(int)TimersPerFrame];
         Result result = vkGetQueryPoolResults(
             device, timers, FirstTimer, TimersPerFrame,
-            TimersPerFrame * sizeof(ulong), ticks, sizeof(ulong), QueryResults.Bits64);
+            TimersPerFrame * sizeof(ulong), ticks, sizeof(ulong),
+            QueryResults.Bits64);
         // Nie każda karta umie mierzyć czas; wtedy skala się nie zmienia.
         int last = Stages.Length;
         if (result != Result.Success || ticks[last] <= ticks[0]) return;

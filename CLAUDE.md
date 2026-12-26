@@ -23,6 +23,8 @@ Uruchamianie, budowa i mody: `README.md`. Rozmowa z autorem po polsku.
   To fundament gry w sieci, zapisów i skryptów.
 - W fizyce nie używać metod `Quaternion` i `Vector3` z `System.Numerics`:
   liczą inaczej na procesorach z FMA i bez. Są `Vector3D` i `Turning`.
+  Zamiast `Math.Sin`, `Pow` i podobnych jest `Portable`. Nie używać też
+  `double.Lerp` ani `Vector256.Sum`.
 - Dane z plików i z sieci są sprawdzane przy wejściu.
 - `Game` nie woła `World.Apply` ani `Advance`, tylko `Session`: gra solo to
   `Host` bez gości. Każda zmiana wiadomości podnosi `Protocol.Version`.
@@ -85,9 +87,8 @@ Poniżej wszystkie zasady, przełożone na ten projekt.
 2. iPhone: sprawdzić na prawdziwym telefonie szybkość, pamięć i dotyk.
 3. Składanie własnych rakiet z części w grze. Człon z bocznymi rakietami na
    paliwo stałe liczy się dziś jako jeden, uśredniony silnik.
-4. Kolizje z głazami i budynkami, prawdziwe zużycie prądu.
-5. Samoloty: podwozie, stery, momenty sił.
-6. Wiatr i prądy wewnątrz chmur.
+4. Samoloty: podwozie, stery, momenty sił.
+5. Wiatr i prądy wewnątrz chmur.
 
 Repozytorium git leży na dysku E, `.git` to plik ze ścieżką. Duże dane też
 tylko na E: `E:/claude-projects/Kosmos-dane`.

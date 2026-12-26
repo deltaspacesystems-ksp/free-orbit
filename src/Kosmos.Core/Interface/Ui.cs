@@ -60,6 +60,9 @@ sealed class Ui
     // Najmniejsze okno, w którym wszystko się mieści, w jednostkach.
     const float SmallestWidth = 1240, SmallestHeight = 720;
 
+    // Tyle miejsca musi zostać po powiększeniu.
+    const float TightWidth = 1110, TightHeight = 560;
+
     // Końce wskaźnika przy kuli, w radianach od jej góry.
     const float DialLow = 2.27f, DialHigh = 0.87f;
 
@@ -98,13 +101,32 @@ sealed class Ui
     /// <summary>Krój pisma; zmiana działa od następnej klatki.</summary>
     public Typeface Face { get; set; } = Typeface.All[0];
 
+    /// <summary>Powiększenie wybrane przez gracza, 1 = zwykłe.</summary>
+    public float Size { get; set; } = 1;
+
+    /// <summary>
+    /// Pas po lewej i po prawej, w którym nic nie może stać, bo jest tam
+    /// wyspa z kamerą albo zaokrąglony róg, piksele.
+    /// </summary>
+    public float Inset { get; set; }
+
+    /// <summary>Czy gra się palcami; nie ma wtedy klawiszy.</summary>
+    public bool ByTouch { get; set; }
+
+    float Free => renderer.Width - 2 * Inset;
+
     /// <summary>Piksele ekranu na jednostkę.</summary>
     public float Scale => Math.Max(0.5f, Math.Min(
-        renderer.Width / SmallestWidth, renderer.Height / SmallestHeight)
-        * 0.8f + 0.2f);
+        (Math.Min(
+            renderer.Width / SmallestWidth,
+            renderer.Height / SmallestHeight) * 0.8f + 0.2f) * Size,
+        // Bardziej już nie można, bo przyrządy weszłyby na siebie.
+        Math.Min(Free / TightWidth, renderer.Height / TightHeight)));
 
-    /// <summary>Szerokość ekranu w jednostkach.</summary>
-    public float Width => renderer.Width / Scale;
+    /// <summary>
+    /// Szerokość ekranu w jednostkach, bez pasów <see cref="Inset"/>.
+    /// </summary>
+    public float Width => Free / Scale;
 
     /// <summary>Wysokość ekranu w jednostkach.</summary>
     public float Height => renderer.Height / Scale;
@@ -140,7 +162,18 @@ sealed class Ui
     /// <summary>Czy właśnie w tej klatce wciśnięto to miejsce.</summary>
     public bool Grabbed(Area area) => pointer.Pressed && Over(area);
 
-    Vector2 OnScreen => new Vector2(pointer.X, pointer.Y) / Scale;
+    Vector2 OnScreen => new Vector2(pointer.X - Inset, pointer.Y) / Scale;
+
+    /// <summary>
+    /// Miejsce w jednostkach z ułamka całego ekranu, 0 do 1 od lewego
+    /// górnego rogu.
+    /// </summary>
+    public Vector2 FromScreen(Vector2 part) => new(
+        (part.X * renderer.Width - Inset) / Scale, part.Y * Height);
+
+    /// <summary>Odwrotność <see cref="FromScreen"/>.</summary>
+    public Vector2 ToScreen(Vector2 place) => new(
+        (place.X * Scale + Inset) / renderer.Width, place.Y / Height);
 
     Vector2 Place => Local(OnScreen);
 
@@ -190,11 +223,22 @@ sealed class Ui
     {
         area = Moved(area);
         return new(
-            area.X * Scale, area.Y * Scale, area.Width * Scale,
+            area.X * Scale + Inset, area.Y * Scale, area.Width * Scale,
             area.Height * Scale);
     }
 
-    Vector2 Pixels(Vector2 point) => (point * zoom + shift) * Scale;
+    Vector2 Pixels(Vector2 point) =>
+        (point * zoom + shift) * Scale + new Vector2(Inset, 0);
+
+    // Tło przy krawędzi sięga aż do niej, także pod wyspą z kamerą.
+    Area ToEdges(Area area)
+    {
+        float aside = Inset / Scale;
+        float left = area.X <= 0 ? area.X - aside : area.X;
+        float right =
+            area.Right >= Width - 0.5f ? area.Right + aside : area.Right;
+        return area with { X = left, Width = right - left };
+    }
 
     Area Moved(Area area) => new(
         area.X * zoom + shift.X, area.Y * zoom + shift.Y,
@@ -212,14 +256,14 @@ sealed class Ui
     /// (W), 0 do 1; więcej niż 1 gaśnie dopiero dalej od krawędzi.
     /// </param>
     public void Shade(Area area, Vector4 color, Vector4 kept) =>
-        Gui.Shade(Pixels(area), color, kept);
+        Gui.Shade(Pixels(ToEdges(area)), color, kept);
 
     /// <summary>Wypełnione koło.</summary>
     public void Dot(Vector2 center, float radius, Vector4 color) =>
         Gui.Dot(Pixels(center), radius * Unit, color);
 
     /// <summary>To miejsce nie przepuszcza kliknięć.</summary>
-    public void Take(Area area) => taken.Add(Moved(area));
+    public void Take(Area area) => taken.Add(Moved(ToEdges(area)));
 
     /// <summary>
     /// Łuk; kąty w radianach od góry, zgodnie z ruchem wskazówek zegara.

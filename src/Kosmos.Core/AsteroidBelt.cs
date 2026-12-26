@@ -66,7 +66,7 @@ public sealed class AsteroidBelt
         return new(
             toward * semiMajor,
             aside * (semiMajor * Math.Sqrt(1 - e * e)), e, field[5],
-            Math.Pow(semiMajor, -1.5), (float)field[6]);
+            Portable.Pow(semiMajor, -1.5), (float)field[6]);
     }
 
     /// <summary>Położenie względem gwiazdy, m.</summary>
@@ -79,12 +79,12 @@ public sealed class AsteroidBelt
         double mean = Math.IEEERemainder(
             path.Start + path.Motion * Math.Sqrt(starMu) * time, Math.Tau);
         // Równanie Keplera metodą Newtona; na kropkę trzy kroki wystarczą.
-        double e = path.Eccentricity, angle = mean + e * Math.Sin(mean);
+        double e = path.Eccentricity, angle = mean + e * Portable.Sin(mean);
         for (int i = 0; i < 3; i++)
-            angle -= (angle - e * Math.Sin(angle) - mean)
-                / (1 - e * Math.Cos(angle));
-        return path.Toward * (Math.Cos(angle) - e)
-            + path.Aside * Math.Sin(angle);
+            angle -= (angle - e * Portable.Sin(angle) - mean)
+                / (1 - e * Portable.Cos(angle));
+        return path.Toward * (Portable.Cos(angle) - e)
+            + path.Aside * Portable.Sin(angle);
     }
 
     /// <summary>Jasność kropki, 0 do 1; duże ciała są jaśniejsze.</summary>

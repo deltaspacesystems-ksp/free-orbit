@@ -21,14 +21,14 @@ sealed class SceneModels
     readonly Content content;
     readonly Dictionary<string, int> numbers = [];
     readonly Dictionary<Rocket, PlacedPart[]> plain = [];
-    readonly Dictionary<LaunchSite, StandingBuilding[]> standing = [];
-    readonly Dictionary<LaunchSite, BuiltArea> areas = [];
+    readonly SiteGround sites;
     readonly RockField rocks = new();
 
     /// <param name="content">Zawartość z modów.</param>
     public SceneModels(Content content)
     {
         this.content = content;
+        sites = new(content);
         foreach (string name in content.Models.Keys)
             numbers[name] = numbers.Count;
     }
@@ -91,28 +91,20 @@ sealed class SceneModels
             BodyAxes axes = body.AxesAt(state.Time);
             foreach (LaunchSite spot in body.LaunchSites)
             {
-                if (spot.Complex is not { } name) continue;
+                if (spot.Complex == null) continue;
                 Vector3D pad = center + axes.ToWorld(spot.Direction)
                     * (body.Radius + body.LevelOf(spot));
                 if (pad.Length > SitesVisible) continue;
-                StandingBuilding[] buildings = BuildingsOf(body, spot, name);
-                foreach (StandingBuilding building in buildings)
+                foreach (StandingBuilding building
+                    in sites.BuildingsOf(body, spot))
                     AddBuilding(building, axes, center);
                 if (pad.Length >= nearest) continue;
                 nearest = pad.Length;
-                Built = AreaOf(body, spot, buildings);
+                Built = sites.AreaOf(body, spot);
             }
             if (body.Relief is { Rocks: > 0 })
                 AddRocks(body, axes, center);
         }
-    }
-
-    BuiltArea AreaOf(
-        Body body, LaunchSite spot, StandingBuilding[] buildings)
-    {
-        if (!areas.TryGetValue(spot, out BuiltArea? area))
-            areas[spot] = area = new(body, spot, buildings, content.Models);
-        return area;
     }
 
     void AddRocks(Body body, in BodyAxes axes, Vector3D center)
@@ -141,14 +133,6 @@ sealed class SceneModels
                 },
                 ShadowMap.Near);
         }
-    }
-
-    StandingBuilding[] BuildingsOf(Body body, LaunchSite spot, string name)
-    {
-        if (!standing.TryGetValue(spot, out StandingBuilding[]? buildings))
-            standing[spot] = buildings = StandingBuilding.Of(
-                body, spot, content.Sites[name.ToLowerInvariant()]);
-        return buildings;
     }
 
     void AddBuilding(
@@ -186,7 +170,7 @@ sealed class SceneModels
         foreach (PlacedPart part in PartsOf(craft.Rocket))
         {
             if (!content.Models.TryGetValue(
-                ModelOf(part, craft.IsOn(part)), out Model? model)) continue;
+                part.ModelNow(craft.IsOn(part)), out Model? model)) continue;
             Quaternion back = Quaternion.Conjugate(part.Rotation);
             float? hit = model.Hit(
                 Vector3.Transform(from - part.Place, back),
@@ -195,10 +179,6 @@ sealed class SceneModels
         }
         return found;
     }
-
-    static string ModelOf(PlacedPart part, bool open) =>
-        (open ? part.Type.OpenModel ?? part.Type.Model : part.Type.Model)
-            .ToLowerInvariant();
 
     /// <summary>Części rakiety, także tej podanej samymi wymiarami.
     /// </summary>
@@ -234,7 +214,7 @@ sealed class SceneModels
     {
         instance.Rotation = rotation * part.Rotation;
         AddModel(
-            ModelOf(part, open),
+            part.ModelNow(open),
             place + Turning.Rotate(rotation, Vector3D.From(part.Place)),
             instance, shadow);
     }

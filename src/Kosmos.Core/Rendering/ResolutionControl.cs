@@ -15,11 +15,18 @@ sealed class ResolutionControl
     const float Spare = 8;              // ms na klatkę
     const float Finest = 2;
 
-    const float Tolerance = 0.07f;      // mniejsze zmiany tylko by migały
-    const int FramesBetweenChanges = 10;
+    // Mniejsze zmiany tylko by migały. W górę ostrożniej, bo inaczej skala
+    // skakałaby tam i z powrotem.
+    const float Tolerance = 0.07f, UpTolerance = 0.15f;
+    const int FramesBetweenChanges = 20;
 
     int framesLeft = FramesBetweenChanges;
     bool kept;
+
+    /// <summary>
+    /// Czy wystarczy 30 klatek na sekundę; obraz jest wtedy ostrzejszy.
+    /// </summary>
+    public bool Relaxed { get; set; }
 
     /// <summary>
     /// Skala szerokości i wysokości, 0.3 do 2. Od 1 w górę rośnie już tylko
@@ -41,10 +48,13 @@ sealed class ResolutionControl
         framesLeft = FramesBetweenChanges;
 
         float fast = ScaleFor(Smooth);
-        float wanted = fast >= Sharp
+        float wanted = Relaxed
+            ? Math.Clamp(ScaleFor(Acceptable), Lowest, 1)
+            : fast >= Sharp
             ? Math.Clamp(ScaleFor(Spare), MathF.Min(fast, 1), Finest)
             : Math.Clamp(ScaleFor(Acceptable), Lowest, Sharp);
-        if (MathF.Abs(wanted / Scale - 1) > Tolerance)
+        float change = wanted / Scale - 1;
+        if (change < -Tolerance || change > UpTolerance)
             Scale = float.Lerp(Scale, wanted, 0.5f);
         else if (wanted is 1 or Finest)
             Scale = wanted;
@@ -57,6 +67,9 @@ sealed class ResolutionControl
         Scale = Math.Clamp(scale, Lowest, Finest);
         kept = true;
     }
+
+    /// <summary>Znów dobiera skalę sam.</summary>
+    public void Release() => kept = false;
 
     // Czas rośnie mniej więcej z liczbą pikseli, czyli z kwadratem skali.
     float ScaleFor(float budget) =>

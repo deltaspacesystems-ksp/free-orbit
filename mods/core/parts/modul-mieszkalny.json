@@ -6,6 +6,7 @@
   "length": 6.4,
   "radius": 2.1,
   "mass": 11500,
-  "charge": 20000,
-  "power": -600
+  "charge": 108000,
+  "volts": 124,
+  "power": -3000
 }

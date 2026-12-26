@@ -94,6 +94,7 @@ public sealed class Game
     UInt128 switches;       // przełączone części, jak w CraftInput
     double untilTick;       // sekundy gry jeszcze nieprzerobione na takty
     float clock, crashAge;
+    float frameTime = 1 / 60f;      // s, uśredniony
     Forecast forecast = Forecast.Cumulus;
     (string Text, float Left) notice = ("", 0);
 
@@ -102,14 +103,25 @@ public sealed class Game
     Vector3D pastRight, pastUp, pastCamera;
     int pastBody;
 
-    /// <summary>
-    /// Próbki na promień w chmurach. Rozdzielczość dobiera się sama, a to
-    /// jest zapas na najtrudniejsze widoki, ku horyzontowi.
-    /// </summary>
-    public int CloudSteps { get; init; } = 72;
-
     /// <summary>Przyrządy do dotyku; brak = gra się klawiaturą.</summary>
-    public TouchPad? Touch { get; init; }
+    public TouchPad? Touch
+    {
+        get;
+        init
+        {
+            field = value;
+            ui.ByTouch = value != null;
+        }
+    }
+
+    /// <summary>
+    /// Pas po lewej i po prawej, który zasłania obudowa, piksele.
+    /// </summary>
+    public int SideInset { get; set; }
+
+    /// <summary>Najkrótszy czas klatki, s; 0 = dyktuje go ekran.</summary>
+    public float ShortestFrame =>
+        settings[Option.FrameRate] is > 0 and var rate ? 1f / rate : 0;
 
     /// <summary>Czy gracz wybrał zakończenie gry.</summary>
     public bool Finished { get; private set; }
@@ -143,9 +155,7 @@ public sealed class Game
         settingsFile = FileFor("ustawienia.json");
         settings = PlayerFile.Read(
             settingsFile, PlayerJson.Default.Settings) ?? new();
-        ui.Face = Typeface.All[settings.FaceNumber];
-        music.Volume = settings.Loudness;
-        flightCamera.ViewAngle = Settings.ViewAngles[settings.ViewNumber];
+        UseSettings();
         arranger = new(ui, layout);
         instruments = new(ui, arranger, Do);
         partMenu = new(ui, Toggle);
@@ -390,22 +400,41 @@ public sealed class Game
 
     void DrawSettings()
     {
-        int face = settings.FaceNumber, viewAngle = settings.ViewNumber;
-        menu.DrawSettings(ref face, ref viewAngle, music);
-        if (face == settings.FaceNumber
-            && music.Volume == settings.Loudness
-            && viewAngle == settings.ViewNumber) return;
-        ui.Face = Typeface.All[face];
-        settings = settings with
-        {
-            Font        = ui.Face.Name,
-            ViewAngle   = Settings.ViewAngles[viewAngle],
-            MusicVolume = (int)MathF.Round(music.Volume * 100),
-        };
-        flightCamera.ViewAngle = settings.ViewAngle;
+        Settings before = settings;
+        settings = menu.DrawSettings(settings, music);
+        if (ReferenceEquals(settings, before)) return;
+        UseSettings();
         if (!PlayerFile.Save(
             settingsFile, settings, PlayerJson.Default.Settings))
             Notify("Nie udało się zapisać ustawień");
+    }
+
+    void UseSettings()
+    {
+        ui.Face = Typeface.All[settings.FaceNumber];
+        ui.Size = settings[Option.Size] / 100f;
+        music.Volume = settings.Loudness;
+        flightCamera.ViewAngle = settings.ViewDegrees;
+        renderer.ModelShadowSize = settings[Option.Shadows];
+        // Skala dotyczy chmur, a obraz ma ostrość równą jej pierwiastkowi.
+        float sharp = settings[Option.Sharpness] / 100f;
+        if (sharp > 0) renderer.KeepScale(sharp * sharp);
+        else renderer.FreeScale(relaxed: ShortestFrame > 0);
+    }
+
+    // Do porównywania ustawień i do zgłaszania, co jest wolne.
+    void DrawStatistics()
+    {
+        if (settings[Option.Statistics] == 0) return;
+        ui.Text(
+            $"{1 / frameTime:F0} klatek/s, karta "
+                + $"{renderer.GpuMilliseconds:F1} ms, "
+                + $"obraz {renderer.Scale * 100:F0}%",
+            ui.Width / 2, 52, 7.5f, Palette.Light, Align.Center,
+            shadow: 0.7f);
+        ui.Text(
+            renderer.StageTimes, ui.Width / 2, 66, 7.5f, Palette.Light,
+            Align.Center, shadow: 0.7f);
     }
 
     void FinishArranging()
@@ -597,6 +626,13 @@ public sealed class Game
         Focus(body);
     }
 
+    /// <summary>Otwiera pauzę albo z niej ustawienia.</summary>
+    internal void Show(bool settingsToo)
+    {
+        screen = Screen.Paused;
+        if (settingsToo) OpenSettings();
+    }
+
     /// <summary>Ustawia kamerę lotu, kąty w radianach.</summary>
     internal void Watch(
         float yaw, float pitch, float distance, double aim)
@@ -621,7 +657,10 @@ public sealed class Game
     public void Frame(
         float seconds, Controls controls, int width, int height)
     {
+        frameTime = float.Lerp(
+            frameTime, MathF.Max(seconds, 1e-4f), 0.05f);
         seconds = MathF.Min(seconds, LongestFrame);
+        ui.Inset = SideInset;
         controls = Touch?.AddTo(controls, seconds) ?? controls;
         notice.Left -= seconds;
         ui.Begin(controls, seconds);
@@ -749,13 +788,15 @@ public sealed class Game
         ModelList drawn = DescribeModels(view, effects.PixelAngle);
         StreamMaps(view.Position, effects.PixelAngle);
         AnnounceTrack();
-        renderer.Dazzle = mapOpen ? 0.08f : 1;
+        renderer.Dazzle =
+            settings[Option.Flare] == 0 ? 0 : mapOpen ? 0.08f : 1;
         renderer.Scene(
             SceneData.Describe(
                 world, ship, state, view, effects, renderer.MapNumber) with
             {
                 BuiltHalf = (float)(models.Built?.Half ?? 0),
                 BuiltUp   = models.Built?.Cells ?? default,
+                Trees     = settings[Option.Trees],
             },
             smoke.Describe(
                 view.Position - state.Positions[ship.Reference],
@@ -764,7 +805,11 @@ public sealed class Game
             wakeChanged ? wake.Texels : default,
             drawn);
         DrawInterface(view);
-        Touch?.Draw(ui, screen == Screen.Flight && !ship.Crashed, throttle);
+        // Na mapie palce mają panele, a ciąg zmienia łuk przy kuli.
+        Touch?.Draw(
+            ui, screen == Screen.Flight && !ship.Crashed && !mapOpen,
+            throttle);
+        DrawStatistics();
         if (notice.Left > 0)
             ui.Text(
                 notice.Text, ui.Width / 2, 96, 9.5f, Palette.Light,
@@ -835,7 +880,9 @@ public sealed class Game
             int chosen =
                 map.Draw(flight, state, view, focus, mapCamera.Distance);
             int? target = path.Target;
-            chosen = panels.Draw(flight, state, chosen);
+            // Pod listą pauzy byłyby nieczytelne.
+            if (screen != Screen.Paused)
+                chosen = panels.Draw(flight, state, chosen);
             if (path.Target != target) pathAt = -1;
             if (chosen != focus) Focus(chosen);
         }
@@ -858,7 +905,7 @@ public sealed class Game
         else
         {
             throttle = instruments.Draw(flight, throttle);
-            if (!mapOpen) partMenu.Draw(world, ship);
+            if (!mapOpen) partMenu.Draw(ship);
             if (ship.Crashed && crashAge > LossDelay)
                 menu.DrawLoss(ship.Damage, Leave);
         }
@@ -918,7 +965,7 @@ public sealed class Game
             crashAge,
             clock,
             2 * view.TanY / (renderer.Height * renderer.Scale),
-            (int)(CloudSteps * renderer.Detail),
+            (int)(settings[Option.Clouds] * renderer.Detail),
             (axes.ToWorld(pastRight), axes.ToWorld(pastUp)),
             (camera - axes.ToWorld(pastCamera)).ToSingle(),
             fire,

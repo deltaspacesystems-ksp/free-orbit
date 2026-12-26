@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Text.Json;
 using Kosmos.Desktop;
 using Kosmos.Interface;
 using Kosmos.Rendering;
@@ -33,6 +34,24 @@ public static partial class SelfCheck
             "przytrzymany palec pyta o część",
             input.TakeControls().Pointer.Asked, "po 0.5 s");
         CheckBlocks();
+        CheckSettings();
+    }
+
+    // Ustawienia przechodzą przez plik, a wartość spoza listy nie szkodzi.
+    static void CheckSettings()
+    {
+        Settings low = new Settings().WithQuality(0);
+        Settings own = low.With(Option.Trees, 1).With(Option.Size, 7);
+        Settings read = JsonSerializer.Deserialize(
+            JsonSerializer.Serialize(own, PlayerJson.Default.Settings),
+            PlayerJson.Default.Settings)!;
+        Check(
+            "ustawienia obrazu wracają z pliku",
+            low.Quality == 0 && low.WithQuality(2).Quality == 2
+                && read.Quality == -1 && read[Option.Trees] == 1
+                && read[Option.Size] == Option.Size.Usual,
+            $"jakość {Option.Levels[low.Quality]}, "
+                + $"{read.Choices!.Count} zapisanych");
     }
 
     // Blok z ręcznie policzonym wynikiem: czerwień, zieleń i dwie barwy

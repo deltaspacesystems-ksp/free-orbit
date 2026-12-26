@@ -23,10 +23,13 @@ public static partial class SelfCheck
         (string Name, Action Check)[] groups =
         [
             ("zawartosc", () => CheckContent(core)),
+            ("liczby", CheckNumbers),
             ("cialo", () => CheckSingleBody(core)),
             ("orbity", () => CheckManyBodies(core)),
             ("lot", () => CheckFlight(core)),
             ("ziemia", () => CheckEarth(core)),
+            ("zderzenia", () => CheckContact(core)),
+            ("prad", () => CheckPower(core)),
             ("slad", CheckWake),
             ("siec", () => CheckNetwork(core)),
             ("gracze", () => CheckMultiplayer(core)),

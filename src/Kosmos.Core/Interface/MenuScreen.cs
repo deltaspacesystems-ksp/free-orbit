@@ -51,15 +51,8 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
 
     const int VolumeStep = 20;      // procent na kliknięcie
 
-    static readonly Choice[] ViewAngles =
-        [.. Settings.ViewAngles.Select(angle => new Choice(
-            $"{angle}°", "", "Szerszy mocniej pokazuje prędkość"))];
-
-    static readonly Choice[] Faces =
-    [
-        .. Typeface.All.Select(face => new Choice(
-            face.Name, "", "Zażółć gęślą jaźń, 0123456789 m/s")),
-    ];
+    // Wysokość treści ustawień, zmierzona w poprzedniej klatce.
+    float settingsHeight;
 
     // Co było wybrane w poprzedniej klatce, po tytule listy.
     readonly Dictionary<string, int> shownChoices = [];
@@ -93,7 +86,9 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
         Action settings)
     {
         float y = DrawSheet("Free Orbit");
-        y = List("Rakieta", rockets, ref rocket, y, RocketRows);
+        // Na małym ekranie lista rakiet oddaje miejsce miejscom startu.
+        int rows = Math.Min(RocketRows, (int)((ui.Height - 440) / RowHeight));
+        y = List("Rakieta", rockets, ref rocket, y, rows);
         int fitting = (int)((ui.Height - 262 - y) / RowHeight);
         y = List("Start", sites, ref site, y + 22, fitting);
         var weather = new Area(Margin, y + 16, Inside, RowHeight);
@@ -104,7 +99,7 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
                 : forecast + 1;
 
         var start = new Area(Margin, ui.Height - 78, Inside, 36);
-        if (ui.Button(start, "Na platformę", Tone.Main, note: "Enter",
+        if (ui.Button(start, "Na platformę", Tone.Main, note: Key("Enter"),
             size: 9.5f)) act(Command.Confirm);
         for (int i = 0; i < errors.Count; i++)
             ui.Text(
@@ -117,34 +112,84 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
     }
 
     /// <summary>Rysuje ustawienia.</summary>
-    /// <param name="face">Numer kroju pisma; kliknięcie go zmienia.</param>
-    /// <param name="viewAngle">
-    /// Numer kąta na liście <see cref="Settings.ViewAngles"/>.
-    /// </param>
+    /// <param name="settings">Obecne ustawienia.</param>
     /// <param name="music">Muzyka; przycisk zmienia jej głośność.</param>
-    public void DrawSettings(
-        ref int face, ref int viewAngle, Music music)
+    /// <returns>Ustawienia po ewentualnym kliknięciu.</returns>
+    public Settings DrawSettings(Settings settings, Music music)
     {
-        float y = DrawSheet("Ustawienia");
-        y = List("Pismo", Faces, ref face, y, Faces.Length);
-        y = List(
-            "Kąt widzenia", ViewAngles, ref viewAngle, y + 14,
-            ViewAngles.Length);
-        var row = new Area(Margin, y + 22, Inside, RowHeight);
-        int percent = (int)MathF.Round(music.Volume * 100);
-        if (ui.Button(
-            row, "Muzyka", Tone.List,
-            note: percent == 0 ? "cisza" : $"{percent}%"))
-            music.Volume = (percent + VolumeStep) % (100 + VolumeStep) / 100f;
-        row = row with { Y = row.Bottom };
-        if (music.Playing is { } track
-            && ui.Button(row, "Następny utwór", Tone.List, note: track.Title))
-            music.Skip();
+        const float headHeight = 34;
+        float top = DrawSheet("Ustawienia") - 14;
+        var back = new Area(Margin, ui.Height - 66, Inside, RowHeight);
+        var area = new Area(Margin, top, Inside + 8, back.Y - top - 8);
+        ui.Scroll("ustawienia", area, settingsHeight, null, start =>
+        {
+            float y = start;
+            void Head(string title)
+            {
+                ui.Text(
+                    title, TextStart, y + 15, SmallText, Palette.Muted);
+                y += headHeight;
+            }
+            // Kliknięcie wybiera następną wartość.
+            bool Row(string label, string value)
+            {
+                var row = new Area(Margin, y, Inside, RowHeight);
+                y = row.Bottom;
+                return ui.Button(row, label, Tone.List, note: value);
+            }
+            void Choose(Option option)
+            {
+                int now = settings[option];
+                if (Row(option.Name, option.LabelOf(now)))
+                    settings = settings.With(option, option.After(now));
+            }
+
+            Head("Obraz");
+            int level = settings.Quality;
+            if (Row("Jakość", level < 0 ? "własna" : Option.Levels[level]))
+                settings = settings.WithQuality(
+                    (level + 1) % Option.Levels.Length);
+            foreach (Option option in Option.Picture) Choose(option);
+            if (Row("Kąt widzenia", $"{settings.ViewDegrees}°"))
+                settings = settings with
+                {
+                    ViewAngle = Settings.ViewAngles[
+                        (settings.ViewNumber + 1)
+                            % Settings.ViewAngles.Length],
+                };
+            Head("Interfejs");
+            Choose(Option.Size);
+            Typeface face = Typeface.All[settings.FaceNumber];
+            if (Row("Pismo", face.Name))
+                settings = settings with
+                {
+                    Font = Typeface.All[
+                        (settings.FaceNumber + 1) % Typeface.All.Length]
+                        .Name,
+                };
+            Head("Dźwięk");
+            int percent = (int)MathF.Round(settings.Loudness * 100);
+            if (Row("Muzyka", percent == 0 ? "cisza" : $"{percent}%"))
+                settings = settings with
+                {
+                    MusicVolume =
+                        (percent + VolumeStep) % (100 + VolumeStep),
+                };
+            if (music.Trouble is { } trouble)
+                Row("Nie gra", trouble);
+            else if (music.Playing is { } track
+                && Row("Następny utwór", track.Title))
+                music.Skip();
+            settingsHeight = y - start;
+        });
         DrawCredits(music.Tracks);
-        var back = row with { Y = row.Bottom + 14 };
-        if (ui.Button(back, "Wróć", Tone.List, note: "Esc"))
+        if (ui.Button(back, "Wróć", Tone.List, note: Key("Esc")))
             act(Command.Pause);
+        return settings;
     }
+
+    // Na telefonie nie ma klawiszy, więc nie ma też ich nazw.
+    string Key(string name) => ui.ByTouch ? "" : name;
 
     // Autorzy rzeczy, które nie powstały dla tej gry.
     void DrawCredits(IReadOnlyList<Track> tracks)
@@ -194,10 +239,11 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
         ui.Field(row, "Adres gry, do której dołączasz", ref address, 60);
         row = row with { Y = row.Bottom + 14 };
         if (ui.Button(
-            row, joining ? "Łączenie…" : "Dołącz", Tone.Main, note: "Enter")
+            row, joining ? "Łączenie…" : "Dołącz", Tone.Main,
+            note: Key("Enter"))
             && !joining) act(Command.Confirm);
         row = row with { Y = row.Bottom + 30, Height = RowHeight };
-        if (ui.Button(row, "Wróć", Tone.List, note: "Esc"))
+        if (ui.Button(row, "Wróć", Tone.List, note: Key("Esc")))
             act(Command.Pause);
     }
 
@@ -289,7 +335,7 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
         {
             var row = new Area(Margin, y, Inside, RowHeight);
             y = row.Bottom;
-            return ui.Button(row, label, Tone.List, note: note);
+            return ui.Button(row, label, Tone.List, note: Key(note));
         }
         if (Next("Wróć do lotu", "Esc")) act(Command.Pause);
         if (Next("Zapisz", "F5")) act(Command.QuickSave);
@@ -300,6 +346,7 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
         if (Next(shared ? "Wyjdź z gry" : "Zmień rakietę", "")) leave();
         if (Next("Zamknij grę", "")) quit();
 
+        if (ui.ByTouch) return;
         y += 18;
         foreach (var (keys, meaning) in Help)
         {
@@ -344,7 +391,7 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
             Damage.Pressure => ("Rakieta zgnieciona",
                 "Planeta gazowa nie ma gruntu, im głębiej, tym ciaśniej"),
             _             => ("Rakieta rozbita",
-                $"Ląduj pionowo, najwyżej {Craft.SafeTouchdown:F0} m/s"),
+                $"Kadłub znosi uderzenia do {Craft.SafeTouchdown:F0} m/s"),
         };
         ui.Text(what, middle, top, 21, Palette.Light, Align.Center);
         ui.Text(

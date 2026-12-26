@@ -88,8 +88,8 @@ static class Heating
     // Promień krzywizny czoła, m.
     static double Curvature(double hullRadius, double noseFirst) =>
         hullRadius * (noseFirst > 0
-            ? double.Lerp(SideBluntness, NoseBluntness, noseFirst)
-            : double.Lerp(SideBluntness, BaseBluntness, -noseFirst));
+            ? Portable.Lerp(SideBluntness, NoseBluntness, noseFirst)
+            : Portable.Lerp(SideBluntness, BaseBluntness, -noseFirst));
 
     // Światło plazmy, które pada na poszycie, W/m². Tępe czoło, które chroni
     // przed gorącym powietrzem, dostaje go więcej, bo warstwa jest grubsza.
@@ -101,13 +101,14 @@ static class Heating
             (speed - Slowest) / SpeedStep, glowAt.Length - 1.001);
         int below = (int)at;
         double strength =
-            double.Lerp(glowAt[below], glowAt[below + 1], at - below);
+            Portable.Lerp(glowAt[below], glowAt[below + 1], at - below);
         double thickness = Math.Min(
-            1.072e6 * Math.Pow(speed, -1.88) * Math.Pow(density, -0.325),
+            1.072e6 * Portable.Pow(speed, -1.88)
+                * Portable.Pow(density, -0.325),
             0.6);
         const double perSquareMeter = 1e4;      // z W/cm²
         return perSquareMeter * PlasmaGlow * strength
-            * Math.Pow(Curvature(hullRadius, noseFirst), thickness)
-            * Math.Pow(density, 1.22);
+            * Portable.Pow(Curvature(hullRadius, noseFirst), thickness)
+            * Portable.Pow(density, 1.22);
     }
 }

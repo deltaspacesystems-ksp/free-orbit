@@ -33,23 +33,9 @@ static class Turning
     public static Quaternion Turn(
         Quaternion rotation, Vector3D axis, double angle)
     {
-        Vector3D added = axis * Math.Sin(angle / 2);
+        Vector3D added = axis * Portable.Sin(angle / 2);
         return Multiply(
-            AxisOf(rotation), rotation.W, added, Math.Cos(angle / 2));
-    }
-
-    /// <summary>
-    /// <paramref name="rotation"/> po najkrótszym obrocie świata, który
-    /// kierunek <paramref name="from"/> przenosi na <paramref name="to"/>.
-    /// </summary>
-    public static Quaternion Swing(
-        Quaternion rotation, Vector3D from, Vector3D to)
-    {
-        double real = 1 + Dot(from, to);
-        // Przy zwrocie o 180 stopni oś jest dowolna; nic nie robimy.
-        return real < 1e-9
-            ? rotation
-            : Multiply(Cross(from, to), real, AxisOf(rotation), rotation.W);
+            AxisOf(rotation), rotation.W, added, Portable.Cos(angle / 2));
     }
 
     /// <summary>
@@ -67,6 +53,24 @@ static class Turning
             (float)Part(z.Z - x.X - y.Y, x.Y - y.X),
             (float)Part(x.X + y.Y + z.Z, 1));
     }
+
+    /// <summary>
+    /// <paramref name="rotation"/> po najkrótszym obrocie świata, który
+    /// kierunek <paramref name="from"/> przenosi na <paramref name="to"/>.
+    /// </summary>
+    public static Quaternion Swing(
+        Quaternion rotation, Vector3D from, Vector3D to)
+    {
+        double real = 1 + Dot(from, to);
+        // Przy zwrocie o 180 stopni oś jest dowolna; nic nie robimy.
+        return real < 1e-9
+            ? rotation
+            : Multiply(Cross(from, to), real, AxisOf(rotation), rotation.W);
+    }
+
+    /// <summary>Najpierw obrót second, potem first.</summary>
+    public static Quaternion Combine(Quaternion first, Quaternion second) =>
+        Multiply(AxisOf(first), first.W, AxisOf(second), second.W);
 
     // Złożenie obrotów (a, aw) i (b, bw), od razu o długości 1.
     static Quaternion Multiply(

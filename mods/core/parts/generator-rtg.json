@@ -1,9 +1,10 @@
 {
   "name": "Generator izotopowy",
-  "about": "Pluton grzeje, termopary dają prąd. Działa w ciemności 14 lat.",
+  "about": "Pluton grzeje, termopary dają prąd. Słabnie o połowę dopiero po 88 latach.",
   "kind": "Battery",
   "model": "generator-rtg",
   "mass": 57,
   "power": 300,
+  "halfLife": 87.7,
   "charge": 600
 }

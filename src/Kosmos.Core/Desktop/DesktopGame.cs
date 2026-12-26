@@ -104,6 +104,7 @@ public static class DesktopGame
             long now = Stopwatch.GetTimestamp();
             var elapsed = Stopwatch.GetElapsedTime(lastFrame, now);
             lastFrame = now;
+            game.SideInset = window.SideInset;
             game.Frame(
                 (float)elapsed.TotalSeconds,
                 window.Input.TakeControls(),
@@ -111,6 +112,17 @@ public static class DesktopGame
                 window.Height);
             if (window.Width == 0 || window.Height == 0)
                 Thread.Sleep(MinimizedPause);
+            WaitFor(game.ShortestFrame, now);
         }
+    }
+
+    // Rzadsze klatki oszczędzają baterię. Resztę czasu dolicza ekran, więc
+    // czekamy trochę krócej, żeby nie spóźnić się na jego odświeżenie.
+    static void WaitFor(float shortest, long started)
+    {
+        const double early = 0.01;      // s
+        double left = shortest - early
+            - Stopwatch.GetElapsedTime(started).TotalSeconds;
+        if (left > 0) Thread.Sleep(TimeSpan.FromSeconds(left));
     }
 }

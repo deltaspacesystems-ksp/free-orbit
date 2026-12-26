@@ -142,9 +142,9 @@ sealed class MapScreen(Renderer renderer, Ui ui, AsteroidBelt? belt)
             if (view.Project(place) is not { } at) continue;
             float bright = belt.BrightnessOf(i);
             float side = 0.7f + 0.9f * bright;
+            Vector2 spot = ui.FromScreen(at);
             ui.Box(
-                new(at.X * ui.Width - side / 2, at.Y * ui.Height - side / 2,
-                    side, side),
+                new(spot.X - side / 2, spot.Y - side / 2, side, side),
                 BeltColor with { W = seen * (0.2f + 0.6f * bright) });
         }
     }
@@ -355,7 +355,7 @@ sealed class MapScreen(Renderer renderer, Ui ui, AsteroidBelt? belt)
         bool focused = body == focus, target = body == flight.Path.Target;
         string name = system.Bodies[body].Name;
         double radius = system.Bodies[body].Radius / unit;
-        float x = place.X * ui.Width, y = place.Y * ui.Height;
+        var (x, y) = (ui.FromScreen(place).X, ui.FromScreen(place).Y);
         float top = y + (float)Math.Min(radius, ui.Height) + 9;
         float half = ui.Measure(name, LabelSize) / 2 + 8;
         var area = new Area(x - half, y - 9, 2 * half, top - y + 24);
@@ -390,7 +390,7 @@ sealed class MapScreen(Renderer renderer, Ui ui, AsteroidBelt? belt)
         in View view)
     {
         if (view.Project(relative) is not { } place) return;
-        var at = new Vector2(place.X * ui.Width, place.Y * ui.Height);
+        Vector2 at = ui.FromScreen(place);
         ui.Arc(at, 5, 1.2f, 0, MathF.Tau, color);
         ui.Dot(at, 1.8f, color);
         var text = new Area(at.X + 11, at.Y - 9, ui.Measure(label, 8), 22);
@@ -413,9 +413,9 @@ sealed class MapScreen(Renderer renderer, Ui ui, AsteroidBelt? belt)
         float below)
     {
         if (view.Project(relative) is not { } place) return;
+        Vector2 at = ui.FromScreen(place);
         ui.Text(
-            label, place.X * ui.Width, place.Y * ui.Height + below, size,
-            color, Align.Center, Shadow);
+            label, at.X, at.Y + below, size, color, Align.Center, Shadow);
     }
 
     // Czy jakieś ciało zasłania punkt podany względem kamery.

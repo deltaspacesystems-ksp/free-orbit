@@ -107,9 +107,26 @@ public sealed record PartType
     public double Charge { get; init; }
 
     /// <summary>
-    /// Moc panelu w pełnym słońcu przy Ziemi, W; ujemna = pobór.
+    /// Napięcie znamionowe, V; 0 = 28,8, czyli osiem ogniw litowych po
+    /// kolei.
+    /// </summary>
+    public double Volts { get => field == 0 ? 28.8 : field; init; }
+
+    /// <summary>
+    /// Moc źródła, W; panelu w pełnym słońcu przy Ziemi. Ujemna = pobór:
+    /// silnika przy pełnym ciągu, silniczków przy pełnym sterze.
     /// </summary>
     public double Power { get; init; }
+
+    /// <summary>
+    /// Paliwo zużywane na prąd, kg/kWh; 0 = źródło go nie potrzebuje.
+    /// </summary>
+    public double FuelRate { get; init; }
+
+    /// <summary>
+    /// Po ilu latach źródło izotopowe słabnie o połowę; 0 = nie słabnie.
+    /// </summary>
+    public double HalfLife { get; init; }
 
     /// <summary>Pole płata, m².</summary>
     public double WingArea { get; init; }
@@ -171,7 +188,13 @@ public sealed record PlacedPart(
     /// <summary>Wysokość górnego końca nad podstawą rakiety, m.</summary>
     public double Top => Place.Y + Type.Length;
 
+    /// <summary>Nazwa modelu, który teraz widać.</summary>
+    /// <param name="open">Czy część jest włączona.</param>
+    public string ModelNow(bool open) =>
+        ((open ? Type.OpenModel : null) ?? Type.Model).ToLowerInvariant();
+
     /// <summary>Obrót z układu części do układu rakiety.</summary>
     public Quaternion Rotation =>
-        new(0, MathF.Sin(Angle / 2), 0, MathF.Cos(Angle / 2));
+        new(0, (float)Portable.Sin(Angle / 2), 0,
+            (float)Portable.Cos(Angle / 2));
 }
