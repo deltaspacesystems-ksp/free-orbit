@@ -42,27 +42,29 @@ jobs:
           base=https://github.com/KhronosGroup/MoltenVK/releases/download
           curl -fsSL -o molten.tar "$base/$MOLTENVK/MoltenVK-ios.tar"
           echo "$MOLTENVK_SHA256  molten.tar" | shasum -a 256 -c -
-          mkdir ../molten && tar -xf molten.tar -C ../molten
+          mkdir wynik wynik/molten
+          tar -xf molten.tar -C wynik/molten
           rm molten.tar
+          find wynik/molten -name '*MoltenVK*' | grep -v '\.h$'
 
       - name: Symulator
-        run: sh src/Kosmos.Phone/zbuduj.sh iphonesimulator ../molten ../sim
+        run: sh src/Kosmos.Phone/zbuduj.sh iphonesimulator wynik/molten wynik/sim
 
       - name: IPA
-        run: sh src/Kosmos.Phone/zbuduj.sh iphoneos ../molten ../ipa
+        run: sh src/Kosmos.Phone/zbuduj.sh iphoneos wynik/molten wynik/ipa
 
       - uses: actions/upload-artifact@v4
         with:
           name: FreeOrbit-ipa
-          path: ../ipa/FreeOrbit.ipa
+          path: wynik/ipa/FreeOrbit.ipa
           compression-level: 0
           if-no-files-found: error
 
       - name: Testy w symulatorze
-        run: sh src/Kosmos.Phone/sprawdz.sh ../sim ../obrazy
+        run: sh src/Kosmos.Phone/sprawdz.sh wynik/sim wynik/obrazy
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: obrazy-z-symulatora
-          path: ../obrazy
+          path: wynik/obrazy

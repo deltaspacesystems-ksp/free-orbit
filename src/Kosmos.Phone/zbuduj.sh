@@ -13,7 +13,7 @@ case $sdk in
         rid=ios-arm64 target=arm64-apple-ios$oldest slice=ios-arm64 ;;
     iphonesimulator)
         rid=iossimulator-arm64 target=arm64-apple-ios$oldest-simulator
-        slice=ios-arm64_x86_64-simulator ;;
+        slice=simulator ;;
     *)  echo "Nie znam systemu $sdk" >&2; exit 1 ;;
 esac
 mkdir -p "$out/biblioteki"
