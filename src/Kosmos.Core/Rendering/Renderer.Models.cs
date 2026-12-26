@@ -21,8 +21,7 @@ public sealed unsafe partial class Renderer
         ModelsHeader + ModelList.Most * ModelInstanceSize;
     const int ModelInstanceSize = 64;
 
-    readonly record struct ModelPart(
-        uint FirstIndex, uint Indices, int FirstVertex);
+    readonly record struct ModelPart(uint FirstIndex, uint Indices);
 
     readonly ulong modelPipeline, modelShadowPipeline;
     ulong vertexBuffer, vertexMemory, indexBuffer, indexMemory;
@@ -49,10 +48,12 @@ public sealed unsafe partial class Renderer
         {
             Model model = models[i];
             model.Vertices.CopyTo(vertices, vertex);
-            model.Indices.CopyTo(indices, index);
-            modelParts[i] = new(
-                (uint)index, (uint)model.Indices.Length,
-                vertex / Model.VertexSize);
+            // Numery od początku wspólnego bufora, bo karty Apple gubiły
+            // przesunięcie podane dopiero przy rysowaniu.
+            var first = (uint)(vertex / Model.VertexSize);
+            for (int k = 0; k < model.Indices.Length; k++)
+                indices[index + k] = first + model.Indices[k];
+            modelParts[i] = new((uint)index, (uint)model.Indices.Length);
             vertex += model.Vertices.Length;
             index += model.Indices.Length;
         }
@@ -217,7 +218,7 @@ public sealed unsafe partial class Renderer
                 ModelPart part = modelParts[entries[first].Model];
                 vkCmdDrawIndexed(
                     CurrentFrame.Commands, part.Indices, (uint)(end - first),
-                    part.FirstIndex, part.FirstVertex, (uint)first);
+                    part.FirstIndex, 0, (uint)first);
             }
             first = end;
         }
