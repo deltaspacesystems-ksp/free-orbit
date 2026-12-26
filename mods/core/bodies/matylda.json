@@ -1,0 +1,29 @@
+{
+  "name": "Matylda",
+  "radius": 26400.0,
+  "surfaceGravity": 0.00988578971534,
+  "orbit": {
+    "around": "slonce",
+    "distance": 395979176585.1,
+    "eccentricity": 0.264351141621,
+    "inclination": 6.740429948,
+    "node": 179.493901026,
+    "periapsis": 157.559929376,
+    "phase": 248.639584602
+  },
+  "spin": {
+    "day": 1503720.0,
+    "tilt": 0.0,
+    "winterAt": 0.0,
+    "phase": 0.0
+  },
+  "maps": "matylda",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#3C3A38",
+  "launchSites": [
+    {
+      "name": "Orbita: Matylda",
+      "latitude": 0, "longitude": 0, "orbit": 21000
+    }
+  ]
+}

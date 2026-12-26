@@ -1,21 +1,21 @@
 {
   "name": "Io",
   "radius": 1821500.0,
-  "surfaceGravity": 1.79631,
+  "surfaceGravity": 1.79631190722,
   "orbit": {
     "around": "jowisz",
-    "distance": 421800000.0,
-    "eccentricity": 0.0041,
-    "inclination": 0.036,
-    "equatorial": true,
-    "node": 0,
-    "phase": 0
+    "distance": 422023369.8447,
+    "eccentricity": 0.003932268144,
+    "inclination": 2.221322401,
+    "node": 338.475012932,
+    "periapsis": 119.458172721,
+    "phase": 103.779519202
   },
   "spin": {
-    "day": 152920.0011,
-    "tilt": 2.199,
-    "winterAt": 145.561,
-    "phase": 180.001
+    "day": 152853.505899,
+    "tilt": 2.221436704,
+    "winterAt": 248.40807771,
+    "phase": 21.680356279
   },
   "maps": "io",
   "relief": { "craters": 0.05, "hills": 0.35, "rocks": 0.4 },

@@ -1,0 +1,29 @@
+{
+  "name": "Puk",
+  "radius": 81000.0,
+  "surfaceGravity": 0.0294389763144,
+  "orbit": {
+    "around": "uran",
+    "distance": 86052906.87313,
+    "eccentricity": 0.009181825877,
+    "inclination": 98.611818247,
+    "node": 167.066704383,
+    "periapsis": 218.897270649,
+    "phase": 287.302426548
+  },
+  "spin": {
+    "day": -65822.293027,
+    "tilt": 82.438508421,
+    "winterAt": 257.367375612,
+    "phase": 204.087229969
+  },
+  "maps": "puk",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#55534F",
+  "launchSites": [
+    {
+      "name": "Orbita: Puk",
+      "latitude": 0, "longitude": 0, "orbit": 36000
+    }
+  ]
+}

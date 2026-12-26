@@ -1,21 +1,21 @@
 {
   "name": "Rea",
   "radius": 763500.0,
-  "surfaceGravity": 0.264079,
+  "surfaceGravity": 0.264081721186,
   "orbit": {
     "around": "saturn",
-    "distance": 527070000.0,
-    "eccentricity": 0.001,
-    "inclination": 0.333,
-    "equatorial": true,
-    "node": 0,
-    "phase": 310
+    "distance": 527246924.5756,
+    "eccentricity": 0.001417072958,
+    "inclination": 28.263301662,
+    "node": 169.992709844,
+    "periapsis": 160.406934796,
+    "phase": 338.239299824
   },
   "spin": {
-    "day": 390375.9973,
-    "tilt": 28.199,
-    "winterAt": 335.872,
-    "phase": 129.841
+    "day": 390312.226667,
+    "tilt": 28.306891258,
+    "winterAt": 79.951442966,
+    "phase": 132.659857638
   },
   "maps": "rea",
   "relief": { "craters": 1, "rocks": 0.3 },

@@ -1,21 +1,21 @@
 {
   "name": "Kallisto",
   "radius": 2410300.0,
-  "surfaceGravity": 1.23577,
+  "surfaceGravity": 1.23577355121,
   "orbit": {
     "around": "jowisz",
-    "distance": 1882700000.0,
-    "eccentricity": 0.0074,
-    "inclination": 0.192,
-    "equatorial": true,
-    "node": 0,
-    "phase": 200
+    "distance": 1882992610.983,
+    "eccentricity": 0.007212672503,
+    "inclination": 1.952386037,
+    "node": 336.722206807,
+    "periapsis": 35.021283746,
+    "phase": 34.547737548
   },
   "spin": {
-    "day": 1442029.096,
-    "tilt": 2.115,
-    "winterAt": 149.049,
-    "phase": 20.006
+    "day": 1441931.153026,
+    "tilt": 1.952281203,
+    "winterAt": 246.526316644,
+    "phase": 224.976947808
   },
   "maps": "kallisto",
   "relief": { "craters": 1, "rocks": 0.4 },

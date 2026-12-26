@@ -1,0 +1,29 @@
+{
+  "name": "Nix",
+  "radius": 19000.0,
+  "surfaceGravity": 0.00844369985643,
+  "orbit": {
+    "around": "pluton",
+    "distance": 38486023.1313,
+    "eccentricity": 0.221782119371,
+    "inclination": 112.869650009,
+    "node": 227.373375238,
+    "periapsis": 56.946948612,
+    "phase": 192.627028956
+  },
+  "spin": {
+    "day": 158040.0,
+    "tilt": 0.0,
+    "winterAt": 0.0,
+    "phase": 0.0
+  },
+  "maps": "nix",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#B3AFAA",
+  "launchSites": [
+    {
+      "name": "Orbita: Nix",
+      "latitude": 0, "longitude": 0, "orbit": 17000
+    }
+  ]
+}

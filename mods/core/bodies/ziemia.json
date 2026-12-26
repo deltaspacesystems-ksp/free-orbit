@@ -1,18 +1,22 @@
 {
   "name": "Ziemia",
-  "radius": 6371000,
-  "surfaceGravity": 9.8203,   // średnia dla kuli, bez siły odśrodkowej
-  "orbit": {                  // gra zaczyna się w przesilenie letnie, bo mapa kolorów jest z lipca
+  "radius": 6371000.0,
+  "surfaceGravity": 9.82025033202,   // średnia dla kuli, bez siły odśrodkowej
+  "oblateness": 0.001085027,
+  "orbit": {
     "around": "slonce",
-    "distance": 1.49598e11,
-    "eccentricity": 0.0167,
-    "phase": 167
+    "distance": 149479646706.7,
+    "eccentricity": 0.01743474574,
+    "inclination": 0.004329357,
+    "node": 151.728860167,
+    "periapsis": 311.486412833,
+    "phase": 176.175993128
   },
   "spin": {
-    "day": 86164.1,           // sekundy na obrót względem gwiazd
-    "tilt": 23.44,            // stopnie
-    "winterAt": 347,          // miejsce na orbicie, gdzie na północy zaczyna się zima
-    "phase": 22.6             // stopnie, dokąd patrzy południk 0 na starcie
+    "day": 86164.096228,
+    "tilt": 23.439292045,
+    "winterAt": 89.628964794,
+    "phase": 128.923521065
   },
   "ground": "living",         // na mapie są morza i rośliny
   "maps": "ziemia",

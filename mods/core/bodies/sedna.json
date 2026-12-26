@@ -1,0 +1,29 @@
+{
+  "name": "Sedna",
+  "radius": 498000.0,
+  "surfaceGravity": 0.27845413494,
+  "orbit": {
+    "around": "slonce",
+    "distance": 81208188283510.0,
+    "eccentricity": 0.859662498691,
+    "inclination": 11.925236614,
+    "node": 144.507796136,
+    "periapsis": 311.108561942,
+    "phase": 325.552117735
+  },
+  "spin": {
+    "day": 36982.8,
+    "tilt": 0.0,
+    "winterAt": 0.0,
+    "phase": 0.0
+  },
+  "maps": "sedna",
+  "relief": { "craters": 1, "rocks": 0.6 },
+  "color": "#8E5238",
+  "launchSites": [
+    {
+      "name": "Orbita: Sedna",
+      "latitude": 0, "longitude": 0, "orbit": 220000
+    }
+  ]
+}

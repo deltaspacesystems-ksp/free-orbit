@@ -1,0 +1,29 @@
+{
+  "name": "Oberon",
+  "radius": 761400.0,
+  "surfaceGravity": 0.354170811275,
+  "orbit": {
+    "around": "uran",
+    "distance": 583453536.673,
+    "eccentricity": 0.000821897135,
+    "inclination": 97.905634656,
+    "node": 167.708765289,
+    "periapsis": 162.118547776,
+    "phase": 132.377439485
+  },
+  "spin": {
+    "day": -1163223.243139,
+    "tilt": 82.274750577,
+    "winterAt": 257.890254597,
+    "phase": 63.067629241
+  },
+  "maps": "oberon",
+  "relief": { "craters": 1, "rocks": 0.6 },
+  "color": "#7E7672",
+  "launchSites": [
+    {
+      "name": "Orbita: Oberon",
+      "latitude": 0, "longitude": 0, "orbit": 340000
+    }
+  ]
+}

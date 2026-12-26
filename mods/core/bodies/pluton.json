@@ -1,22 +1,22 @@
-// Położenie na starcie: 21 czerwca 2026, z przybliżonych elementów orbity.
+// Położenie i obrót na starcie, 1 lipca 2026 14:00, z JPL; robi je uklad.py.
 {
   "name": "Pluton",
   "radius": 1188300.0,
-  "surfaceGravity": 0.615846,
+  "surfaceGravity": 0.61584899583,
   "orbit": {
     "around": "slonce",
-    "distance": 5906440597000.0,
-    "eccentricity": 0.2488273,
-    "inclination": 17.14001206,
-    "node": 7.281,
-    "periapsis": 113.765,
-    "phase": 80.264
+    "distance": 5868408728201.0,
+    "eccentricity": 0.249108525197,
+    "inclination": 17.384775723,
+    "node": 110.511222654,
+    "periapsis": 111.984559149,
+    "phase": 81.906209431
   },
   "spin": {
-    "day": 551856.0671,
-    "tilt": 112.82,
-    "winterAt": 34.328,
-    "phase": 33.812
+    "day": 551856.067123,
+    "tilt": 112.815554039,
+    "winterAt": 137.350854908,
+    "phase": 198.169056961
   },
   "maps": "pluton",
   "relief": { "craters": 0.25, "hills": 0.4, "rocks": 0.2 },

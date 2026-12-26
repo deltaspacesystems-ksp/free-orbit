@@ -1,0 +1,29 @@
+{
+  "name": "Mimas",
+  "radius": 198200.0,
+  "surfaceGravity": 0.0637291824237,
+  "orbit": {
+    "around": "saturn",
+    "distance": 186005854.9797,
+    "eccentricity": 0.017633086215,
+    "inclination": 26.474440962,
+    "node": 169.517438274,
+    "periapsis": 78.263112345,
+    "phase": 135.409954448
+  },
+  "spin": {
+    "day": 81425.244399,
+    "tilt": 26.606892662,
+    "winterAt": 79.660424736,
+    "phase": 194.455354068
+  },
+  "maps": "mimas",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#B9B8B4",
+  "launchSites": [
+    {
+      "name": "Orbita: Mimas",
+      "latitude": 0, "longitude": 0, "orbit": 89000
+    }
+  ]
+}

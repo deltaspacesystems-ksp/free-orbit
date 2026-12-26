@@ -36,6 +36,8 @@ public static partial class SelfCheck
             ("mapy", () => CheckMaps(core)),
             ("pierscienie", CheckRingSpot),
             ("gaz", () => CheckGas(core)),
+            ("niebo", () => CheckSky(core)),
+            ("muzyka", () => CheckMusic(core)),
         ];
         var chosen = groups.Where(g => only == null || g.Name == only)
             .ToArray();
@@ -54,6 +56,8 @@ public static partial class SelfCheck
         ];
         bool passed = running.Select(group => group.Result).ToArray()
             .All(fine => fine);
+        Console.WriteLine($"test numer {BuildNumber.CountTest()}, "
+            + $"wersja {BuildNumber.Value}");
         if (passed) Console.WriteLine("Wszystko OK");
         return passed ? 0 : 1;
     }

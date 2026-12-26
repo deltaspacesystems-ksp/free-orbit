@@ -2,21 +2,21 @@
 {
   "name": "Tytan",
   "radius": 2574760.0,
-  "surfaceGravity": 1.35429,
+  "surfaceGravity": 1.35429328668,
   "orbit": {
     "around": "saturn",
-    "distance": 1221870000.0,
-    "eccentricity": 0.0288,
-    "inclination": 0.306,
-    "equatorial": true,
-    "node": 0,
-    "phase": 200
+    "distance": 1221917383.736,
+    "eccentricity": 0.028709670747,
+    "inclination": 27.706971552,
+    "node": 169.079729401,
+    "periapsis": 178.311315077,
+    "phase": 133.945894616
   },
   "spin": {
-    "day": 1377741.223,
-    "tilt": 28.186,
-    "winterAt": 335.923,
-    "phase": 19.854
+    "day": 1377686.670609,
+    "tilt": 28.053987199,
+    "winterAt": 79.17383045,
+    "phase": 298.116586408
   },
   "maps": "tytan",
   "relief": { "hills": 0.35, "rocks": 0.5 },

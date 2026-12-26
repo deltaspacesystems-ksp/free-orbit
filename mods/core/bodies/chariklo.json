@@ -1,0 +1,29 @@
+{
+  "name": "Chariklo",
+  "radius": 125000.0,
+  "surfaceGravity": 0.0349465530798,
+  "orbit": {
+    "around": "slonce",
+    "distance": 2353796570070.0,
+    "eccentricity": 0.170864029283,
+    "inclination": 23.431638798,
+    "node": 300.476586918,
+    "periapsis": 241.212673511,
+    "phase": 143.407881008
+  },
+  "spin": {
+    "day": 25214.4,
+    "tilt": 0.0,
+    "winterAt": 0.0,
+    "phase": 0.0
+  },
+  "maps": "chariklo",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#50483F",
+  "launchSites": [
+    {
+      "name": "Orbita: Chariklo",
+      "latitude": 0, "longitude": 0, "orbit": 84000
+    }
+  ]
+}

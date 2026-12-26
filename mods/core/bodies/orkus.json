@@ -1,0 +1,29 @@
+{
+  "name": "Orkus",
+  "radius": 458000.0,
+  "surfaceGravity": 0.183823883173,
+  "orbit": {
+    "around": "slonce",
+    "distance": 5891184092497.0,
+    "eccentricity": 0.220433093095,
+    "inclination": 20.557057161,
+    "node": 268.409168471,
+    "periapsis": 73.546920107,
+    "phase": 186.039774255
+  },
+  "spin": {
+    "day": 47476.8,
+    "tilt": 0.0,
+    "winterAt": 0.0,
+    "phase": 0.0
+  },
+  "maps": "orkus",
+  "relief": { "craters": 1, "rocks": 0.6 },
+  "color": "#8A8886",
+  "launchSites": [
+    {
+      "name": "Orbita: Orkus",
+      "latitude": 0, "longitude": 0, "orbit": 210000
+    }
+  ]
+}

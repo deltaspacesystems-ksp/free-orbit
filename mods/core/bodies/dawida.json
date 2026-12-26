@@ -1,0 +1,29 @@
+{
+  "name": "Dawida",
+  "radius": 135200.0,
+  "surfaceGravity": 0.213057313085,
+  "orbit": {
+    "around": "slonce",
+    "distance": 472977590385.3,
+    "eccentricity": 0.189355541797,
+    "inclination": 15.949792429,
+    "node": 107.554042094,
+    "periapsis": 336.519060193,
+    "phase": 96.183584345
+  },
+  "spin": {
+    "day": 18465.7104,
+    "tilt": 64.339537231,
+    "winterAt": 300.115662544,
+    "phase": 341.527726361
+  },
+  "maps": "dawida",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#4C4A47",
+  "launchSites": [
+    {
+      "name": "Orbita: Dawida",
+      "latitude": 0, "longitude": 0, "orbit": 120000
+    }
+  ]
+}

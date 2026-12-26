@@ -1,0 +1,29 @@
+{
+  "name": "Gaspra",
+  "radius": 6100.0,
+  "surfaceGravity": 0.00460455783379,
+  "orbit": {
+    "around": "slonce",
+    "distance": 330591532695.6,
+    "eccentricity": 0.173778425745,
+    "inclination": 4.104630484,
+    "node": 252.964730685,
+    "periapsis": 129.993163998,
+    "phase": 135.156679209
+  },
+  "spin": {
+    "day": 25351.46209,
+    "tilt": 69.281683144,
+    "winterAt": 19.588876121,
+    "phase": 105.631305512
+  },
+  "maps": "gaspra",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#8B7C6B",
+  "launchSites": [
+    {
+      "name": "Orbita: Gaspra",
+      "latitude": 0, "longitude": 0, "orbit": 7100
+    }
+  ]
+}

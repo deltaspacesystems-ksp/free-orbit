@@ -1,0 +1,29 @@
+{
+  "name": "Ryugu",
+  "radius": 448.0,
+  "surfaceGravity": 0.000149473852041,
+  "orbit": {
+    "around": "slonce",
+    "distance": 178157099625.2,
+    "eccentricity": 0.191062388534,
+    "inclination": 5.866472633,
+    "node": 251.289271877,
+    "periapsis": 211.607461331,
+    "phase": 101.424020226
+  },
+  "spin": {
+    "day": 27477.432,
+    "tilt": 177.443096482,
+    "winterAt": 179.193039249,
+    "phase": 0.0
+  },
+  "maps": "ryugu",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#363534",
+  "launchSites": [
+    {
+      "name": "Orbita: Ryugu",
+      "latitude": 0, "longitude": 0, "orbit": 280
+    }
+  ]
+}

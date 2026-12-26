@@ -1,0 +1,29 @@
+{
+  "name": "Tebe",
+  "radius": 49300.0,
+  "surfaceGravity": 0.0124040831273,
+  "orbit": {
+    "around": "jowisz",
+    "distance": 222414460.2437,
+    "eccentricity": 0.019813437446,
+    "inclination": 2.55280873,
+    "node": 313.190865687,
+    "periapsis": 157.624245297,
+    "phase": 351.876067778
+  },
+  "spin": {
+    "day": 58279.887774,
+    "tilt": 2.480007948,
+    "winterAt": 226.302362385,
+    "phase": 283.840620536
+  },
+  "maps": "tebe",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#5A4438",
+  "launchSites": [
+    {
+      "name": "Orbita: Tebe",
+      "latitude": 0, "longitude": 0, "orbit": 35000
+    }
+  ]
+}

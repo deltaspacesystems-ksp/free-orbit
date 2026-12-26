@@ -1,22 +1,23 @@
-// Położenie na starcie: 21 czerwca 2026, z przybliżonych elementów orbity.
+// Położenie i obrót na starcie, 1 lipca 2026 14:00, z JPL; robi je uklad.py.
 {
   "name": "Saturn",
   "radius": 58232000.0,
-  "surfaceGravity": 11.186,
+  "surfaceGravity": 11.1859594591,
+  "oblateness": 0.01748602,
   "orbit": {
     "around": "slonce",
-    "distance": 1426666414000.0,
-    "eccentricity": 0.05386179,
-    "inclination": 2.48599187,
-    "node": 10.639,
-    "periapsis": 338.936,
-    "phase": 274.812
+    "distance": 1427299267705.0,
+    "eccentricity": 0.055123341135,
+    "inclination": 2.488446121,
+    "node": 113.675844661,
+    "periapsis": 338.600745016,
+    "phase": 275.424878811
   },
   "spin": {
-    "day": 38362.39999823659,
-    "tilt": 28.05,
-    "winterAt": 336.504,
-    "phase": 56.539
+    "day": 38362.399998,
+    "tilt": 28.052296231,
+    "winterAt": 79.524315125,
+    "phase": 180.613668853
   },
   "maps": "saturn",
   "color": "#867867",

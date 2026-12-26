@@ -1,0 +1,29 @@
+{
+  "name": "Pallas",
+  "radius": 256500.0,
+  "surfaceGravity": 0.207712582348,
+  "orbit": {
+    "around": "slonce",
+    "distance": 414313862887.0,
+    "eccentricity": 0.230699629928,
+    "inclination": 34.933074783,
+    "node": 172.886654306,
+    "periapsis": 310.973959161,
+    "phase": 235.170018064
+  },
+  "spin": {
+    "day": 28127.960517,
+    "tilt": 105.329245984,
+    "winterAt": 29.724771508,
+    "phase": 201.998626773
+  },
+  "maps": "pallas",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#6A6A68",
+  "launchSites": [
+    {
+      "name": "Orbita: Pallas",
+      "latitude": 0, "longitude": 0, "orbit": 160000
+    }
+  ]
+}

@@ -107,37 +107,78 @@ public static partial class SelfCheck
     // To, czego nie umie model ze strefami wpływu.
     static void CheckManyBodies(Content core)
     {
-        CheckEnergy(core);
+        CheckAgainstJpl(core);
         CheckLagrangePoint(core);
         CheckPrediction(core);
     }
 
-    static void CheckEnergy(Content core)
+    // Gra liczy ruch wszystkich ciał sama, od położeń z jednej chwili.
+    // Po miesiącu ma się zgadzać z tablicami JPL.
+    static void CheckAgainstJpl(Content core)
     {
         const double day = 86400;
+        string[] ids = StarSystem.ParentsFirst(core.Bodies);
         var system = new StarSystem(core.Bodies);
         NBody state = system.State;
-        int nova = IndexOf(system, "Nova"), moon = IndexOf(system, "Skała");
+        int nova = IndexOf(system, "Nova"), rock = IndexOf(system, "Skała");
         double energyBefore = state.Energy();
         double nearest = double.MaxValue, farthest = 0;
-        while (state.Time < 100 * day)
+        foreach (int epoch in (int[])[0, 1])
         {
-            state.Step(state.SafeStep());
-            double distance =
-                (state.Positions[moon] - state.Positions[nova]).Length;
-            nearest = Math.Min(nearest, distance);
-            farthest = Math.Max(farthest, distance);
+            double end = JplVectors.Days[epoch] * day;
+            while (state.Time < end)
+            {
+                state.Step(Math.Min(state.SafeStep(), end - state.Time));
+                double distance =
+                    (state.Positions[rock] - state.Positions[nova]).Length;
+                nearest = Math.Min(nearest, distance);
+                farthest = Math.Max(farthest, distance);
+            }
+            CompareWithJpl(system, ids, epoch);
         }
 
         double change = Math.Abs(state.Energy() / energyBefore - 1);
         Check(
-            "energia układu po 100 dniach",
+            "energia układu po 30 dniach",
             change < 1e-9,
             $"względna zmiana {change:E1}");
         Check(
             "księżyc nie ucieka",
             nearest > 1.4e7 && farthest < 1.6e7,
             $"{nearest / 1000:F0} do {farthest / 1000:F0} km");
+    }
+
+    static void CompareWithJpl(StarSystem system, string[] ids, int epoch)
+    {
+        NBody state = system.State;
+        double days = JplVectors.Days[epoch];
+        foreach (bool moons in (bool[])[false, true])
+        {
+            var slips = JplVectors.All
+                .Select(row => (row.Body, Angle: Slip(row)))
+                .Where(row => moons
+                    == system.Parent[Array.IndexOf(ids, row.Body)] > 0)
+                .OrderByDescending(row => row.Angle)
+                .ToArray();
+            Check(
+                $"{(moons ? "księżyce" : "planety")} jak w JPL "
+                    + $"po {days:F0} dniach",
+                slips[0].Angle < (moons ? 0.1 * days : 0.001),
+                "błąd na orbicie: " + string.Join(", ", slips.Take(3)
+                    .Select(row => $"{row.Body} {row.Angle:F4}°")));
+        }
+
+        // O ile stopni ciało odbiegło od miejsca z tablic, widziane
+        // z ciała, wokół którego krąży.
+        double Slip((string Body, Vector3D[] Places) row)
+        {
+            int body = Array.IndexOf(ids, row.Body);
+            Vector3D here = state.Positions[body]
+                - state.Positions[system.Parent[body]];
+            Vector3D there = row.Places[epoch];
+            return double.RadiansToDegrees(
+                (here - there).Length / there.Length);
+        }
     }
 
     // L4 to trzeci wierzchołek trójkąta równobocznego. Jest stabilny tylko

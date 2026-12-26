@@ -15,6 +15,12 @@ public sealed record Body
     /// <summary>Przyspieszenie grawitacyjne przy gruncie, m/s².</summary>
     public required double SurfaceGravity { get; init; }
 
+    /// <summary>
+    /// Współczynnik J2 spłaszczonej grawitacji, liczony dla
+    /// <see cref="Radius"/>; 0 = ciągnie jak kula. Ziemia ma 0,00109.
+    /// </summary>
+    public double Oblateness { get; init; }
+
     /// <summary>Skąd można startować; brak = znikąd.</summary>
     // Generator JSON nie zna wartości początkowych, stąd ta w odczycie.
     public LaunchSite[] LaunchSites { get => field ?? []; init; } = [];
@@ -363,7 +369,8 @@ public sealed record BodyOrbit
         double distance =
             parameter / (1 + Eccentricity * Math.Cos(angle));
 
-        var (toPeriapsis, ahead) = Plane(parent);
+        var (toPeriapsis, ahead) =
+            Plane(Equatorial ? parent.NorthPole : -BodyAxes.Fixed.South);
         Vector3D direction =
             toPeriapsis * Math.Cos(angle) + ahead * Math.Sin(angle);
         Vector3D heading = ahead * (Eccentricity + Math.Cos(angle))
@@ -371,11 +378,10 @@ public sealed record BodyOrbit
         return (direction * distance, heading * Math.Sqrt(mu / parameter));
     }
 
-    // Kierunek do perycentrum i kierunek lotu w nim.
-    (Vector3D ToPeriapsis, Vector3D Ahead) Plane(Body parent)
+    /// <summary>Kierunek do perycentrum i kierunek lotu w nim.</summary>
+    /// <param name="north">Oś płaszczyzny, od której liczą się kąty.</param>
+    internal (Vector3D ToPeriapsis, Vector3D Ahead) Plane(Vector3D north)
     {
-        Vector3D north =
-            Equatorial ? parent.NorthPole : -BodyAxes.Fixed.South;
         Vector3D zero = BodyAxes.Fixed.Meridian;
         zero = (zero - north * Dot(zero, north)).Unit;
         var (nodeSin, nodeCos) =

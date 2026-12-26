@@ -16,6 +16,18 @@ sealed record Settings
     /// <summary>Kąt widzenia w pionie, stopnie.</summary>
     public int ViewAngle { get; init; } = UsualViewAngle;
 
+    const int UsualVolume = 40;
+
+    /// <summary>
+    /// Głośność muzyki w procentach; brak w starszym pliku = zwykła.
+    /// </summary>
+    public int? MusicVolume { get; init; }
+
+    /// <summary>Głośność muzyki od 0 do 1.</summary>
+    [JsonIgnore]
+    public float Loudness =>
+        Math.Clamp(MusicVolume ?? UsualVolume, 0, 100) / 100f;
+
     /// <summary>Numer kąta na liście; nieznany to zwykły.</summary>
     [JsonIgnore]
     public int ViewNumber =>

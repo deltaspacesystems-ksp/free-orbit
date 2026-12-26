@@ -1,0 +1,29 @@
+{
+  "name": "Itokawa",
+  "radius": 165.0,
+  "surfaceGravity": 7.71349862259e-05,
+  "orbit": {
+    "around": "slonce",
+    "distance": 198075689972.4,
+    "eccentricity": 0.280175684329,
+    "inclination": 1.620932698,
+    "node": 69.07459312,
+    "periapsis": 162.840299711,
+    "phase": 183.084655264
+  },
+  "spin": {
+    "day": 43676.621128,
+    "tilt": 179.664022489,
+    "winterAt": 129.35043439,
+    "phase": 158.8139467
+  },
+  "maps": "itokawa",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#7E7365",
+  "launchSites": [
+    {
+      "name": "Orbita: Itokawa",
+      "latitude": 0, "longitude": 0, "orbit": 220
+    }
+  ]
+}

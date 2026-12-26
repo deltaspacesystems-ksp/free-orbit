@@ -52,7 +52,7 @@ public sealed class Content
     /// <summary>Najwięcej budynków na jednym kosmodromie.</summary>
     public const int MaxBuildings = 1500;
 
-    public const int MaxBodies = 64;
+    public const int MaxBodies = 128;
 
     /// <summary>
     /// Ile ciał widać naraz, tyle co bodies[] w common.glsl. Reszta jest
@@ -91,6 +91,16 @@ public sealed class Content
 
     /// <summary>Mapy powierzchni według nazwy pliku.</summary>
     public Dictionary<string, SurfaceMap> Maps { get; private set; } = [];
+
+    /// <summary>Niebo tła; brak = same planety na czarnym.</summary>
+    public StarMap? Sky { get; private set; }
+
+    /// <summary>Drobne planetoidy na mapie albo null.</summary>
+    public AsteroidBelt? Belt { get; private set; }
+
+    /// <summary>Muzyka według nazwy pliku.</summary>
+    public Dictionary<string, Sound.Track> Tracks { get; private set; } =
+        [];
 
     /// <summary>Rakiety według nazwy pliku.</summary>
     public OrderedDictionary<string, Rocket> Rockets { get; private set; } =
@@ -217,10 +227,16 @@ public sealed class Content
         foreach (string id in rockets.Keys.ToArray())
             rockets[id] = Assembly.Build(rockets[id], parts);
         ContentRules.CheckWhole(bodies, rockets, sites);
+        var tracks = AddMusic(folder);
+        StarMap? sky =
+            FindSky(folder, "*.sky") is { } map ? new(map) : Sky;
+        AsteroidBelt? belt =
+            FindSky(folder, "*.belt") is { } file ? new(file) : Belt;
         AddCode(folder, info.Name);
 
         (merged, Maps, Bodies, Rockets) = (files, maps, bodies, rockets);
         (Parts, Models, Sites) = (parts, models, sites);
+        (Sky, Belt, Tracks) = (sky, belt, tracks);
         Mods.Add($"{info.Name} {info.Version}");
     }
 
@@ -261,6 +277,27 @@ public sealed class Content
             result[Path.GetFileNameWithoutExtension(path).ToLowerInvariant()]
                 = Model.Load(path);
         return result;
+    }
+
+    Dictionary<string, Sound.Track> AddMusic(string folder)
+    {
+        var result = new Dictionary<string, Sound.Track>(Tracks);
+        string musicFolder = Path.Combine(folder, "music");
+        if (!Directory.Exists(musicFolder)) return result;
+        foreach (string path in Directory.GetFiles(musicFolder, "*.music"))
+            result[Path.GetFileNameWithoutExtension(path).ToLowerInvariant()]
+                = new(path);
+        return result;
+    }
+
+    // Niebo jest jedno, więc mod je podmienia, a nie dokłada.
+    static string? FindSky(string folder, string pattern)
+    {
+        string skyFolder = Path.Combine(folder, "sky");
+        return Directory.Exists(skyFolder)
+            ? Directory.GetFiles(skyFolder, pattern)
+                .Order(StringComparer.OrdinalIgnoreCase).FirstOrDefault()
+            : null;
     }
 
     static void CheckModels(

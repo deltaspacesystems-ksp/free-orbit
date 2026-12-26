@@ -1,0 +1,29 @@
+{
+  "name": "Hale-Bopp",
+  "radius": 30000.0,
+  "surfaceGravity": 0.00419358636957,
+  "orbit": {
+    "around": "slonce",
+    "distance": 27056781140410.0,
+    "eccentricity": 0.994896458497,
+    "inclination": 89.749714437,
+    "node": 281.777329851,
+    "periapsis": 130.70614803,
+    "phase": 165.63798771
+  },
+  "spin": {
+    "day": 86400.0,
+    "tilt": 0.0,
+    "winterAt": 0.0,
+    "phase": 0.0
+  },
+  "maps": "hale-bopp",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#3A3733",
+  "launchSites": [
+    {
+      "name": "Orbita: Hale-Bopp",
+      "latitude": 0, "longitude": 0, "orbit": 19000
+    }
+  ]
+}

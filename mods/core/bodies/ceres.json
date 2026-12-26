@@ -1,22 +1,22 @@
-// Położenie na starcie: 21 czerwca 2026, z przybliżonych elementów orbity. Kolory z mapy wysokości, bo zdjęcia całości brak.
+// Położenie i obrót na starcie, 1 lipca 2026 14:00, z JPL; robi je uklad.py. Kolory z mapy wysokości, bo zdjęcia całości brak.
 {
   "name": "Ceres",
   "radius": 469700.0,
-  "surfaceGravity": 0.283875,
+  "surfaceGravity": 0.283879207931,
   "orbit": {
     "around": "slonce",
-    "distance": 413787710400.0,
-    "eccentricity": 0.0785,
-    "inclination": 10.588,
-    "node": 337.227,
-    "periapsis": 73.3,
-    "phase": 313.647
+    "distance": 413726814260.0,
+    "eccentricity": 0.079701007228,
+    "inclination": 10.587989472,
+    "node": 80.248697142,
+    "periapsis": 73.284430291,
+    "phase": 270.147734978
   },
   "spin": {
-    "day": 32667.01198924711,
-    "tilt": 8.45,
-    "winterAt": 268.184,
-    "phase": 161.663
+    "day": 32667.011989,
+    "tilt": 8.445409564,
+    "winterAt": 11.207285877,
+    "phase": 288.486951014
   },
   "maps": "ceres",
   "relief": { "craters": 0.9, "rocks": 0.6 },

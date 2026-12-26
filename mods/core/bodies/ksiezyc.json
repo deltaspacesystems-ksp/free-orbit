@@ -1,17 +1,22 @@
 {
   "name": "Księżyc",
-  "radius": 1737400,
-  "surfaceGravity": 1.6242,
+  "radius": 1737400.0,
+  "surfaceGravity": 1.62421887671,
+  "oblateness": 0.0002033504,
   "orbit": {
     "around": "ziemia",
-    "distance": 3.844e8,
-    "eccentricity": 0.0549,
-    "inclination": 5.145,
-    "phase": 257
+    "distance": 386525863.9358,
+    "eccentricity": 0.04863477352,
+    "inclination": 5.105301303,
+    "node": 330.425387115,
+    "periapsis": 116.763606582,
+    "phase": 209.541600472
   },
   "spin": {
-    "day": 2360591.5,         // tyle samo co obieg, więc zawsze ta sama strona patrzy na Ziemię
-    "phase": 83.2
+    "day": 2360591.572111,
+    "tilt": 1.569041508,
+    "winterAt": 63.308292817,
+    "phase": 120.228748014
   },
   "maps": "ksiezyc",
   "relief": { "craters": 1, "rocks": 0.7 },

@@ -1,0 +1,29 @@
+{
+  "name": "Tytania",
+  "radius": 788900.0,
+  "surfaceGravity": 0.364648322278,
+  "orbit": {
+    "around": "uran",
+    "distance": 436293896.9519,
+    "eccentricity": 0.002380573994,
+    "inclination": 97.762594447,
+    "node": 167.643197784,
+    "periapsis": 239.599956298,
+    "phase": 279.075286266
+  },
+  "spin": {
+    "day": -752186.77556,
+    "tilt": 81.9926384,
+    "winterAt": 257.55840262,
+    "phase": 198.415501484
+  },
+  "maps": "tytania",
+  "relief": { "craters": 1, "rocks": 0.6 },
+  "color": "#8C8580",
+  "launchSites": [
+    {
+      "name": "Orbita: Tytania",
+      "latitude": 0, "longitude": 0, "orbit": 360000
+    }
+  ]
+}

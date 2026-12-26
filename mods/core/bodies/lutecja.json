@@ -1,0 +1,29 @@
+{
+  "name": "Lutecja",
+  "radius": 49000.0,
+  "surfaceGravity": 0.0472303206997,
+  "orbit": {
+    "around": "slonce",
+    "distance": 364194004006.2,
+    "eccentricity": 0.164777717041,
+    "inclination": 3.064436236,
+    "node": 80.838590204,
+    "periapsis": 249.873277465,
+    "phase": 287.327652011
+  },
+  "spin": {
+    "day": 29405.772528,
+    "tilt": 96.652523599,
+    "winterAt": 52.678276715,
+    "phase": 311.936510035
+  },
+  "maps": "lutecja",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#7B7267",
+  "launchSites": [
+    {
+      "name": "Orbita: Lutecja",
+      "latitude": 0, "longitude": 0, "orbit": 39000
+    }
+  ]
+}

@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Kosmos.Desktop;
 using Kosmos.Rendering;
+using Kosmos.Sound;
 using static Kosmos.Windows.Win32;
 
 namespace Kosmos.Windows;
@@ -68,6 +69,8 @@ sealed unsafe class Win32Window : IWindow
 
     public Renderer CreateRenderer() =>
         new("VK_KHR_win32_surface"u8, CreateSurface);
+
+    public ISpeaker OpenSpeaker() => new WaveSpeaker();
 
     ulong CreateSurface(nint vulkan)
     {

@@ -75,6 +75,7 @@ static class ContentRules
         var range = new Ranges(file);
         range.Check("radius", body.Radius, 100, 1e10);
         range.Check("surfaceGravity", body.SurfaceGravity, 1e-6, 1000);
+        range.Check("oblateness", body.Oblateness, 0, 0.1);
         // Większe ziarno gubi dokładność w shaderze.
         if (body.Look is { } look)
             range.Check("look.seed", look.Seed, 0, 100);
@@ -113,7 +114,7 @@ static class ContentRules
     static void Check(Ranges range, BodyOrbit orbit, double radius)
     {
         range.Check("orbit.distance", orbit.Distance, radius, 1e14);
-        range.Check("orbit.eccentricity", orbit.Eccentricity, 0, 0.99);
+        range.Check("orbit.eccentricity", orbit.Eccentricity, 0, 0.999);
         range.Check("orbit.node", orbit.Node, -360, 360);
         range.Check("orbit.periapsis", orbit.Periapsis, -360, 360);
     }

@@ -1,0 +1,29 @@
+{
+  "name": "Umbriel",
+  "radius": 584700.0,
+  "surfaceGravity": 0.248902690885,
+  "orbit": {
+    "around": "uran",
+    "distance": 265982972.0804,
+    "eccentricity": 0.00354845303,
+    "inclination": 97.713352489,
+    "node": 167.724917836,
+    "periapsis": 56.009491554,
+    "phase": 314.106801433
+  },
+  "spin": {
+    "day": -358056.827668,
+    "tilt": 82.162463116,
+    "winterAt": 257.5534073,
+    "phase": 346.989813537
+  },
+  "maps": "umbriel",
+  "relief": { "craters": 1, "rocks": 0.6 },
+  "color": "#66635F",
+  "launchSites": [
+    {
+      "name": "Orbita: Umbriel",
+      "latitude": 0, "longitude": 0, "orbit": 260000
+    }
+  ]
+}

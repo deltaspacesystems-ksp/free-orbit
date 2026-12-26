@@ -1,21 +1,21 @@
 {
   "name": "Dione",
   "radius": 561400.0,
-  "surfaceGravity": 0.23197,
+  "surfaceGravity": 0.231989342274,
   "orbit": {
     "around": "saturn",
-    "distance": 377420000.0,
-    "eccentricity": 0.0022,
-    "inclination": 0.028,
-    "equatorial": true,
-    "node": 0,
-    "phase": 140
+    "distance": 377646990.5801,
+    "eccentricity": 0.002305533063,
+    "inclination": 28.024885113,
+    "node": 169.542181729,
+    "periapsis": 250.333105209,
+    "phase": 292.401904426
   },
   "spin": {
-    "day": 236547.5687,
-    "tilt": 28.062,
-    "winterAt": 336.451,
-    "phase": 319.987
+    "day": 236469.503741,
+    "tilt": 28.070469268,
+    "winterAt": 79.514164947,
+    "phase": 174.461373914
   },
   "maps": "dione",
   "relief": { "craters": 0.9, "rocks": 0.3 },

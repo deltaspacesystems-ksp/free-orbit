@@ -1,0 +1,29 @@
+{
+  "name": "Didymos",
+  "radius": 380.0,
+  "surfaceGravity": 0.000254130382004,
+  "orbit": {
+    "around": "slonce",
+    "distance": 245749250832.0,
+    "eccentricity": 0.383115897255,
+    "inclination": 3.41385227,
+    "node": 72.985776348,
+    "periapsis": 319.578695781,
+    "phase": 230.7098239
+  },
+  "spin": {
+    "day": 8133.48,
+    "tilt": 173.810077005,
+    "winterAt": 308.886085402,
+    "phase": 0.0
+  },
+  "maps": "didymos",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#7C6E60",
+  "launchSites": [
+    {
+      "name": "Orbita: Didymos",
+      "latitude": 0, "longitude": 0, "orbit": 200
+    }
+  ]
+}

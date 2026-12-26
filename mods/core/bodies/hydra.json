@@ -1,0 +1,29 @@
+{
+  "name": "Hydra",
+  "radius": 18500.0,
+  "surfaceGravity": 0.00938214523347,
+  "orbit": {
+    "around": "pluton",
+    "distance": 165979748.3344,
+    "eccentricity": 0.599609777892,
+    "inclination": 112.643053512,
+    "node": 227.451456917,
+    "periapsis": 23.95137427,
+    "phase": 349.727478535
+  },
+  "spin": {
+    "day": 37116.0,
+    "tilt": 0.0,
+    "winterAt": 0.0,
+    "phase": 0.0
+  },
+  "maps": "hydra",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#BDBBB8",
+  "launchSites": [
+    {
+      "name": "Orbita: Hydra",
+      "latitude": 0, "longitude": 0, "orbit": 18000
+    }
+  ]
+}

@@ -1,21 +1,21 @@
 {
   "name": "Europa",
   "radius": 1560800.0,
-  "surfaceGravity": 1.31469,
+  "surfaceGravity": 1.31469008537,
   "orbit": {
     "around": "jowisz",
-    "distance": 671100000.0,
-    "eccentricity": 0.0094,
-    "inclination": 0.466,
-    "equatorial": true,
-    "node": 0,
-    "phase": 0
+    "distance": 671207764.8901,
+    "eccentricity": 0.009559993469,
+    "inclination": 2.100828519,
+    "node": 326.047739387,
+    "periapsis": 306.166656592,
+    "phase": 54.329620243
   },
   "spin": {
-    "day": 306895.1417,
-    "tilt": 1.988,
-    "winterAt": 155.837,
-    "phase": 180.015
+    "day": 306822.045241,
+    "tilt": 2.104030158,
+    "winterAt": 235.919067594,
+    "phase": 147.302534808
   },
   "maps": "europa",
   "relief": { "craters": 0.05, "hills": 0.15, "rocks": 0.1 },

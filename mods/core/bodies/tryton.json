@@ -2,21 +2,21 @@
 {
   "name": "Tryton",
   "radius": 1352600.0,
-  "surfaceGravity": 0.780803,
+  "surfaceGravity": 0.780800529483,
   "orbit": {
     "around": "neptun",
-    "distance": 354759000.0,
-    "eccentricity": 0.0,
-    "inclination": 156.865,
-    "equatorial": true,
-    "node": 0,
-    "phase": 120
+    "distance": 354767865.137,
+    "eccentricity": 0.000126078615,
+    "inclination": 129.134007288,
+    "node": 222.793171066,
+    "periapsis": 98.478889113,
+    "phase": 274.554331941
   },
   "spin": {
-    "day": 507764.3291,
-    "tilt": 158.372,
-    "winterAt": 341.082,
-    "phase": 309.146
+    "day": -507760.192364,
+    "tilt": 50.862458842,
+    "winterAt": 312.806215844,
+    "phase": 14.492283121
   },
   "maps": "tryton",
   "relief": { "craters": 0.15, "hills": 0.35, "rocks": 0.2 },

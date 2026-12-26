@@ -1,21 +1,21 @@
 {
   "name": "Charon",
   "radius": 606000.0,
-  "surfaceGravity": 0.288316,
+  "surfaceGravity": 0.288315929975,
   "orbit": {
     "around": "pluton",
-    "distance": 19596000.0,
-    "eccentricity": 0.0002,
-    "inclination": 0.0,
-    "equatorial": true,
-    "node": 0,
-    "phase": 0
+    "distance": 19594429.37228,
+    "eccentricity": 0.000211014423,
+    "inclination": 112.887783872,
+    "node": 227.393052848,
+    "periapsis": 186.70049239,
+    "phase": 215.804142686
   },
   "spin": {
-    "day": 551848.1662,
-    "tilt": 112.82,
-    "winterAt": 34.328,
-    "phase": 180.0
+    "day": 551856.067123,
+    "tilt": 112.815554039,
+    "winterAt": 137.350854908,
+    "phase": 18.169056961
   },
   "maps": "charon",
   "relief": { "craters": 0.8, "rocks": 0.3 },

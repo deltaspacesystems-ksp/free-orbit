@@ -1,0 +1,29 @@
+{
+  "name": "Gonggong",
+  "radius": 615000.0,
+  "surfaceGravity": 0.300889822017,
+  "orbit": {
+    "around": "slonce",
+    "distance": 10003109083910.0,
+    "eccentricity": 0.504341386352,
+    "inclination": 30.901154255,
+    "node": 336.838209433,
+    "periapsis": 206.626205244,
+    "phase": 151.887203491
+  },
+  "spin": {
+    "day": 80640.0,
+    "tilt": 0.0,
+    "winterAt": 0.0,
+    "phase": 0.0
+  },
+  "maps": "gonggong",
+  "relief": { "craters": 1, "rocks": 0.6 },
+  "color": "#83503B",
+  "launchSites": [
+    {
+      "name": "Orbita: Gonggong",
+      "latitude": 0, "longitude": 0, "orbit": 280000
+    }
+  ]
+}

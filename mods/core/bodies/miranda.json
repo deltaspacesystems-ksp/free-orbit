@@ -1,0 +1,29 @@
+{
+  "name": "Miranda",
+  "radius": 235800.0,
+  "surfaceGravity": 0.0776868613809,
+  "orbit": {
+    "around": "uran",
+    "distance": 129872922.3598,
+    "eccentricity": 0.001210467691,
+    "inclination": 98.432742921,
+    "node": 163.234094654,
+    "periapsis": 54.852346937,
+    "phase": 265.408806224
+  },
+  "spin": {
+    "day": -122124.605724,
+    "tilt": 81.416707366,
+    "winterAt": 253.525099575,
+    "phase": 36.153029583
+  },
+  "maps": "miranda",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#928F8B",
+  "launchSites": [
+    {
+      "name": "Orbita: Miranda",
+      "latitude": 0, "longitude": 0, "orbit": 110000
+    }
+  ]
+}

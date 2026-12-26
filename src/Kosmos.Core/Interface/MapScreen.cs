@@ -9,7 +9,7 @@ namespace Kosmos.Interface;
 /// Mapa układu: orbity, siatka odległości, przewidywany tor statku i podpisy.
 /// Kliknięcie nazwy ustawia ciało na środku.
 /// </summary>
-sealed class MapScreen(Renderer renderer, Ui ui)
+sealed class MapScreen(Renderer renderer, Ui ui, AsteroidBelt? belt)
 {
     /// <summary>Numer zamiast ciała, gdy na środku jest statek.</summary>
     public const int Ship = -1;
@@ -23,10 +23,12 @@ sealed class MapScreen(Renderer renderer, Ui ui)
     const double ShipIconFrom = 3000;
 
     // Mniejsze ciała wokół gwiazdy są w tle, dopóki się ich nie wybierze, m.
-    const double SmallBody = 600e3;
+    const double SmallBody = 450e3, Planet = 2000e3;
 
     static readonly Vector4 GridColor = new(0.45f, 0.62f, 0.85f, 1);
     static readonly Vector4 TargetColor = new(0.95f, 0.55f, 0.08f, 1);
+
+    static readonly Vector4 BeltColor = new(0.62f, 0.52f, 0.40f, 1);
 
     // Kolory kolejnych odcinków toru.
     static readonly Vector4[] LegColors =
@@ -59,9 +61,12 @@ sealed class MapScreen(Renderer renderer, Ui ui)
         labels.Clear();
         int center = focus == Ship ? flight.Craft.Reference : focus;
         if (Grid) DrawGrid(system, center, state, view, distance);
+        DrawBelt(system, state, view, distance);
         int[] order = [.. ByImportance(flight, center)];
         foreach (int body in order)
-            DrawOrbit(system, body, center, state, view);
+            if (!Small(system, body) || body == center
+                || body == flight.Path.Target)
+                DrawOrbit(system, body, center, state, view);
         if (flight.Craft.Flying && flight.Path.Points.Count > 1)
             DrawPath(flight, state, view);
 
@@ -117,6 +122,30 @@ sealed class MapScreen(Renderer renderer, Ui ui)
                         .ToSingle(),
                     0.07f * (1 - i / 16f));
             Stroke(17, GridColor, 1);
+        }
+    }
+
+    // Tysiące kropek, więc najprostszy kształt i bez podpisów.
+    void DrawBelt(
+        StarSystem system, InterpolatedState state, in View view,
+        double distance)
+    {
+        // Z bliska kropki tylko by śmieciły między księżycami.
+        float seen = (float)Math.Clamp(distance / 5e10 - 0.5, 0, 1);
+        if (belt == null || seen == 0) return;
+        int star = Array.IndexOf(system.Parent, -1);
+        Vector3D center = state.Positions[star] - view.Position;
+        for (int i = 0; i < belt.Count; i++)
+        {
+            Vector3D place = center
+                + belt.PlaceAt(i, state.Time, system.State.Mu[star]);
+            if (view.Project(place) is not { } at) continue;
+            float bright = belt.BrightnessOf(i);
+            float side = 0.7f + 0.9f * bright;
+            ui.Box(
+                new(at.X * ui.Width - side / 2, at.Y * ui.Height - side / 2,
+                    side, side),
+                BeltColor with { W = seen * (0.2f + 0.6f * bright) });
         }
     }
 
@@ -220,12 +249,15 @@ sealed class MapScreen(Renderer renderer, Ui ui)
         Vector3D center =
             state.Positions[system.Parent[body]] - view.Position;
         float strength = body == focus ? 1
-            : Small(system, body) ? 0.22f
+            : system.Bodies[body].Radius < Planet ? 0.25f
             : 0.6f;
         for (int i = 0; i <= OrbitSegments; i++)
         {
             float part = (float)i / OrbitSegments;
-            Vector3D point = orbit.At(orbit.Anomaly + Math.Tau * part);
+            // Przy samym ciele punkty są najgęściej, bo tam widać z bliska,
+            // że linia jest łamana.
+            double turn = Math.Tau * part - Math.Sin(Math.Tau * part);
+            Vector3D point = orbit.At(orbit.Anomaly + turn);
             line[i] = new(
                 (center + point).ToSingle(),
                 strength * (0.12f + 0.88f * part * part));

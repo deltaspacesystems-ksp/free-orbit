@@ -1,22 +1,22 @@
-// Położenie na starcie: 21 czerwca 2026, z przybliżonych elementów orbity.
+// Położenie i obrót na starcie, 1 lipca 2026 14:00, z JPL; robi je uklad.py.
 {
   "name": "Merkury",
   "radius": 2439400.0,
-  "surfaceGravity": 3.70242,
+  "surfaceGravity": 3.70241667135,
   "orbit": {
     "around": "slonce",
-    "distance": 57909226540.0,
-    "eccentricity": 0.20563593,
-    "inclination": 7.00498,
-    "node": 305.308,
-    "periapsis": 29.127,
-    "phase": 151.767
+    "distance": 57909036379.36,
+    "eccentricity": 0.205637855637,
+    "inclination": 7.003386493,
+    "node": 48.297688977,
+    "periapsis": 29.201237658,
+    "phase": 180.504082747
   },
   "spin": {
-    "day": 5067027.006,
-    "tilt": 7.04,
-    "winterAt": 215.183,
-    "phase": 182.892
+    "day": 5067027.005964,
+    "tilt": 7.035367692,
+    "winterAt": 318.20209298,
+    "phase": 348.305346852
   },
   "maps": "merkury",
   "relief": { "craters": 1, "rocks": 0.6 },

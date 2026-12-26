@@ -1,0 +1,29 @@
+{
+  "name": "Haumea",
+  "radius": 798000.0,
+  "surfaceGravity": 0.417082807269,
+  "orbit": {
+    "around": "slonce",
+    "distance": 6442636519926.0,
+    "eccentricity": 0.194313780127,
+    "inclination": 28.208468743,
+    "node": 121.786634693,
+    "periapsis": 240.66125574,
+    "phase": 210.452690356
+  },
+  "spin": {
+    "day": 14095.44,
+    "tilt": 0.0,
+    "winterAt": 0.0,
+    "phase": 0.0
+  },
+  "maps": "haumea",
+  "relief": { "craters": 1, "rocks": 0.6 },
+  "color": "#C9CCCE",
+  "launchSites": [
+    {
+      "name": "Orbita: Haumea",
+      "latitude": 0, "longitude": 0, "orbit": 890000
+    }
+  ]
+}

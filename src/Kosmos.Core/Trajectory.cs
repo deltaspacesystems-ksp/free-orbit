@@ -147,7 +147,15 @@ public sealed class Trajectory(StarSystem system)
             members = wanted;
             ahead = new(
                 [.. members.Select(body => system.State.Mu[body])],
-                crafts: 1);
+                crafts: 1,
+                [
+                    .. system.State.Flattened
+                        .Where(planet => members.Contains(planet.Body))
+                        .Select(planet => planet with
+                        {
+                            Body = Array.IndexOf(members, planet.Body),
+                        }),
+                ]);
             influence = new double[members.Length];
         }
         NBody now = system.State;

@@ -1,0 +1,29 @@
+{
+  "name": "Higieja",
+  "radius": 217000.0,
+  "surfaceGravity": 0.11945778516,
+  "orbit": {
+    "around": "slonce",
+    "distance": 471391563327.7,
+    "eccentricity": 0.106569387199,
+    "inclination": 3.828843045,
+    "node": 283.117095717,
+    "periapsis": 312.433063801,
+    "phase": 244.589145505
+  },
+  "spin": {
+    "day": 49780.8,
+    "tilt": 0.0,
+    "winterAt": 0.0,
+    "phase": 0.0
+  },
+  "maps": "higieja",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#4B4A48",
+  "launchSites": [
+    {
+      "name": "Orbita: Higieja",
+      "latitude": 0, "longitude": 0, "orbit": 110000
+    }
+  ]
+}

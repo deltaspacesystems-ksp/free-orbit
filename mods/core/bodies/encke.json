@@ -1,0 +1,29 @@
+{
+  "name": "Encke",
+  "radius": 2400.0,
+  "surfaceGravity": 0.000335486909566,
+  "orbit": {
+    "around": "slonce",
+    "distance": 331776446611.3,
+    "eccentricity": 0.847302038454,
+    "inclination": 11.347698715,
+    "node": 334.018825578,
+    "periapsis": 187.285616086,
+    "phase": 202.025764241
+  },
+  "spin": {
+    "day": 39898.8,
+    "tilt": 0.0,
+    "winterAt": 0.0,
+    "phase": 0.0
+  },
+  "maps": "encke",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#3A3632",
+  "launchSites": [
+    {
+      "name": "Orbita: Encke",
+      "latitude": 0, "longitude": 0, "orbit": 1900
+    }
+  ]
+}

@@ -16,6 +16,8 @@ public sealed unsafe partial class Renderer
     const uint ModelVerticesBinding = 19, ModelsBinding = 20;
     const uint ModelImagesBinding = 21, ModelShadowBinding = 22;
     const uint ReliefBinding = 23;
+    const uint StarsBinding = 24;
+    const uint MilkyWayBinding = 25;
 
     const uint LinearMipmaps = 1;
 
@@ -269,6 +271,8 @@ public sealed unsafe partial class Renderer
             Binding(LinesBinding, DescriptorType.StorageBuffer),
             Binding(NoiseBinding, image),
             Binding(ReliefBinding, image),
+            Binding(StarsBinding, image),
+            Binding(MilkyWayBinding, image),
             Binding(WakeBinding, image),
             Binding(SmokeBinding, DescriptorType.StorageBuffer),
             Binding(VolumeBinding, image, VolumeLayers),
@@ -314,7 +318,7 @@ public sealed unsafe partial class Renderer
             PerFrame(DescriptorType.StorageBuffer, 8),
             PerFrame(
                 DescriptorType.CombinedImageSampler,
-                3 * VolumeLayers + 11 + 4 * Content.MaxMapped),
+                3 * VolumeLayers + 13 + 4 * Content.MaxMapped),
         };
         var info = new DescriptorPoolCreateInfo
         {
@@ -446,6 +450,58 @@ public sealed unsafe partial class Renderer
             CreateView(image, ImageViewType.Type3D, Format.R8G8B8A8Unorm);
         foreach (Frame frame in frames)
             AttachVolume(frame.Set, binding, view, sampler);
+        return new(image, memory, view);
+    }
+
+    /// <summary>Wysyła niebo na kartę; raz, przed pierwszym obrazem.
+    /// </summary>
+    /// <param name="stars">Gwiazdy z <see cref="StarMap.Read"/>.</param>
+    /// <param name="image">Droga Mleczna, jak wyżej.</param>
+    public void LoadSky(byte[] stars, byte[] image)
+    {
+        skyStars = UploadPlain(
+            stars, StarMap.Cells, StarMap.Layers, Format.R16G16B16A16Unorm,
+            StarsBinding);
+        milkyWay = UploadPlain(
+            image, StarMap.ImageSize, 1, Format.R8G8B8A8Unorm,
+            MilkyWayBinding);
+    }
+
+    // Kwadratowy obraz bez pomniejszeń; kilka warstw daje tablicę.
+    Texture UploadPlain(
+        byte[] texels, int side, int layers, Format format, uint binding)
+    {
+        var extent = new Extent3D
+        {
+            width = (uint)side, height = (uint)side, depth = 1,
+        };
+        var info = new ImageCreateInfo
+        {
+            imageType   = ImageType.Type2D,
+            format      = format,
+            extent      = extent,
+            mipLevels   = 1,
+            arrayLayers = (uint)layers,
+            samples     = 1,
+            usage       = ImageUsage.TransferDestination | ImageUsage.Sampled,
+        };
+        ulong image;
+        Check(vkCreateImage(device, &info, null, &image));
+        ulong memory = AllocateFor(image);
+        Fill(image, texels, [new()
+        {
+            imageSubresource =
+            {
+                aspectMask = ImageAspect.Color, layerCount = (uint)layers,
+            },
+            imageExtent = extent,
+        }]);
+        ulong view = CreateView(
+            image,
+            layers > 1 ? ImageViewType.Type2DArray : ImageViewType.Type2D,
+            format);
+        foreach (Frame frame in frames)
+            AttachVolume(frame.Set, binding, view, screenSampler);
         return new(image, memory, view);
     }
 

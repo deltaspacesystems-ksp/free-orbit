@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using Kosmos.Interface;
 using Kosmos.Network;
 using Kosmos.Rendering;
+using Kosmos.Sound;
 
 namespace Kosmos;
 
@@ -45,6 +46,8 @@ public sealed class Game
 
     readonly Renderer renderer;
     readonly Content content;
+    readonly Music music;
+    Track? announced;       // utwór, którego tytuł już się pokazał
     readonly (int Body, int Site)[] launchSites;
     readonly string[] rockets;
     readonly MenuScreen.Choice[] siteChoices, rocketChoices;
@@ -111,19 +114,25 @@ public sealed class Game
     /// <summary>Zaczyna od menu, z pierwszą rakietą na platformie.</summary>
     /// <param name="renderer">Czym rysować.</param>
     /// <param name="content">Zawartość z modów.</param>
+    /// <param name="music">Muzyka; gra zmienia tylko jej głośność.</param>
     /// <param name="playerFolder">
     /// Folder na układ przyrządów i ustawienia; brak = nic nie jest
     /// zapamiętywane.
     /// </param>
     public Game(
-        Renderer renderer, Content content, string? playerFolder = null)
+        Renderer renderer, Content content, Music music,
+        string? playerFolder = null)
     {
         this.renderer = renderer;
         this.content = content;
+        this.music = music;
         models = new(content);
         renderer.LoadModels([.. content.Models.Values]);
+        (byte[] stars, byte[] milkyWay) =
+            content.Sky?.Read() ?? StarMap.Empty();
+        renderer.LoadSky(stars, milkyWay);
         ui = new(renderer);
-        map = new(renderer, ui);
+        map = new(renderer, ui, content.Belt);
         panels = new(ui, map);
         string? FileFor(string name) =>
             playerFolder == null ? null : Path.Combine(playerFolder, name);
@@ -132,6 +141,7 @@ public sealed class Game
         settings = PlayerFile.Read(
             settingsFile, PlayerJson.Default.Settings) ?? new();
         ui.Face = Typeface.All[settings.FaceNumber];
+        music.Volume = settings.Loudness;
         flightCamera.ViewAngle = Settings.ViewAngles[settings.ViewNumber];
         arranger = new(ui, layout);
         instruments = new(ui, arranger, Do);
@@ -362,20 +372,32 @@ public sealed class Game
     void Arrange() =>
         (screen, arranger.Open) = (Screen.Arranging, true);
 
+    // Licencja CC BY każe podać autora, a gracz chce wiedzieć, co gra.
+    void AnnounceTrack()
+    {
+        Track? track = music.Playing;
+        if (track == announced) return;
+        announced = track;
+        if (track != null && music.Volume > 0)
+            Notify($"Gra „{track.Title}”, {track.Author}");
+    }
+
     void OpenSettings() =>
         (beforeSettings, screen) = (screen, Screen.Settings);
 
     void DrawSettings()
     {
         int face = settings.FaceNumber, viewAngle = settings.ViewNumber;
-        menu.DrawSettings(ref face, ref viewAngle);
+        menu.DrawSettings(ref face, ref viewAngle, music);
         if (face == settings.FaceNumber
+            && music.Volume == settings.Loudness
             && viewAngle == settings.ViewNumber) return;
         ui.Face = Typeface.All[face];
         settings = settings with
         {
-            Font      = ui.Face.Name,
-            ViewAngle = Settings.ViewAngles[viewAngle],
+            Font        = ui.Face.Name,
+            ViewAngle   = Settings.ViewAngles[viewAngle],
+            MusicVolume = (int)MathF.Round(music.Volume * 100),
         };
         flightCamera.ViewAngle = settings.ViewAngle;
         if (!PlayerFile.Save(
@@ -721,6 +743,7 @@ public sealed class Game
         SceneData.Effects effects = DescribeEffects(view);
         ModelList drawn = DescribeModels(view, effects.PixelAngle);
         StreamMaps(view.Position, effects.PixelAngle);
+        AnnounceTrack();
         renderer.Dazzle = mapOpen ? 0.08f : 1;
         renderer.Scene(
             SceneData.Describe(

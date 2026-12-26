@@ -1,0 +1,29 @@
+{
+  "name": "Ida",
+  "radius": 15700.0,
+  "surfaceGravity": 0.0111566392146,
+  "orbit": {
+    "around": "slonce",
+    "distance": 428323367363.4,
+    "eccentricity": 0.046125647268,
+    "inclination": 1.130358131,
+    "node": 323.536701321,
+    "periapsis": 113.143629653,
+    "phase": 58.787519938
+  },
+  "spin": {
+    "day": 16681.075197,
+    "tilt": 156.958105285,
+    "winterAt": 262.766851007,
+    "phase": 320.541265538
+  },
+  "maps": "ida",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#85776A",
+  "launchSites": [
+    {
+      "name": "Orbita: Ida",
+      "latitude": 0, "longitude": 0, "orbit": 28000
+    }
+  ]
+}

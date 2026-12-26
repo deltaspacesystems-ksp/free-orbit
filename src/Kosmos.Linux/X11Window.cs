@@ -1,6 +1,7 @@
 using System.Text;
 using Kosmos.Desktop;
 using Kosmos.Rendering;
+using Kosmos.Sound;
 using static Kosmos.Linux.X11;
 
 namespace Kosmos.Linux;
@@ -55,6 +56,8 @@ sealed unsafe class X11Window : IWindow
 
     public Renderer CreateRenderer() =>
         new("VK_KHR_xlib_surface"u8, CreateSurface);
+
+    public ISpeaker OpenSpeaker() => new AlsaSpeaker();
 
     ulong CreateSurface(nint vulkan)
     {

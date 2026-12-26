@@ -1,0 +1,29 @@
+{
+  "name": "Apophis",
+  "radius": 170.0,
+  "surfaceGravity": 0.000128323742909,
+  "orbit": {
+    "around": "slonce",
+    "distance": 137981729165.5,
+    "eccentricity": 0.191159872755,
+    "inclination": 3.341030872,
+    "node": 203.89299161,
+    "periapsis": 126.680618837,
+    "phase": 194.220538252
+  },
+  "spin": {
+    "day": 110016.0,
+    "tilt": 0.0,
+    "winterAt": 0.0,
+    "phase": 0.0
+  },
+  "maps": "apophis",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#857562",
+  "launchSites": [
+    {
+      "name": "Orbita: Apophis",
+      "latitude": 0, "longitude": 0, "orbit": 160
+    }
+  ]
+}

@@ -1,20 +1,22 @@
-// Położenie na starcie: 21 czerwca 2026, z przybliżonych elementów orbity. Naprawdę ma kształt kaczki, tu jest kulą.
+// Położenie i obrót na starcie, 1 lipca 2026 14:00, z JPL; robi je uklad.py. Naprawdę ma kształt kaczki, tu jest kulą.
 {
   "name": "67P Czuriumow-Gierasimienko",
   "radius": 1650.0,
-  "surfaceGravity": 0.000244628,
+  "surfaceGravity": 0.000243232323232,
   "orbit": {
     "around": "slonce",
-    "distance": 516995281400.0,
-    "eccentricity": 0.6497,
-    "inclination": 3.87,
-    "node": 293.307,
-    "periapsis": 22.15,
-    "phase": 204.677
+    "distance": 517447663966.2,
+    "eccentricity": 0.649541299689,
+    "inclination": 3.866348874,
+    "node": 36.292453457,
+    "periapsis": 22.235601624,
+    "phase": 205.10929431
   },
   "spin": {
-    "day": 44650.0,
-    "tilt": 52.0
+    "day": 45940.644,
+    "tilt": 48.486619401,
+    "winterAt": 78.100582339,
+    "phase": 0.0
   },
   "look": {
     "lowland": "#2B2826",

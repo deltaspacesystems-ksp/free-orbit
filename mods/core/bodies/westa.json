@@ -1,22 +1,22 @@
-// Położenie na starcie: 21 czerwca 2026, z przybliżonych elementów orbity.
+// Położenie i obrót na starcie, 1 lipca 2026 14:00, z JPL; robi je uklad.py.
 {
   "name": "Westa",
   "radius": 261400.0,
-  "surfaceGravity": 0.253008,
+  "surfaceGravity": 0.253011020044,
   "orbit": {
     "around": "slonce",
-    "distance": 353275371700.0,
-    "eccentricity": 0.0902,
-    "inclination": 7.144,
-    "node": 0.677,
-    "periapsis": 151.5,
-    "phase": 330.981
+    "distance": 353252143877.2,
+    "eccentricity": 0.090211675702,
+    "inclination": 7.143905317,
+    "node": 103.700926295,
+    "periapsis": 151.462805759,
+    "phase": 97.654164702
   },
   "spin": {
-    "day": 19231.661692459777,
-    "tilt": 32.28,
-    "winterAt": 227.802,
-    "phase": 112.233
+    "day": 19231.661692,
+    "tilt": 32.276056291,
+    "winterAt": 330.825696919,
+    "phase": 196.97489844
   },
   "maps": "westa",
   "relief": { "craters": 0.7, "rocks": 0.6 },

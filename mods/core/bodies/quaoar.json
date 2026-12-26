@@ -1,0 +1,29 @@
+{
+  "name": "Quaoar",
+  "radius": 545000.0,
+  "surfaceGravity": 0.321865832508,
+  "orbit": {
+    "around": "slonce",
+    "distance": 6456548465318.0,
+    "eccentricity": 0.035160130407,
+    "inclination": 7.991600981,
+    "node": 188.914654761,
+    "periapsis": 163.057132193,
+    "phase": 289.306623445
+  },
+  "spin": {
+    "day": 31824.0,
+    "tilt": 0.0,
+    "winterAt": 0.0,
+    "phase": 0.0
+  },
+  "maps": "quaoar",
+  "relief": { "craters": 1, "rocks": 0.6 },
+  "color": "#7A5A46",
+  "launchSites": [
+    {
+      "name": "Orbita: Quaoar",
+      "latitude": 0, "longitude": 0, "orbit": 250000
+    }
+  ]
+}

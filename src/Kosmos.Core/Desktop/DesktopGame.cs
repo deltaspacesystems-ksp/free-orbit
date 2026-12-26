@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Kosmos.Network;
 using Kosmos.Rendering;
+using Kosmos.Sound;
 
 namespace Kosmos.Desktop;
 
@@ -80,7 +81,11 @@ public static class DesktopGame
         var rehearsal = Rehearsal.From(arguments);
         using IWindow window = openWindow();
         using Renderer renderer = window.CreateRenderer();
-        var game = new Game(renderer, content, PlayerFolder);
+        // W próbie jest cicho: robi same obrazy.
+        using var music = new Music(
+            content.Tracks.Values,
+            rehearsal == null ? window.OpenSpeaker : null);
+        var game = new Game(renderer, content, music, PlayerFolder);
         if (rehearsal != null)
         {
             rehearsal.Play(game, renderer, window);

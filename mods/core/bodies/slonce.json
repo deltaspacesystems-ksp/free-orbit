@@ -1,6 +1,6 @@
 {
   "name": "Słońce",
   "radius": 6.957e8,          // metry
-  "surfaceGravity": 274.2,    // m/s²; z promieniem daje masę
+  "surfaceGravity": 274.200111743,    // m/s²; z promieniem daje masę
   "light": "#FFF6EC"          // ciało, które świeci
 }

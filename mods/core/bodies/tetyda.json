@@ -1,21 +1,21 @@
 {
   "name": "Tetyda",
   "radius": 531100.0,
-  "surfaceGravity": 0.1461,
+  "surfaceGravity": 0.146112441978,
   "orbit": {
     "around": "saturn",
-    "distance": 294670000.0,
-    "eccentricity": 0.0001,
-    "inclination": 1.09,
-    "equatorial": true,
-    "node": 0,
-    "phase": 250
+    "distance": 294973667.845,
+    "eccentricity": 0.001164862154,
+    "inclination": 27.785314344,
+    "node": 171.784743679,
+    "periapsis": 15.757439753,
+    "phase": 3.018180224
   },
   "spin": {
-    "day": 163186.8617,
-    "tilt": 28.547,
-    "winterAt": 334.458,
-    "phase": 69.479
+    "day": 163106.141251,
+    "tilt": 27.189790836,
+    "winterAt": 80.896379441,
+    "phase": 12.199861417
   },
   "maps": "tetyda",
   "relief": { "craters": 0.9, "rocks": 0.3 },

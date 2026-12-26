@@ -1,0 +1,29 @@
+{
+  "name": "Febe",
+  "radius": 106500.0,
+  "surfaceGravity": 0.0489132231505,
+  "orbit": {
+    "around": "saturn",
+    "distance": 12992020001.95,
+    "eccentricity": 0.172616437651,
+    "inclination": 172.859379827,
+    "node": 271.320753435,
+    "periapsis": 9.590304019,
+    "phase": 244.070061305
+  },
+  "spin": {
+    "day": 33386.322385,
+    "tilt": 25.669541882,
+    "winterAt": 60.847793822,
+    "phase": 185.287099662
+  },
+  "maps": "febe",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#4A4846",
+  "launchSites": [
+    {
+      "name": "Orbita: Febe",
+      "latitude": 0, "longitude": 0, "orbit": 52000
+    }
+  ]
+}

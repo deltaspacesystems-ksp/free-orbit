@@ -1,0 +1,29 @@
+{
+  "name": "Amaltea",
+  "radius": 83500.0,
+  "surfaceGravity": 0.0236026323611,
+  "orbit": {
+    "around": "jowisz",
+    "distance": 181994978.9417,
+    "eccentricity": 0.005347696437,
+    "inclination": 1.838826955,
+    "node": 337.583063936,
+    "periapsis": 7.817345362,
+    "phase": 36.794287578
+  },
+  "spin": {
+    "day": 43042.687585,
+    "tilt": 1.86739205,
+    "winterAt": 245.983622263,
+    "phase": 197.352857647
+  },
+  "maps": "amaltea",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#6B3A28",
+  "launchSites": [
+    {
+      "name": "Orbita: Amaltea",
+      "latitude": 0, "longitude": 0, "orbit": 98000
+    }
+  ]
+}

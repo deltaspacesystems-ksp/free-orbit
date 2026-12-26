@@ -59,8 +59,8 @@ public sealed unsafe partial class Renderer : IDisposable
     const int FleetSize = 3328;
     // Każda część zaczyna się od wielokrotności 256 B, tyle wolno wymagać
     // karcie.
-    const int VerticesSize = 40_960 * Gui.VertexSize;
-    const int MaxIndices = 122_880;
+    const int VerticesSize = 81_920 * Gui.VertexSize;
+    const int MaxIndices = 245_760;
     const int IndicesSize = MaxIndices * 2;
     const int MaxGuiCommands = 256;
     const int LettersSize = Gui.AtlasSide * Gui.AtlasSide;
@@ -85,6 +85,7 @@ public sealed unsafe partial class Renderer : IDisposable
     readonly ulong[] pipelines;
     readonly Frame[] frames;
     readonly Texture noiseVolume, wakeVolume, reliefMaps;
+    Texture skyStars, milkyWay;
     readonly ulong noiseSampler, screenSampler, timers;
     readonly float timerPeriod;
 
@@ -439,6 +440,8 @@ public sealed unsafe partial class Renderer : IDisposable
         vkDestroyPipelineLayout(device, pipelineLayout, null);
         Destroy(noiseVolume);
         Destroy(reliefMaps);
+        Destroy(skyStars);
+        Destroy(milkyWay);
         Destroy(wakeVolume);
         DestroyMaps();
         foreach (Frame frame in frames) Destroy(frame);

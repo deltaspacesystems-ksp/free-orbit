@@ -1,0 +1,29 @@
+{
+  "name": "Makemake",
+  "radius": 715000.0,
+  "surfaceGravity": 0.403786452905,
+  "orbit": {
+    "around": "slonce",
+    "distance": 6818128590289.0,
+    "eccentricity": 0.158745831247,
+    "inclination": 29.027164928,
+    "node": 79.29880906,
+    "periapsis": 297.082939465,
+    "phase": 172.654569617
+  },
+  "spin": {
+    "day": 82175.76,
+    "tilt": 0.0,
+    "winterAt": 0.0,
+    "phase": 0.0
+  },
+  "maps": "makemake",
+  "relief": { "craters": 1, "rocks": 0.6 },
+  "color": "#C3A189",
+  "launchSites": [
+    {
+      "name": "Orbita: Makemake",
+      "latitude": 0, "longitude": 0, "orbit": 320000
+    }
+  ]
+}

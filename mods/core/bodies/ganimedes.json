@@ -1,21 +1,21 @@
 {
   "name": "Ganimedes",
   "radius": 2631200.0,
-  "surfaceGravity": 1.42821,
+  "surfaceGravity": 1.42821434561,
   "orbit": {
     "around": "jowisz",
-    "distance": 1070400000.0,
-    "eccentricity": 0.0013,
-    "inclination": 0.177,
-    "equatorial": true,
-    "node": 0,
-    "phase": 90
+    "distance": 1070523629.328,
+    "eccentricity": 0.001945345488,
+    "inclination": 2.342334877,
+    "node": 339.124719244,
+    "periapsis": 16.114071278,
+    "phase": 122.971386568
   },
   "spin": {
-    "day": 618182.701,
-    "tilt": 2.123,
-    "winterAt": 148.701,
-    "phase": 270.006
+    "day": 618153.389529,
+    "tilt": 2.34037967,
+    "winterAt": 249.111730378,
+    "phase": 300.443581112
   },
   "maps": "ganimedes",
   "relief": { "craters": 0.6, "hills": 0.2, "rocks": 0.3 },

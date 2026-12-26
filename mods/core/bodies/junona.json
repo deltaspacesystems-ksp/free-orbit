@@ -1,0 +1,29 @@
+{
+  "name": "Junona",
+  "radius": 123300.0,
+  "surfaceGravity": 0.126329316347,
+  "orbit": {
+    "around": "slonce",
+    "distance": 399577157655.4,
+    "eccentricity": 0.2556865707,
+    "inclination": 12.986675261,
+    "node": 169.811082023,
+    "periapsis": 247.894178304,
+    "phase": 240.030175772
+  },
+  "spin": {
+    "day": 25956.0,
+    "tilt": 0.0,
+    "winterAt": 0.0,
+    "phase": 0.0
+  },
+  "maps": "junona",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#8D7C6A",
+  "launchSites": [
+    {
+      "name": "Orbita: Junona",
+      "latitude": 0, "longitude": 0, "orbit": 85000
+    }
+  ]
+}

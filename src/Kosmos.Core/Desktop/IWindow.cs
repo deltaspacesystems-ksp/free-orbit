@@ -1,4 +1,5 @@
 using Kosmos.Rendering;
+using Kosmos.Sound;
 
 namespace Kosmos.Desktop;
 
@@ -19,6 +20,12 @@ public interface IWindow : IDisposable
 
     /// <summary>Uruchamia Vulkana rysującego w tym oknie.</summary>
     Renderer CreateRenderer();
+
+    /// <summary>
+    /// Otwiera głośnik; null albo <see cref="IOException"/>, gdy go nie ma.
+    /// Wołane z wątku, który potem gra.
+    /// </summary>
+    ISpeaker? OpenSpeaker();
 
     /// <summary>Przerabia zaległe zdarzenia systemu.</summary>
     /// <returns>False, gdy gracz zamknął okno.</returns>

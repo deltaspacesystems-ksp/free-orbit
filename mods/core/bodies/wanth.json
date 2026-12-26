@@ -1,0 +1,29 @@
+{
+  "name": "Wanth",
+  "radius": 221000.0,
+  "surfaceGravity": 0.0710543799881,
+  "orbit": {
+    "around": "orkus",
+    "distance": 8975210.415372,
+    "eccentricity": 0.001440661463,
+    "inclination": 89.783287512,
+    "node": 51.04078516,
+    "periapsis": 248.572939693,
+    "phase": 300.97508783
+  },
+  "spin": {
+    "day": 824075.745158,
+    "tilt": 89.783287512,
+    "winterAt": 321.04078516,
+    "phase": 9.816032419
+  },
+  "maps": "wanth",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#6B625A",
+  "launchSites": [
+    {
+      "name": "Orbita: Wanth",
+      "latitude": 0, "longitude": 0, "orbit": 99000
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "name": "Ariel",
+  "radius": 578900.0,
+  "surfaceGravity": 0.249051524109,
+  "orbit": {
+    "around": "uran",
+    "distance": 190948723.0641,
+    "eccentricity": 0.000335260052,
+    "inclination": 97.717018367,
+    "node": 167.665480338,
+    "periapsis": 239.774700864,
+    "phase": 293.577108974
+  },
+  "spin": {
+    "day": -217760.734512,
+    "tilt": 82.120090773,
+    "winterAt": 257.482692199,
+    "phase": 184.019323963
+  },
+  "maps": "ariel",
+  "relief": { "craters": 1, "rocks": 0.6 },
+  "color": "#9C9893",
+  "launchSites": [
+    {
+      "name": "Orbita: Ariel",
+      "latitude": 0, "longitude": 0, "orbit": 260000
+    }
+  ]
+}

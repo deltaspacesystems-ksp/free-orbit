@@ -1,22 +1,22 @@
-// Położenie na starcie: 21 czerwca 2026, z przybliżonych elementów orbity.
+// Położenie i obrót na starcie, 1 lipca 2026 14:00, z JPL; robi je uklad.py.
 {
   "name": "Bennu",
   "radius": 245.0,
-  "surfaceGravity": 8.14994e-05,
+  "surfaceGravity": 8.14727197001e-05,
   "orbit": {
     "around": "slonce",
-    "distance": 168505545600.0,
-    "eccentricity": 0.20375,
-    "inclination": 6.035,
-    "node": 259.038,
-    "periapsis": 66.223,
-    "phase": 103.584
+    "distance": 168437769545.4,
+    "eccentricity": 0.203677829806,
+    "inclination": 6.03298812,
+    "node": 1.96654293,
+    "periapsis": 66.407412886,
+    "phase": 113.708152703
   },
   "spin": {
-    "day": 15459.90150177853,
-    "tilt": 173.32,
-    "winterAt": 328.044,
-    "phase": 155.38
+    "day": 15465.8196,
+    "tilt": 173.486473843,
+    "winterAt": 69.781748954,
+    "phase": 360.0
   },
   "maps": "bennu",
   "color": "#3B3B3B",

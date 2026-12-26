@@ -1,21 +1,21 @@
 {
   "name": "Fobos",
   "radius": 11100.0,
-  "surfaceGravity": 0.00575197,
+  "surfaceGravity": 0.00575241138454,
   "orbit": {
     "around": "mars",
-    "distance": 9376000.0,
-    "eccentricity": 0.0151,
-    "inclination": 1.08,
-    "equatorial": true,
-    "node": 0,
-    "phase": 40
+    "distance": 9379022.502931,
+    "eccentricity": 0.015182752501,
+    "inclination": 26.044006568,
+    "node": 80.941820637,
+    "periapsis": 239.824480046,
+    "phase": 72.423861359
   },
   "spin": {
-    "day": 27563.888839003026,
-    "tilt": 27.748,
-    "winterAt": 250.605,
-    "phase": 220.169
+    "day": 27553.833018,
+    "tilt": 26.023943891,
+    "winterAt": 350.978986116,
+    "phase": 209.444653565
   },
   "maps": "fobos",
   "color": "#4B4A46",

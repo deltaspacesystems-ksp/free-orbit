@@ -1,0 +1,29 @@
+{
+  "name": "Interamnia",
+  "radius": 166000.0,
+  "surfaceGravity": 0.102714822156,
+  "orbit": {
+    "around": "slonce",
+    "distance": 457303186254.0,
+    "eccentricity": 0.155042319867,
+    "inclination": 17.315182689,
+    "node": 280.167671658,
+    "periapsis": 94.053743564,
+    "phase": 214.273795267
+  },
+  "spin": {
+    "day": 31417.2,
+    "tilt": 0.0,
+    "winterAt": 0.0,
+    "phase": 0.0
+  },
+  "maps": "interamnia",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#474644",
+  "launchSites": [
+    {
+      "name": "Orbita: Interamnia",
+      "latitude": 0, "longitude": 0, "orbit": 96000
+    }
+  ]
+}

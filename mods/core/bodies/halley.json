@@ -1,19 +1,22 @@
-// Położenie na starcie: 21 czerwca 2026, z przybliżonych elementów orbity. Obieg pod prąd.
+// Położenie i obrót na starcie, 1 lipca 2026 14:00, z JPL; robi je uklad.py. Obieg pod prąd.
 {
   "name": "Kometa Halleya",
   "radius": 5500.0,
-  "surfaceGravity": 0.000495868,
+  "surfaceGravity": 0.000922589001306,
   "orbit": {
     "around": "slonce",
-    "distance": 2667928426000.0,
-    "eccentricity": 0.96714,
-    "inclination": 162.26,
-    "node": 315.397,
-    "periapsis": 111.33,
-    "phase": 180.854
+    "distance": 2671696438661.0,
+    "eccentricity": 0.968019670544,
+    "inclination": 162.181536047,
+    "node": 59.338955567,
+    "periapsis": 112.238876105,
+    "phase": 180.816660886
   },
   "spin": {
-    "day": 190000.0
+    "day": 86400.0,
+    "tilt": 0.0,
+    "winterAt": 0.0,
+    "phase": 0.0
   },
   "look": {
     "lowland": "#2B2826",

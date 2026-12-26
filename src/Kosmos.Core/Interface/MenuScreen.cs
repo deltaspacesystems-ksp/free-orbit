@@ -1,5 +1,6 @@
 using System.Numerics;
 using Kosmos.Rendering;
+using Kosmos.Sound;
 
 namespace Kosmos.Interface;
 
@@ -47,6 +48,8 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
         "czyste niebo", "kłębiaste chmury", "baranki", "wysokie kłęby",
         "niskie warstwy", "deszcz", "burza",
     ];
+
+    const int VolumeStep = 20;      // procent na kliknięcie
 
     static readonly Choice[] ViewAngles =
         [.. Settings.ViewAngles.Select(angle => new Choice(
@@ -118,16 +121,51 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
     /// <param name="viewAngle">
     /// Numer kąta na liście <see cref="Settings.ViewAngles"/>.
     /// </param>
-    public void DrawSettings(ref int face, ref int viewAngle)
+    /// <param name="music">Muzyka; przycisk zmienia jej głośność.</param>
+    public void DrawSettings(
+        ref int face, ref int viewAngle, Music music)
     {
         float y = DrawSheet("Ustawienia");
         y = List("Pismo", Faces, ref face, y, Faces.Length);
         y = List(
             "Kąt widzenia", ViewAngles, ref viewAngle, y + 14,
             ViewAngles.Length);
-        var back = new Area(Margin, y + 22, Inside, RowHeight);
+        var row = new Area(Margin, y + 22, Inside, RowHeight);
+        int percent = (int)MathF.Round(music.Volume * 100);
+        if (ui.Button(
+            row, "Muzyka", Tone.List,
+            note: percent == 0 ? "cisza" : $"{percent}%"))
+            music.Volume = (percent + VolumeStep) % (100 + VolumeStep) / 100f;
+        row = row with { Y = row.Bottom };
+        if (music.Playing is { } track
+            && ui.Button(row, "Następny utwór", Tone.List, note: track.Title))
+            music.Skip();
+        DrawCredits(music.Tracks);
+        var back = row with { Y = row.Bottom + 14 };
         if (ui.Button(back, "Wróć", Tone.List, note: "Esc"))
             act(Command.Pause);
+    }
+
+    // Autorzy rzeczy, które nie powstały dla tej gry.
+    void DrawCredits(IReadOnlyList<Track> tracks)
+    {
+        const float left = SheetWidth + 200, line = 15;
+        float y = ui.Height - 60 - line * (tracks.Count + 4);
+        void Line(string text, Vector4 color)
+        {
+            ui.Text(text, left, y, SmallText, color, shadow: 0.7f);
+            y += line;
+        }
+        Line("Gwiazdy i Droga Mleczna: NASA/Goddard SVS, "
+            + "Deep Star Maps 2020", Palette.Muted);
+        Line("Orbity i obroty: NASA/JPL Horizons, SBDB i NAIF",
+            Palette.Muted);
+        if (tracks.Count == 0) return;
+        y += line;
+        Line("Muzyka", Palette.Light);
+        foreach (Track track in tracks)
+            Line($"„{track.Title}”, {track.Author}, {track.Licence}",
+                Palette.Muted);
     }
 
     /// <summary>Rysuje zakładanie gry w sieci i dołączanie.</summary>
@@ -173,7 +211,7 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
             new(ShadeSolid, 0, 1, 1));
         ui.Text(title, TextStart, 34, 21, Palette.Light);
         ui.Text(
-            $"obraz {renderer.Scale * 100:F0}%, "
+            $"wersja {BuildNumber.Value}, obraz {renderer.Scale * 100:F0}%, "
                 + $"{renderer.GpuMilliseconds:F1} ms",
             TextStart, ui.Height - 24, 6.5f, Palette.Muted);
         return 92;

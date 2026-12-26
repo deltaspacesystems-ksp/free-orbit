@@ -1,22 +1,23 @@
-// Położenie na starcie: 21 czerwca 2026, z przybliżonych elementów orbity.
+// Położenie i obrót na starcie, 1 lipca 2026 14:00, z JPL; robi je uklad.py.
 {
   "name": "Uran",
   "radius": 25362000.0,
-  "surfaceGravity": 9.00757,
+  "surfaceGravity": 9.00757404446,
+  "oblateness": 0.003565451,
   "orbit": {
     "around": "slonce",
-    "distance": 2870658171000.0,
-    "eccentricity": 0.04725744,
-    "inclination": 0.77263783,
-    "node": 330.994,
-    "periapsis": 96.937,
-    "phase": 250.534
+    "distance": 2882649260693.0,
+    "eccentricity": 0.047335328129,
+    "inclination": 0.77369019,
+    "node": 74.001349073,
+    "periapsis": 92.171529073,
+    "phase": 255.435243763
   },
   "spin": {
-    "day": -62064.00000091947,
-    "tilt": 82.28,
-    "winterAt": 154.623,
-    "phase": 144.081
+    "day": -62064.000001,
+    "tilt": 82.278201514,
+    "winterAt": 257.646679356,
+    "phase": 218.041604516
   },
   "maps": "uran",
   "color": "#637D86",

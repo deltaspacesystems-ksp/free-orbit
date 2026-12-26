@@ -1,0 +1,29 @@
+{
+  "name": "Borrelly",
+  "radius": 2170.0,
+  "surfaceGravity": 0.000303336080732,
+  "orbit": {
+    "around": "slonce",
+    "distance": 539883338714.9,
+    "eccentricity": 0.637497276075,
+    "inclination": 29.304582292,
+    "node": 74.214815278,
+    "periapsis": 352.018893003,
+    "phase": 195.405432175
+  },
+  "spin": {
+    "day": 95911.19334,
+    "tilt": 87.525599894,
+    "winterAt": 220.113440387,
+    "phase": 137.646762175
+  },
+  "maps": "borrelly",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#33302C",
+  "launchSites": [
+    {
+      "name": "Orbita: Borrelly",
+      "latitude": 0, "longitude": 0, "orbit": 3600
+    }
+  ]
+}

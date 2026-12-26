@@ -1,22 +1,23 @@
-// Położenie na starcie: 21 czerwca 2026, z przybliżonych elementów orbity.
+// Położenie i obrót na starcie, 1 lipca 2026 14:00, z JPL; robi je uklad.py.
 {
   "name": "Jowisz",
   "radius": 69911000.0,
-  "surfaceGravity": 25.9203,
+  "surfaceGravity": 25.9202638927,
+  "oblateness": 0.0153682,
   "orbit": {
     "around": "slonce",
-    "distance": 778340816700.0,
-    "eccentricity": 0.04838624,
-    "inclination": 1.30439695,
-    "node": 357.451,
-    "periapsis": 274.255,
-    "phase": 108.263
+    "distance": 778189925933.6,
+    "eccentricity": 0.048304957178,
+    "inclination": 1.303788773,
+    "node": 100.521736752,
+    "periapsis": 273.406355861,
+    "phase": 109.873548014
   },
   "spin": {
-    "day": 35729.71135024859,
-    "tilt": 2.22,
-    "winterAt": 144.795,
-    "phase": 311.605
+    "day": 35729.71135,
+    "tilt": 2.215053124,
+    "winterAt": 247.816512486,
+    "phase": 323.149468503
   },
   "maps": "jowisz",
   "color": "#86847B",

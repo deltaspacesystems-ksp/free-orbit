@@ -1,0 +1,29 @@
+{
+  "name": "Larysa",
+  "radius": 97000.0,
+  "surfaceGravity": 0.0270851036847,
+  "orbit": {
+    "around": "neptun",
+    "distance": 73592476.38843,
+    "eccentricity": 0.001517675553,
+    "inclination": 28.561727676,
+    "node": 49.480742796,
+    "periapsis": 346.624886765,
+    "phase": 310.218548153
+  },
+  "spin": {
+    "day": 47922.093541,
+    "tilt": 28.51864258,
+    "winterAt": 319.357848931,
+    "phase": 153.791488247
+  },
+  "maps": "larysa",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#56524D",
+  "launchSites": [
+    {
+      "name": "Orbita: Larysa",
+      "latitude": 0, "longitude": 0, "orbit": 60000
+    }
+  ]
+}

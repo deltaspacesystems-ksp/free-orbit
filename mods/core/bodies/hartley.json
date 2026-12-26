@@ -1,0 +1,29 @@
+{
+  "name": "Hartley 2",
+  "radius": 580.0,
+  "surfaceGravity": 4.8645601887e-05,
+  "orbit": {
+    "around": "slonce",
+    "distance": 520079245444.5,
+    "eccentricity": 0.693123888745,
+    "inclination": 13.600097164,
+    "node": 219.76411955,
+    "periapsis": 181.334784805,
+    "phase": 172.632008786
+  },
+  "spin": {
+    "day": 65160.0,
+    "tilt": 0.0,
+    "winterAt": 0.0,
+    "phase": 0.0
+  },
+  "maps": "hartley",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#3B3733",
+  "launchSites": [
+    {
+      "name": "Orbita: Hartley 2",
+      "latitude": 0, "longitude": 0, "orbit": 1100
+    }
+  ]
+}

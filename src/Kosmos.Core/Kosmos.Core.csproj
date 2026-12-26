@@ -31,4 +31,31 @@
       OutputItemType="EmbeddedResource"
       LogicalName="%(Filename).dll" />
   </ItemGroup>
+
+  <!-- Każde budowanie podnosi numer o jeden; robi to też test, patrz
+       BuildNumber.cs. Numer trafia do gry jako stała. -->
+  <Target Name="CountBuild" BeforeTargets="CoreCompile;BeforeCompile">
+    <PropertyGroup>
+      <CounterFile>$([System.IO.Path]::GetFullPath(
+        '$(MSBuildThisFileDirectory)../../numer-budowania.txt'))</CounterFile>
+      <CounterFile>$(CounterFile.Trim())</CounterFile>
+      <BuildNumber>$([System.IO.File]::ReadAllText(
+        '$(CounterFile)').Trim())</BuildNumber>
+      <BuildNumber>$([MSBuild]::Add($(BuildNumber.Trim()), 1))</BuildNumber>
+      <NumberSource
+        >$(IntermediateOutputPath)BuildNumber.g.cs</NumberSource>
+      <!-- Test podnosi numer tylko na komputerze, na którym zbudowano grę. -->
+      <NumberPath Condition="'$(Configuration)' == 'Debug'"
+        >$(CounterFile)</NumberPath>
+    </PropertyGroup>
+    <WriteLinesToFile
+      File="$(CounterFile)" Lines="$(BuildNumber)" Overwrite="true" />
+    <WriteLinesToFile
+      File="$(NumberSource)"
+      Lines="namespace Kosmos%3B static partial class BuildNumber { public const int Value = $(BuildNumber)%3B const string Counter = @&quot;$(NumberPath)&quot;%3B }"
+      Overwrite="true" />
+    <ItemGroup>
+      <Compile Include="$(NumberSource)" />
+    </ItemGroup>
+  </Target>
 </Project>

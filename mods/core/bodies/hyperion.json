@@ -1,0 +1,29 @@
+{
+  "name": "Hyperion",
+  "radius": 135000.0,
+  "surfaceGravity": 0.0203287448446,
+  "orbit": {
+    "around": "saturn",
+    "distance": 1486254138.033,
+    "eccentricity": 0.096601211894,
+    "inclination": 27.054909567,
+    "node": 169.535033435,
+    "periapsis": 70.454891328,
+    "phase": 144.188803695
+  },
+  "spin": {
+    "day": 1123200.0,
+    "tilt": 0.0,
+    "winterAt": 0.0,
+    "phase": 0.0
+  },
+  "maps": "hyperion",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#8E7B68",
+  "launchSites": [
+    {
+      "name": "Orbita: Hyperion",
+      "latitude": 0, "longitude": 0, "orbit": 130000
+    }
+  ]
+}

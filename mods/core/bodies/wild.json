@@ -1,0 +1,29 @@
+{
+  "name": "Wild 2",
+  "radius": 2000.0,
+  "surfaceGravity": 0.000279572424638,
+  "orbit": {
+    "around": "slonce",
+    "distance": 516163491561.6,
+    "eccentricity": 0.538065443178,
+    "inclination": 3.238859443,
+    "node": 136.109796442,
+    "periapsis": 41.551100227,
+    "phase": 186.751254754
+  },
+  "spin": {
+    "day": 86400.0,
+    "tilt": 0.0,
+    "winterAt": 0.0,
+    "phase": 0.0
+  },
+  "maps": "wild",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#35322E",
+  "launchSites": [
+    {
+      "name": "Orbita: Wild 2",
+      "latitude": 0, "longitude": 0, "orbit": 2000
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "name": "Janus",
+  "radius": 89500.0,
+  "surfaceGravity": 0.0158018176588,
+  "orbit": {
+    "around": "saturn",
+    "distance": 152057396.5105,
+    "eccentricity": 0.007496315184,
+    "inclination": 27.972757076,
+    "node": 169.833746704,
+    "periapsis": 172.236659928,
+    "phase": 294.761712714
+  },
+  "spin": {
+    "day": 60018.988924,
+    "tilt": 28.220302942,
+    "winterAt": 79.702241314,
+    "phase": 200.670434855
+  },
+  "maps": "janus",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#B5B1AA",
+  "launchSites": [
+    {
+      "name": "Orbita: Janus",
+      "latitude": 0, "longitude": 0, "orbit": 58000
+    }
+  ]
+}

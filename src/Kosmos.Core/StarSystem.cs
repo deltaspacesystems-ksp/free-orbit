@@ -35,19 +35,32 @@ public sealed class StarSystem
     /// </exception>
     public StarSystem(IReadOnlyDictionary<string, Body> content)
     {
-        List<string> order = ParentsFirst(content);
+        string[] order = ParentsFirst(content);
         Bodies = [.. order.Select(id => content[id])];
-        Parent = [.. Bodies.Select(b => order.IndexOf(b.Orbit?.Around!))];
+        Parent = [.. Bodies.Select(b => Array.IndexOf(order, b.Orbit?.Around))];
         if (Parent.Count(parent => parent < 0) != 1)
             throw new InvalidDataException(
                 "dokładnie jedno ciało musi być bez \"orbit\" (środek układu)");
 
-        State = new NBody([.. Bodies.Select(b => b.Mu)], crafts: 0);
+        State = new NBody(
+            [.. Bodies.Select(b => b.Mu)], crafts: 0,
+            [
+                .. Bodies.Index()
+                    .Where(entry => entry.Item.Oblateness > 0)
+                    .Select(entry => new NBody.Oblate(
+                        entry.Index,
+                        entry.Item.Oblateness
+                            * entry.Item.Radius * entry.Item.Radius,
+                        entry.Item.NorthPole)),
+            ]);
         PlaceOnOrbits();
         StopDrifting();
     }
 
-    static List<string> ParentsFirst(IReadOnlyDictionary<string, Body> content)
+    /// <summary>Kolejność ciał: nadrzędne przed swoimi księżycami.
+    /// </summary>
+    internal static string[] ParentsFirst(
+        IReadOnlyDictionary<string, Body> content)
     {
         var order = new List<string>();
         while (order.Count < content.Count)
@@ -65,7 +78,7 @@ public sealed class StarSystem
                     + string.Join(", ", content.Keys.Except(order))
                     + " krąży wokół nieistniejącego ciała albo w kółko");
         }
-        return order;
+        return [.. order];
     }
 
     void PlaceOnOrbits()
@@ -102,7 +115,7 @@ public sealed class StarSystem
     internal void AddCraft()
     {
         int crafts = State.Positions.Length - State.Mu.Length;
-        var bigger = new NBody(State.Mu, crafts + 1);
+        var bigger = new NBody(State.Mu, crafts + 1, State.Flattened);
         bigger.CopyFrom(State);
         State = bigger;
     }
@@ -113,7 +126,8 @@ public sealed class StarSystem
         int slot = State.Mu.Length + removed;
         int after = State.Positions.Length - slot - 1;
         var smaller = new NBody(
-            State.Mu, State.Positions.Length - State.Mu.Length - 1);
+            State.Mu, State.Positions.Length - State.Mu.Length - 1,
+            State.Flattened);
         smaller.CopyFrom(State);
         Array.Copy(
             State.Positions, slot + 1, smaller.Positions, slot, after);

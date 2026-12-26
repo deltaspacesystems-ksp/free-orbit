@@ -1,22 +1,22 @@
-// Położenie na starcie: 21 czerwca 2026, z przybliżonych elementów orbity. Mapa to obraz radarowy, bez warstwy chmur.
+// Położenie i obrót na starcie, 1 lipca 2026 14:00, z JPL; robi je uklad.py. Mapa to obraz radarowy, bez warstwy chmur.
 {
   "name": "Wenus",
   "radius": 6051800.0,
-  "surfaceGravity": 8.87003,
+  "surfaceGravity": 8.8700327559,
   "orbit": {
     "around": "slonce",
-    "distance": 108209474500.0,
-    "eccentricity": 0.00677672,
-    "inclination": 3.39467605,
-    "node": 333.657,
-    "periapsis": 54.923,
-    "phase": 60.206
+    "distance": 108207862813.2,
+    "eccentricity": 0.006782246166,
+    "inclination": 3.394372373,
+    "node": 76.606542002,
+    "periapsis": 54.831898473,
+    "phase": 76.849915786
   },
   "spin": {
-    "day": -20996797.02,
-    "tilt": 1.24,
-    "winterAt": 287.163,
-    "phase": 138.06
+    "day": -20996797.016381,
+    "tilt": 1.239008714,
+    "winterAt": 30.186738528,
+    "phase": 225.933197549
   },
   "maps": "wenus",
   "relief": { "craters": 0.08, "hills": 0.45, "rocks": 1 },

@@ -1,0 +1,29 @@
+{
+  "name": "Eros",
+  "radius": 8420.0,
+  "surfaceGravity": 0.00629510102064,
+  "orbit": {
+    "around": "slonce",
+    "distance": 218150336974.1,
+    "eccentricity": 0.222869863647,
+    "inclination": 10.828543546,
+    "node": 304.268035178,
+    "periapsis": 178.919084072,
+    "phase": 100.834274448
+  },
+  "spin": {
+    "day": 18972.926309,
+    "tilt": 78.647854672,
+    "winterAt": 17.218610395,
+    "phase": 310.154505103
+  },
+  "maps": "eros",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#8D7862",
+  "launchSites": [
+    {
+      "name": "Orbita: Eros",
+      "latitude": 0, "longitude": 0, "orbit": 17000
+    }
+  ]
+}

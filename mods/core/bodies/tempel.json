@@ -1,0 +1,29 @@
+{
+  "name": "Tempel 1",
+  "radius": 3000.0,
+  "surfaceGravity": 0.000419358636957,
+  "orbit": {
+    "around": "slonce",
+    "distance": 494304767482.7,
+    "eccentricity": 0.465649499007,
+    "inclination": 10.486741051,
+    "node": 66.872086953,
+    "periapsis": 184.562809474,
+    "phase": 218.494945294
+  },
+  "spin": {
+    "day": 146160.605619,
+    "tilt": 6.527115127,
+    "winterAt": 191.416037512,
+    "phase": 59.4841638
+  },
+  "maps": "tempel",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#38342F",
+  "launchSites": [
+    {
+      "name": "Orbita: Tempel 1",
+      "latitude": 0, "longitude": 0, "orbit": 2400
+    }
+  ]
+}

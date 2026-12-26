@@ -219,8 +219,10 @@ sealed class MapPanels(Ui ui, MapScreen map)
         yield return ("Masa", Scientific(body.Mu / Gravitation, "kg"));
         yield return (
             "Grawitacja",
-            $"{body.SurfaceGravity:G3} m/s², "
-                + $"{body.SurfaceGravity / EarthGravity:G2} g");
+            body.SurfaceGravity < 0.1
+                ? $"{body.SurfaceGravity * 1000:G3} mm/s²"
+                : $"{body.SurfaceGravity:G3} m/s², "
+                    + $"{body.SurfaceGravity / EarthGravity:G2} g");
         yield return (
             "Prędkość ucieczki",
             Readout.Speed(Math.Sqrt(2 * body.Mu / body.Radius)));
@@ -230,7 +232,7 @@ sealed class MapPanels(Ui ui, MapScreen map)
         {
             yield return ("Obrót", LongTime(Math.Abs(spin.Day))
                 + (spin.Day < 0 ? ", wsteczny" : ""));
-            yield return ("Nachylenie osi", $"{spin.Tilt:F1}°");
+            yield return ("Nachylenie osi", $"{AxisTilt(system, number):F1}°");
         }
         if (OrbitOf(system, number) is not { Closed: true } orbit)
             yield break;
@@ -261,6 +263,16 @@ sealed class MapPanels(Ui ui, MapScreen map)
         yield return (
             "Nachylenie", $"{TiltOf(orbit, craft.Body.NorthPole):F1}°");
         yield return ("Zostało", Readout.Speed(craft.DeltaV));
+    }
+
+    // Jak w tabelach NASA: od osi orbity do osi obrotu, a obrót wsteczny
+    // to ponad 90 stopni.
+    static double AxisTilt(StarSystem system, int number)
+    {
+        Body body = system.Bodies[number];
+        double tilt = OrbitOf(system, number) is { Closed: true } orbit
+            ? TiltOf(orbit, body.NorthPole) : body.Spin!.Tilt;
+        return body.Spin!.Day < 0 ? 180 - tilt : tilt;
     }
 
     // Kąt między osią orbity a podanym biegunem, stopnie.

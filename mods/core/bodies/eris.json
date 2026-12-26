@@ -1,0 +1,29 @@
+{
+  "name": "Eris",
+  "radius": 1163000.0,
+  "surfaceGravity": 0.806414624012,
+  "orbit": {
+    "around": "slonce",
+    "distance": 10161786235310.0,
+    "eccentricity": 0.43835484755,
+    "inclination": 43.93195797,
+    "node": 36.002373945,
+    "periapsis": 150.805036217,
+    "phase": 194.030158904
+  },
+  "spin": {
+    "day": 93240.0,
+    "tilt": 0.0,
+    "winterAt": 0.0,
+    "phase": 0.0
+  },
+  "maps": "eris",
+  "relief": { "craters": 1, "rocks": 0.6 },
+  "color": "#DAD7D2",
+  "launchSites": [
+    {
+      "name": "Orbita: Eris",
+      "latitude": 0, "longitude": 0, "orbit": 520000
+    }
+  ]
+}

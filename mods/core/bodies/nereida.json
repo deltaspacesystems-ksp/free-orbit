@@ -1,0 +1,29 @@
+{
+  "name": "Nereida",
+  "radius": 170000.0,
+  "surfaceGravity": 0.0712909682827,
+  "orbit": {
+    "around": "neptun",
+    "distance": 5515288144.071,
+    "eccentricity": 0.745433156419,
+    "inclination": 5.006623883,
+    "node": 320.288914572,
+    "periapsis": 295.815997075,
+    "phase": 178.133887763
+  },
+  "spin": {
+    "day": 41738.4,
+    "tilt": 0.0,
+    "winterAt": 0.0,
+    "phase": 0.0
+  },
+  "maps": "nereida",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#67645F",
+  "launchSites": [
+    {
+      "name": "Orbita: Nereida",
+      "latitude": 0, "longitude": 0, "orbit": 76000
+    }
+  ]
+}

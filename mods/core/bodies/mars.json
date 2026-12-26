@@ -1,22 +1,23 @@
-// Położenie na starcie: 21 czerwca 2026, z przybliżonych elementów orbity.
+// Położenie i obrót na starcie, 1 lipca 2026 14:00, z JPL; robi je uklad.py.
 {
   "name": "Mars",
   "radius": 3389500.0,
-  "surfaceGravity": 3.72787,
+  "surfaceGravity": 3.7278661128,
+  "oblateness": 0.001964331,
   "orbit": {
     "around": "slonce",
-    "distance": 227943822400.0,
-    "eccentricity": 0.0933941,
-    "inclination": 1.84969142,
-    "node": 306.536,
-    "periapsis": 286.497,
-    "phase": 53.964
+    "distance": 227926427938.4,
+    "eccentricity": 0.093426704673,
+    "inclination": 1.847486224,
+    "node": 49.48119439,
+    "periapsis": 286.608014576,
+    "phase": 59.937168198
   },
   "spin": {
-    "day": 88642.66376127371,
-    "tilt": 26.72,
-    "winterAt": 249.884,
-    "phase": 208.707
+    "day": 88642.663715,
+    "tilt": 25.161255471,
+    "winterAt": 355.998844813,
+    "phase": 299.929940245
   },
   "maps": "mars",
   "relief": { "craters": 0.4, "hills": 0.45, "rocks": 0.8 },

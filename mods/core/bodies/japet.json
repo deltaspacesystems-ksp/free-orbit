@@ -1,21 +1,21 @@
 {
   "name": "Japet",
   "radius": 734300.0,
-  "surfaceGravity": 0.223499,
+  "surfaceGravity": 0.223508699053,
   "orbit": {
     "around": "saturn",
-    "distance": 3560840000.0,
-    "eccentricity": 0.0283,
-    "inclination": 15.47,
-    "equatorial": true,
-    "node": 0,
-    "phase": 75
+    "distance": 3561460657.48,
+    "eccentricity": 0.028466542203,
+    "inclination": 16.983394311,
+    "node": 138.877097872,
+    "periapsis": 232.752779564,
+    "phase": 203.060107798
   },
   "spin": {
-    "day": 6855032.87,
-    "tilt": 37.332,
-    "winterAt": 313.265,
-    "phase": 247.734
+    "day": 6854185.403071,
+    "tilt": 16.983873785,
+    "winterAt": 48.643024212,
+    "phase": 40.013156052
   },
   "maps": "japet",
   "relief": { "craters": 1, "rocks": 0.3 },

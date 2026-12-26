@@ -1,22 +1,23 @@
-// Położenie na starcie: 21 czerwca 2026, z przybliżonych elementów orbity.
+// Położenie i obrót na starcie, 1 lipca 2026 14:00, z JPL; robi je uklad.py.
 {
   "name": "Neptun",
   "radius": 24622000.0,
-  "surfaceGravity": 11.2745,
+  "surfaceGravity": 11.2745292784,
+  "oblateness": 0.00357739,
   "orbit": {
     "around": "slonce",
-    "distance": 4498396417000.0,
-    "eccentricity": 0.00859048,
-    "inclination": 1.77004347,
-    "node": 28.761,
-    "periapsis": 273.181,
-    "phase": 317.072
+    "distance": 4499240440846.0,
+    "eccentricity": 0.010073074764,
+    "inclination": 1.775513102,
+    "node": 131.9921946,
+    "periapsis": 280.418719944,
+    "phase": 309.697467686
   },
   "spin": {
-    "day": 57995.99999589196,
-    "tilt": 28.03,
-    "winterAt": 216.212,
-    "phase": 90.511
+    "day": 57478.679995,
+    "tilt": 28.524006579,
+    "winterAt": 318.999214047,
+    "phase": 186.811633619
   },
   "maps": "neptun",
   "color": "#5B7886",

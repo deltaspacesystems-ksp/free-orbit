@@ -1,0 +1,29 @@
+{
+  "name": "Chiron",
+  "radius": 98000.0,
+  "surfaceGravity": 0.030137907376,
+  "orbit": {
+    "around": "slonce",
+    "distance": 2047008011765.0,
+    "eccentricity": 0.37984187348,
+    "inclination": 6.931100422,
+    "node": 209.295943573,
+    "periapsis": 339.293428055,
+    "phase": 198.428146141
+  },
+  "spin": {
+    "day": 21304.8,
+    "tilt": 0.0,
+    "winterAt": 0.0,
+    "phase": 0.0
+  },
+  "maps": "chiron",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#5C5C5B",
+  "launchSites": [
+    {
+      "name": "Orbita: Chiron",
+      "latitude": 0, "longitude": 0, "orbit": 85000
+    }
+  ]
+}

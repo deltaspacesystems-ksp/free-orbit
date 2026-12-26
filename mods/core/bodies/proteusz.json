@@ -1,0 +1,29 @@
+{
+  "name": "Proteusz",
+  "radius": 210000.0,
+  "surfaceGravity": 0.0585810063293,
+  "orbit": {
+    "around": "neptun",
+    "distance": 117674827.7577,
+    "eccentricity": 0.000719388299,
+    "inclination": 29.052453975,
+    "node": 48.719470841,
+    "periapsis": 14.729132733,
+    "phase": 351.840583366
+  },
+  "spin": {
+    "day": 96968.057618,
+    "tilt": 28.961128576,
+    "winterAt": 318.430890646,
+    "phase": 228.606950011
+  },
+  "maps": "proteusz",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#524E49",
+  "launchSites": [
+    {
+      "name": "Orbita: Proteusz",
+      "latitude": 0, "longitude": 0, "orbit": 110000
+    }
+  ]
+}

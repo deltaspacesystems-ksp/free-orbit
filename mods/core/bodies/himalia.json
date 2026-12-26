@@ -1,0 +1,29 @@
+{
+  "name": "Himalia",
+  "radius": 85000.0,
+  "surfaceGravity": 0.0209761148735,
+  "orbit": {
+    "around": "jowisz",
+    "distance": 11488766009.33,
+    "eccentricity": 0.152905489282,
+    "inclination": 28.476631946,
+    "node": 35.05763876,
+    "periapsis": 50.760699443,
+    "phase": 227.887113558
+  },
+  "spin": {
+    "day": 28014.84,
+    "tilt": 0.0,
+    "winterAt": 0.0,
+    "phase": 0.0
+  },
+  "maps": "himalia",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#4A4744",
+  "launchSites": [
+    {
+      "name": "Orbita: Himalia",
+      "latitude": 0, "longitude": 0, "orbit": 63000
+    }
+  ]
+}

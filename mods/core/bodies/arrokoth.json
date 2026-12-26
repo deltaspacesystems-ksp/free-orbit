@@ -1,0 +1,29 @@
+{
+  "name": "Arrokoth",
+  "radius": 9100.0,
+  "surfaceGravity": 0.0012720545321,
+  "orbit": {
+    "around": "slonce",
+    "distance": 6590405446069.0,
+    "eccentricity": 0.035518784935,
+    "inclination": 2.450730763,
+    "node": 159.035152549,
+    "periapsis": 188.725391207,
+    "phase": 308.02502166
+  },
+  "spin": {
+    "day": 57304.8,
+    "tilt": 0.0,
+    "winterAt": 0.0,
+    "phase": 0.0
+  },
+  "maps": "arrokoth",
+  "relief": { "craters": 0.8, "rocks": 0.6 },
+  "color": "#6E3F2C",
+  "launchSites": [
+    {
+      "name": "Orbita: Arrokoth",
+      "latitude": 0, "longitude": 0, "orbit": 16000
+    }
+  ]
+}
