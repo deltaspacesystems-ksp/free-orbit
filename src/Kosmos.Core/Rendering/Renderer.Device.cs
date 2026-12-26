@@ -96,12 +96,13 @@ public sealed unsafe partial class Renderer
             dynamicRendering = 1,
         };
         // VkPhysicalDeviceFeatures to 55 przełączników; potrzebne są dwa.
-        // shortcut: iPhone nie zna tekstur BC, tam mapy trzeba będzie
-        // przerobić na ASTC.
         const int count = 55, compressedTextures = 22, textureArrays = 34;
         uint* features = stackalloc uint[count];
+        vkGetPhysicalDeviceFeatures(gpu, features);
+        knowsBlocks = features[compressedTextures] != 0;
         new Span<uint>(features, count).Clear();
-        features[compressedTextures] = features[textureArrays] = 1;
+        features[compressedTextures] = knowsBlocks ? 1u : 0;
+        features[textureArrays] = 1;
         fixed (byte* swapchainExtension = "VK_KHR_swapchain"u8)
         {
             byte* extension = swapchainExtension;

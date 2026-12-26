@@ -85,7 +85,11 @@ public static class DesktopGame
         using var music = new Music(
             content.Tracks.Values,
             rehearsal == null ? window.OpenSpeaker : null);
-        var game = new Game(renderer, content, music, PlayerFolder);
+        var game = new Game(renderer, content, music, PlayerFolder)
+        {
+            Touch = arguments.Contains("--dotyk")
+                ? new(window.Input) : window.Touch,
+        };
         if (rehearsal != null)
         {
             rehearsal.Play(game, renderer, window);

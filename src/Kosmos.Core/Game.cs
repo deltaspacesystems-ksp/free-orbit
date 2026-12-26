@@ -108,6 +108,9 @@ public sealed class Game
     /// </summary>
     public int CloudSteps { get; init; } = 72;
 
+    /// <summary>Przyrządy do dotyku; brak = gra się klawiaturą.</summary>
+    public TouchPad? Touch { get; init; }
+
     /// <summary>Czy gracz wybrał zakończenie gry.</summary>
     public bool Finished { get; private set; }
 
@@ -616,9 +619,10 @@ public sealed class Game
     /// <param name="width">Szerokość okna, piksele.</param>
     /// <param name="height">Wysokość okna, piksele.</param>
     public void Frame(
-        float seconds, in Controls controls, int width, int height)
+        float seconds, Controls controls, int width, int height)
     {
         seconds = MathF.Min(seconds, LongestFrame);
+        controls = Touch?.AddTo(controls, seconds) ?? controls;
         notice.Left -= seconds;
         ui.Begin(controls, seconds);
         ContinueJoining();
@@ -670,7 +674,8 @@ public sealed class Game
     void Steer(float seconds, in Controls controls)
     {
         double change = controls.Throttle * seconds * ThrottleSpeed;
-        throttle = Math.Clamp(throttle + change, 0, 1);
+        throttle = Math.Clamp(
+            (controls.ThrottleAt ?? throttle) + change, 0, 1);
         if (ship.Crashed)
         {
             crashAge += seconds;
@@ -759,6 +764,7 @@ public sealed class Game
             wakeChanged ? wake.Texels : default,
             drawn);
         DrawInterface(view);
+        Touch?.Draw(ui, screen == Screen.Flight && !ship.Crashed, throttle);
         if (notice.Left > 0)
             ui.Text(
                 notice.Text, ui.Width / 2, 96, 9.5f, Palette.Light,

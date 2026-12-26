@@ -18,7 +18,7 @@ public static partial class SelfCheck
     /// <returns>Kod wyjścia procesu: 0, gdy wszystko przeszło.</returns>
     public static int Run(string modsFolder, string? only = null)
     {
-        Console.OutputEncoding = Encoding.UTF8;
+        if (!OperatingSystem.IsIOS()) Console.OutputEncoding = Encoding.UTF8;
         Content core = Content.Load(modsFolder);
         (string Name, Action Check)[] groups =
         [
@@ -38,6 +38,7 @@ public static partial class SelfCheck
             ("gaz", () => CheckGas(core)),
             ("niebo", () => CheckSky(core)),
             ("muzyka", () => CheckMusic(core)),
+            ("dotyk", CheckTouch),
         ];
         var chosen = groups.Where(g => only == null || g.Name == only)
             .ToArray();

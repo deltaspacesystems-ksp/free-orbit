@@ -1,3 +1,4 @@
+using Kosmos.Interface;
 using Kosmos.Rendering;
 using Kosmos.Sound;
 
@@ -17,6 +18,9 @@ public interface IWindow : IDisposable
 
     /// <summary>To, co robi gracz; wypełnia je okno.</summary>
     PlayerInput Input { get; }
+
+    /// <summary>Przyrządy do dotyku; null = gra się klawiaturą.</summary>
+    TouchPad? Touch => null;
 
     /// <summary>Uruchamia Vulkana rysującego w tym oknie.</summary>
     Renderer CreateRenderer();

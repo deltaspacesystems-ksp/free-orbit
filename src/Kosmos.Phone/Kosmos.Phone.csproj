@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Gra na iPhone'a: biblioteka bez JIT, którą uruchamia powloka/main.m.
+       Buduje ją zbuduj.sh, tylko na macOS. -->
+  <PropertyGroup>
+    <AssemblyName>Kosmos</AssemblyName>
+    <RootNamespace>Kosmos.Phone</RootNamespace>
+    <RuntimeIdentifiers
+      >ios-arm64;iossimulator-arm64</RuntimeIdentifiers>
+    <PublishAot>true</PublishAot>
+    <NativeLib>Shared</NativeLib>
+    <SelfContained>true</SelfContained>
+    <!-- Bez tego SDK szuka środowiska iOS w dodatku Xamarina. -->
+    <PublishAotUsingRuntimePack>true</PublishAotUsingRuntimePack>
+    <StripSymbols>true</StripSymbols>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Kosmos.Core\Kosmos.Core.csproj" />
+  </ItemGroup>
+  <!-- PhoneLibraries to folder z MoltenVK i ImGui dla tego samego systemu. -->
+  <ItemGroup Condition="'$(PhoneLibraries)' != ''">
+    <DirectPInvoke Include="vulkan-1;kosmosgui;AudioToolbox" />
+    <NativeLibrary Include="$(PhoneLibraries)/libMoltenVK.a" />
+    <NativeLibrary Include="$(PhoneLibraries)/libkosmosgui.a" />
+    <LinkerArg Include="-framework Metal -framework QuartzCore" />
+    <LinkerArg Include="-framework IOSurface -framework CoreGraphics" />
+    <LinkerArg Include="-framework UIKit -framework Foundation" />
+    <LinkerArg Include="-framework AudioToolbox -lc++" />
+  </ItemGroup>
+</Project>

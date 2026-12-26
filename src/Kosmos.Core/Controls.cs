@@ -85,6 +85,9 @@ public readonly record struct Controls
     /// <summary>Zmiana ciągu, od -1 do 1.</summary>
     public float Throttle { get; init; }
 
+    /// <summary>Ciąg ustawiony wprost, 0..1; brak = bez zmian.</summary>
+    public float? ThrottleAt { get; init; }
+
     /// <summary>Przeciągnięcie kamery w prawo, piksele.</summary>
     public float DragX { get; init; }
 

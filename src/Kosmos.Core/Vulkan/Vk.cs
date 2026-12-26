@@ -28,6 +28,10 @@ static unsafe class Vk
         nint instance, uint* count, nint* devices);
 
     [DllImport(Library)]
+    public static extern void vkGetPhysicalDeviceFeatures(
+        nint physicalDevice, uint* features);
+
+    [DllImport(Library)]
     public static extern void vkGetPhysicalDeviceProperties(
         nint physicalDevice, byte* properties);
 

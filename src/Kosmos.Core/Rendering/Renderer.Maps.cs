@@ -24,6 +24,13 @@ public sealed unsafe partial class Renderer
     // Tyle bajtów mapy na klatkę karta przyjmuje bez widocznego zacięcia.
     const int CopiedPerFrame = 8 << 20;
 
+    // Karta bez formatów BC, jak w iPhonie, dostaje zwykłe piksele. Zajmują
+    // cztery do ośmiu razy więcej, więc największe mapy by się nie zmieściły.
+    const int LargestUnpacked = 2048;
+
+    // Czy karta zna formaty BC1 i BC3; ustawia CreateDevice.
+    bool knowsBlocks;
+
     // Mapa schodzi do mniejszej dopiero, gdy jest dużo za dokładna. Inaczej
     // na granicy odległości wczytywałaby się w kółko.
     const double TooDetailed = 2;
@@ -181,12 +188,10 @@ public sealed unsafe partial class Renderer
                 if (MapOf(surface, kind) is not { } map
                     || broken.Contains(map)) continue;
                 int now = slot.Maps[kind]?.Size ?? 0;
-                int size = now == 0
-                    ? map.SizeFor(0)
-                    : map.SizeFor(slot.Wanted);
+                int size = SizeOnCard(map, now == 0 ? 0 : slot.Wanted);
                 double urgent = now == 0 ? double.MaxValue
                     : size > now ? slot.Wanted / now
-                    : map.SizeFor(slot.Wanted * TooDetailed) < now ? 1e-3
+                    : SizeOnCard(map, slot.Wanted * TooDetailed) < now ? 1e-3
                     : 0;
                 if (urgent <= mostUrgent) continue;
                 (best, mostUrgent) = ((slot, kind, size), urgent);
@@ -194,6 +199,12 @@ public sealed unsafe partial class Renderer
         }
         return best;
     }
+
+    bool IsUnpacked(SurfaceMap map) => !knowsBlocks
+        && map.Kind is MapKind.Color or MapKind.Clouds;
+
+    int SizeOnCard(SurfaceMap map, double wanted) => Math.Min(
+        map.SizeFor(wanted), IsUnpacked(map) ? LargestUnpacked : int.MaxValue);
 
     void StartLoading((MapSlot Slot, int Kind, int Size) next)
     {
@@ -225,19 +236,25 @@ public sealed unsafe partial class Renderer
     MapUpload LoadMap(
         MapSlot slot, Surface surface, int kind, SurfaceMap map, int size)
     {
-        var (buffer, memory, mapped) =
-            CreateBuffer(map.BytesFrom(size), BufferUsage.TransferSource);
-        map.Read(size, mapped);
-        var (copies, bytes) = DescribeCopies(
-            size,
-            [
-                .. Enumerable.Range(0, map.LevelsFrom(size))
-                    .Select(level => map.FaceBytes(size >> level)),
-            ]);
+        bool unpacked = IsUnpacked(map);
+        int[] faceBytes =
+        [
+            .. Enumerable.Range(0, map.LevelsFrom(size))
+                .Select(level => unpacked
+                    ? (size >> level) * (size >> level) * 4
+                    : map.FaceBytes(size >> level)),
+        ];
+        var (buffer, memory, mapped) = CreateBuffer(
+            faceBytes.Sum() * (int)CubeFaces, BufferUsage.TransferSource);
+        if (unpacked) ReadUnpacked(map, size, faceBytes, mapped);
+        else map.Read(size, mapped);
+        var (copies, bytes) = DescribeCopies(size, faceBytes);
         Format format = map.Kind switch
         {
-            MapKind.Color  => Format.Bc1RgbSrgb,
-            MapKind.Clouds => Format.Bc3RgbaUnorm,
+            MapKind.Color when unpacked  => Format.R8G8B8A8Srgb,
+            MapKind.Clouds when unpacked => Format.R8G8B8A8Unorm,
+            MapKind.Color                => Format.Bc1RgbSrgb,
+            MapKind.Clouds               => Format.Bc3RgbaUnorm,
             _              => Format.R16Unorm,
         };
         return new()
@@ -251,6 +268,25 @@ public sealed unsafe partial class Renderer
             Copies  = copies,
             Bytes   = bytes,
         };
+    }
+
+    static void ReadUnpacked(
+        SurfaceMap map, int size, int[] faceBytes, nint target)
+    {
+        var blocks = new byte[map.BytesFrom(size)];
+        fixed (byte* start = blocks) map.Read(size, (nint)start);
+        int from = 0;
+        var to = (byte*)target;
+        for (int level = 0; level < faceBytes.Length; level++)
+            for (int face = 0; face < CubeFaces; face++)
+            {
+                int side = size >> level, packed = map.FaceBytes(side);
+                BlockDecoder.Decode(
+                    blocks.AsSpan(from, packed), map.Kind == MapKind.Clouds,
+                    side, new(to, faceBytes[level]));
+                from += packed;
+                to += faceBytes[level];
+            }
     }
 
     // Przesyła mapę po kawałku na klatkę, a po ostatnim ją podmienia.

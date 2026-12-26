@@ -104,6 +104,9 @@ public sealed class PlayerInput
     /// <summary>Obrót kółka w ząbkach, dodatni przybliża.</summary>
     public void Scroll(float notches) => zoom += notches;
 
+    /// <summary>Polecenie spoza klawiatury, na przykład z dotyku.</summary>
+    public void Order(Command command) => commands.Enqueue(command);
+
     /// <summary>Wyjmuje następne polecenie, jeśli jest.</summary>
     public bool TryTakeCommand(out Command command) =>
         commands.TryDequeue(out command);
