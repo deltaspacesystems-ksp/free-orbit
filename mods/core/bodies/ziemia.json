@@ -66,7 +66,7 @@
     "bottom": 1300,
     "top": 12000,             // tu kończą się burze; zwykłe chmury są dużo niższe
     "coverage": 0.42,
-    "extinction": 0.0075,
+    "extinction": 0.014,
     "cirrus": 0.3,
     "bands": 0.6              // chmurny równik, pogodne pustynie, sztormy około 60 stopni
   }

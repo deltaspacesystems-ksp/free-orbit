@@ -13,10 +13,22 @@ const int LIGHT_STEPS = 6;
 const float DIM = 0.45;         // tyle przechodzi tam, gdzie zaczyna się głąb
 // O ile mocniej chmura zatrzymuje światło gwiazdy niż wzrok: brzegi są
 // wtedy miękkie, a kłęby nadal rzucają na siebie wyraźne cienie.
-const float SHADED = 2.0;
+const float SHADED = 3.0;
 const float THICKEST_STEP = 0.55;
-// Pełna biel razi i gubi kłęby, więc klisza dostaje trochę mniej.
-const float CLOUD_SHINE = 0.37;
+// Jak szybko chmura pochłania światło, które w niej błądzi, i ile go jest.
+// Ubywa go powoli, ale bez końca: strona od słońca przechodzi w cień
+// łagodnie, zamiast świecić cała jednakowo.
+const float WANDER_LOSS = 1.3;
+const float WANDER_SHINE = 2.5;
+const float CLOUD_SKY = 0.22;   // tyle nieba widzi przeciętny brzeg chmury
+
+// Światło gwiazdy, które doszło przez grubość optyczną depth i skręciło
+// w stronę kamery: raz odbite oraz błądzące.
+float cloudGlow(float depth, float turn) {
+    float wandered = WANDER_SHINE / (1.0 + WANDER_LOSS * depth)
+        * mix(henyey(-0.15, turn), henyey(0.35, turn), 0.6);
+    return 0.5 * exp(-depth) * mieGlow(turn) + wandered;
+}
 
 // Rozmiar piksela chmur w odległości at, m. Jedna klatka ma niższą
 // rozdzielczość niż reszta sceny.
@@ -198,14 +210,10 @@ Medium marchClouds(
         // Niebo świeci z góry i zagląda do szczelin tym słabiej, im głębiej.
         // Chmura miesza jego barwy, więc jej cienie są tylko sinawe.
         vec3 sky = grayed(skyLight(body, sunHeight), 0.75)
-            * open * mix(0.72, 0.55, depthInside);
+            * open * CLOUD_SKY * mix(1.3, 0.6, depthInside);
         // Grunt odbija część światła z powrotem na podstawę.
         vec3 bounced = star * 0.04 * max(sunHeight, 0.0) * (1.0 - level);
-        // Na rzadkim brzegu światło ucieka, zamiast błądzić, więc jest
-        // ciemniejszy od środka. Liczy się głębokość w gładkiej bryle:
-        // z rozwianej wyszłyby plamy.
-        vec3 light = star * CLOUD_SHINE * mediumGlow(depth, turn)
-                * mix(0.78, 1.0, depthInside)
+        vec3 light = star * cloudGlow(depth, turn)
             + sky + bounced
             + flashLight(ray * at);
 

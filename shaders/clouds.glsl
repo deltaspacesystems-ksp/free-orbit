@@ -406,8 +406,8 @@ const float WARPED = 700.0;             // m, jak mocno wir gnie chmurę
 
 // Na jakiej drodze w głąb gęstość rośnie do pełnej, m: kłęby mają wyraźny
 // brzeg, a strzępy i spód rozmyty.
-const float CRISP = 65.0;
-const float RAGGED = 110.0;
+const float CRISP = 150.0;
+const float RAGGED = 260.0;
 
 // Gęstość typów względem małego cumulusa.
 const float TALL_DENSITY = 0.8;
@@ -476,13 +476,14 @@ float lowClouds(
     vec3 warp = vec3(stirred.b, stirred.a, stirred.b - stirred.a);
     if (weather.coverage > 0.0) {
         vec2 shape = cloudShape(
-            onFace(q + WARPED * warp), up * squeezed, smoothstep(0.35, 0.65, weather.tall));
+            onFace(q + WARPED * warp), up * squeezed,
+            smoothstep(0.35, 0.65, weather.tall));
         inside = shape.x / mix(1.0, squeezed, 0.6)
             + cloudLift(weather.coverage);
         cloudSky = shape.y;
     }
     float tower = stormNear
-        ? stormTower(weather, q + 3.0 * WARPED * warp, level, pixel) : inside;
+        ? stormTower(weather, q + WARPED * warp, level, pixel) : inside;
     bool towering = tower > inside;
     if (towering) {
         inside = tower;
@@ -492,7 +493,7 @@ float lowClouds(
     inside = min(inside, 1.6 * up - 25.0);
     // Im większa chmura, tym większe jej kłęby.
     float scale = towering ? 1.5 : 1.0;
-    float reach = LUMPS_REACH * scale + (towering ? 250.0 : 0.0);
+    float reach = LUMPS_REACH * scale + (towering ? 450.0 : 0.0);
     if (inside < -reach) {
         cloudGap = -inside - reach;
         return haze;
@@ -503,7 +504,7 @@ float lowClouds(
         * (1.0 - 0.7 * weather.layered);
     vec3 bent = q + 420.0 * warp;
     // Wieża nie ma kształtu z symulacji, więc strzępią ją większe wiry.
-    if (towering) inside += 420.0 * fractalNoise(bent, 1300.0, 3, pixel);
+    if (towering) inside += 700.0 * fractalNoise(bent, 2900.0, 4, pixel);
     inside += scale * cloudLumps(bent / scale, pixel / scale, puffy, detailed)
         * smoothstep(0.0, 200.0, up) * mix(1.0, 0.9, weather.layered);
     if (inside <= 0.0) return haze;
@@ -518,7 +519,9 @@ float lowClouds(
         RAGGED, CRISP, clamp(puffy + 2.0 * stirred.b, 0.0, 1.0));
     // Wieża jest większa i dalej, a ostry brzeg robił z niej skałę.
     if (towering) skin *= 2.0 * scale;
+    // Brzeg to rzadka mgła, która gęstnieje coraz szybciej.
     float filled = clamp(inside / max(skin, 1.5 * pixel), 0.0, 1.0);
+    filled *= 0.35 + 0.65 * filled;
     return mix(filled * water, haze, merged);
 }
 
