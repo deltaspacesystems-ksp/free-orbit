@@ -1,0 +1,37 @@
+# Wystawia dla LiveContainera IPA z wybranego, gotowego już przebiegu. Służy
+# też do powrotu do starszej wersji.
+name: Wydaj IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Numer przebiegu iPhone'a z adresu jego strony
+        required: true
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  wydanie:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
+        run: |
+          gh run download "$RUN" -n FreeOrbit-ipa -D wynik
+          version=$(unzip -p wynik/FreeOrbit.ipa \
+              Payload/FreeOrbit.app/Info.plist > Info.plist &&
+              python3 -c 'import plistlib
+          with open("Info.plist", "rb") as file:
+              print(plistlib.load(file)["CFBundleShortVersionString"])')
+          commit=$(gh run view "$RUN" --json headSha --jq .headSha)
+          sh src/Kosmos.Phone/wydaj.sh wynik/FreeOrbit.ipa "$version" \
+              "$GITHUB_REPOSITORY" "$commit"

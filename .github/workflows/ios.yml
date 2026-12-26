@@ -62,13 +62,8 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
-      - name: Próba na macOS
-        run: sh src/Kosmos.Phone/zbuduj.sh macosx wynik/molten wynik/mac
-
-      - name: Testy i zdjęcia
-        run: >-
-          sh src/Kosmos.Phone/sprawdz.sh
-          wynik/sim wynik/mac wynik/obrazy
+      - name: Testy
+        run: sh src/Kosmos.Phone/sprawdz.sh wynik/sim wynik/obrazy
 
       - name: Wydanie
         if: github.ref == 'refs/heads/main'
@@ -77,6 +72,12 @@ jobs:
         run: >-
           sh src/Kosmos.Phone/wydaj.sh
           wynik/ipa/FreeOrbit.ipa "$APP_VERSION" "$GITHUB_REPOSITORY"
+
+      - name: Próba na macOS
+        run: sh src/Kosmos.Phone/zbuduj.sh macosx wynik/molten wynik/mac
+
+      - name: Zdjęcia
+        run: sh src/Kosmos.Phone/zdjecia.sh wynik/mac wynik/obrazy
 
       - uses: actions/upload-artifact@v4
         if: always()

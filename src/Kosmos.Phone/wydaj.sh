@@ -1,5 +1,5 @@
 #!/bin/sh
-# wydaj.sh <plik IPA> <wersja> <właściciel/repozytorium>
+# wydaj.sh <plik IPA> <wersja> <właściciel/repozytorium> [commit]
 # Wystawia IPA i źródło dla LiveContainera, AltStore i SideStore pod stałym
 # adresem w wydaniu "iphone". Wersja musi być ta sama co w Info.plist.
 set -e
@@ -9,7 +9,7 @@ source=$(dirname "$ipa")/source.json
 
 jq -n --arg version "$version" --arg files "$files" --arg repo "$repo" \
     --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-    --arg changes "$(git log -1 --format=%s)" \
+    --arg changes "$(git log -1 --format=%s "${4:-HEAD}")" \
     --argjson size "$(wc -c < "$ipa")" '
     "https://raw.githubusercontent.com/\($repo)/main" as $raw |
     "\($raw)/src/Kosmos.Phone/powloka/ikona.png" as $icon |

@@ -92,7 +92,11 @@ float shockLight(float way, float across) {
     float worn = 1.0 + 0.30 * cell;
     float light = 0.0;
     // Rozmyte sąsiednie diamenty zachodzą na siebie.
-    for (float i = max(floor(cell) - 1.0, 0.0); i <= floor(cell) + 1.0; i++) {
+    // Licznik jest całkowity, bo przy ogromnym cell dodanie 1 do ułamka nic
+    // nie zmienia i pętla wieszałaby kartę.
+    for (int k = -1; k <= 1; k++) {
+        float i = floor(cell) + float(k);
+        if (i < 0.0) continue;
         float along = cell - i - 0.75;
         float glow = along / ((along < 0.0 ? 0.13 : 0.34) * worn);
         float side = across / mix(0.42, 0.20, clamp(along + 0.3, 0.0, 1.0));
