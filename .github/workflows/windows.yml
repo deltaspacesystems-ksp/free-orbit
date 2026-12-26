@@ -1,0 +1,55 @@
+# Buduje natywną wersję na Windows i uruchamia jej testy. Folder z grą jest
+# do pobrania na stronie przebiegu, w części Artifacts.
+name: Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - src/**
+      - shaders/**
+      - mods/**
+      - .github/workflows/windows.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+
+jobs:
+  gra:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Budowanie
+        run: |
+          $env:PATH += ";${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
+          dotnet publish src/Kosmos.Windows -c Release -r win-x64 -o wynik/FreeOrbit
+
+      # Gra nie jest programem konsolowym, więc trzeba na nią poczekać.
+      - name: Testy
+        run: |
+          $game = Start-Process wynik/FreeOrbit/FreeOrbit.exe --test -Wait `
+              -PassThru -NoNewWindow -RedirectStandardOutput testy.txt
+          Get-Content testy.txt -Encoding utf8
+          exit $game.ExitCode
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FreeOrbit-windows
+          path: wynik/FreeOrbit
+          compression-level: 1
+          if-no-files-found: error

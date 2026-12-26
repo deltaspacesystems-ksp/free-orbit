@@ -34,6 +34,10 @@ sealed class FlightScreen(
     readonly record struct Figure(
         string Label, string Value, string Note = "", bool Alarm = false);
 
+    static string StartHint => OperatingSystem.IsIOS()
+        ? "Suwak po prawej odpala silnik, drążek steruje"
+        : "Z odpala silnik, W A S D steruje";
+
     readonly NavigationBall ball = new(ui);
 
     /// <summary>Rysuje przyrządy.</summary>
@@ -147,7 +151,7 @@ sealed class FlightScreen(
         (string text, Vector4 color) = Overheating(craft)
             ? ("Poszycie się przegrzewa, ustaw się bokiem", Palette.Signal)
             : craft.Landed && !craft.Burning
-                ? ("Z odpala silnik, W A S D steruje", Palette.Light)
+                ? (StartHint, Palette.Light)
                 : ("", default);
         ui.Text(
             text, ui.Width / 2, Margin + 1, 9.5f, color, Align.Center,

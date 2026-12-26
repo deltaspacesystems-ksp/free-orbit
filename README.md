@@ -112,6 +112,9 @@ dotnet publish src/Kosmos.Windows -c Release -r win-x64
 
 Pierwsza linia jest potrzebna, bo skrypt Visual Studio szuka tam `vswhere`.
 
+To samo robi GitHub po każdej zmianie (`.github/workflows/windows.yml`), razem
+z testami; gotowy folder jest na stronie przebiegu w części Artifacts.
+
 Linux, uruchomione pod Linuksem (wymagania na początku skryptu):
 
 ```sh
