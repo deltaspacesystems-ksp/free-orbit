@@ -1,6 +1,7 @@
 #!/bin/sh
-# zbuduj.sh <iphoneos|iphonesimulator> <folder z MoltenVK> <folder wyjściowy>
+# zbuduj.sh <iphoneos|iphonesimulator|macosx> <folder z MoltenVK> <wynik>
 # Składa Free Orbit.app, a dla telefonu także niepodpisany plik IPA.
+# Dla macosx robi sam program do --proba, patrz powloka/proba.m.
 # Działa tylko na macOS z Xcode i .NET 10. Podpis nadaje program, którym
 # plik wgrywa się na telefon.
 set -e
@@ -14,6 +15,10 @@ case $sdk in
     iphonesimulator)
         rid=iossimulator-arm64 target=arm64-apple-ios$oldest-simulator
         slice=ios-arm64_x86_64-simulator ;;
+    macosx)
+        oldest=13.0
+        rid=osx-arm64 target=arm64-apple-macos$oldest
+        slice=macos-arm64_x86_64 ;;
     *)  echo "Nie znam systemu $sdk" >&2; exit 1 ;;
 esac
 mkdir -p "$out/biblioteki"
@@ -27,6 +32,16 @@ cp "$(find "$molten" -path "*$slice/libMoltenVK.a" | head -1)" "$libraries/"
 dotnet publish "$here/Kosmos.Phone.csproj" -c Release -r $rid \
     -p:PhoneLibraries="$libraries" -p:AppleMinOSVersion=$oldest \
     -o "$out/biblioteka"
+
+if [ "$sdk" = macosx ]
+then
+    xcrun clang -target $target -fobjc-arc -fmodules -Wall \
+        "$here/powloka/proba.m" "$out/biblioteka/Kosmos.dylib" \
+        -framework Foundation -framework QuartzCore \
+        -Wl,-rpath,@executable_path -o "$out/biblioteka/proba"
+    ln -sfn "$(cd "$root" && pwd)/mods" "$out/biblioteka/mods"
+    exit
+fi
 
 app="$out/Payload/FreeOrbit.app"
 rm -rf "$out/Payload"

@@ -60,8 +60,13 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
-      - name: Testy w symulatorze
-        run: sh src/Kosmos.Phone/sprawdz.sh wynik/sim wynik/obrazy
+      - name: Próba na macOS
+        run: sh src/Kosmos.Phone/zbuduj.sh macosx wynik/molten wynik/mac
+
+      - name: Testy i zdjęcia
+        run: >-
+          sh src/Kosmos.Phone/sprawdz.sh
+          wynik/sim wynik/mac wynik/obrazy
 
       - uses: actions/upload-artifact@v4
         if: always()

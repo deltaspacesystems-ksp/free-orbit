@@ -1,9 +1,8 @@
 #!/bin/sh
-# sprawdz.sh <folder z zbuduj.sh> <folder na obrazy>: testy gry w symulatorze,
-# a potem zdjęcia działającej gry.
+# sprawdz.sh <wynik iphonesimulator> <wynik macosx> <folder na obrazy>:
+# testy gry w symulatorze, a potem jej zdjęcia z karty Apple tego komputera.
 set -e
-app=$1/Payload/FreeOrbit.app pictures=$2
-name=space.delta.freeorbit
+app=$1/Payload/FreeOrbit.app mac=$2 pictures=$3
 mkdir -p "$pictures"
 phone=$(xcrun simctl list devices available |
     sed -n 's/^ *iPhone.*(\([0-9A-F-]\{36\}\)).*/\1/p' | head -1)
@@ -14,14 +13,19 @@ xcrun simctl spawn "$phone" "$(cd "$app" && pwd)/FreeOrbit" --test 2>&1 |
     tee "$pictures/testy.txt"
 grep -q "Wszystko OK" "$pictures/testy.txt"
 
-xcrun simctl install "$phone" "$app"
-xcrun simctl launch --console-pty "$phone" $name \
-    > "$pictures/gra.txt" 2>&1 &
-for second in 20 40 60
-do
-    sleep 20
-    xcrun simctl io "$phone" screenshot "$pictures/po-$second-s.png"
-done
-xcrun simctl terminate "$phone" $name || true
-cat "$pictures/gra.txt"
 xcrun simctl shutdown "$phone"
+
+photograph() {
+    name=$1 start=$2
+    shift 2
+    "$mac/biblioteka/proba" --dotyk --proba "$start" "$@" \
+        --zrzuty "$pictures/$name" 2>&1 | grep -v "mvk-info\|^.VK_"
+    for picture in "$pictures/$name"/*.bmp
+    do
+        sips -s format png "$picture" --out "${picture%.bmp}.png" >/dev/null
+        rm "$picture"
+    done
+}
+photograph start 0,0,90,2,0 --kadr 150,8,120,2
+photograph orbita 400,7700,0,2,0 --kadr 160,22,72,2
+photograph ciag 3,300,90,2,0 --ciag --kadr 100,5,150,2
