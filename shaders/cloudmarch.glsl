@@ -13,10 +13,10 @@ const int LIGHT_STEPS = 6;
 const float DIM = 0.45;         // tyle przechodzi tam, gdzie zaczyna się głąb
 // O ile mocniej chmura zatrzymuje światło gwiazdy niż wzrok: brzegi są
 // wtedy miękkie, a kłęby nadal rzucają na siebie wyraźne cienie.
-const float SHADED = 2.6;
+const float SHADED = 2.0;
 const float THICKEST_STEP = 0.55;
 // Pełna biel razi i gubi kłęby, więc klisza dostaje trochę mniej.
-const float CLOUD_SHINE = 0.66;
+const float CLOUD_SHINE = 0.37;
 
 // Rozmiar piksela chmur w odległości at, m. Jedna klatka ma niższą
 // rozdzielczość niż reszta sceny.
@@ -198,14 +198,14 @@ Medium marchClouds(
         // Niebo świeci z góry i zagląda do szczelin tym słabiej, im głębiej.
         // Chmura miesza jego barwy, więc jej cienie są tylko sinawe.
         vec3 sky = grayed(skyLight(body, sunHeight), 0.75)
-            * open * mix(0.85, 0.45, depthInside);
+            * open * mix(0.72, 0.55, depthInside);
         // Grunt odbija część światła z powrotem na podstawę.
         vec3 bounced = star * 0.04 * max(sunHeight, 0.0) * (1.0 - level);
         // Na rzadkim brzegu światło ucieka, zamiast błądzić, więc jest
         // ciemniejszy od środka. Liczy się głębokość w gładkiej bryle:
         // z rozwianej wyszłyby plamy.
         vec3 light = star * CLOUD_SHINE * mediumGlow(depth, turn)
-                * mix(0.62, 1.10, depthInside)
+                * mix(0.78, 1.0, depthInside)
             + sky + bounced
             + flashLight(ray * at);
 
