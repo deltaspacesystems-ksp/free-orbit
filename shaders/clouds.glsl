@@ -305,7 +305,10 @@ const float TOWER[9] = float[](
     4600.0, 5600.0, 5400.0, 4900.0, 4700.0, 5000.0, 5200.0, 3900.0, 0.0);
 
 // O tyle najdalej kłęby wystają poza zarys, m. Mniej ucinałoby je równo.
-const float TOWER_LUMPS = 4500.0;
+const float TOWER_LUMPS = 3300.0;
+// A tyle, m, dokładają do brzegu wieży kłęby z symulacji.
+const float STORM_ROUGH = 800.0;
+const float STORM_FILLED = 180.0;       // m, żeby w wieży nie było dziur
 
 // Odległość od brzegu wieży, m, dodatnia w środku.
 float stormTower(Weather weather, vec3 q, float level, float pixel) {
@@ -317,12 +320,55 @@ float stormTower(Weather weather, vec3 q, float level, float pixel) {
     vec2 place = stormPlace(weather, q);
     place.x -= STORM_LEAN * level * level;
     float apart = length(place);
-    if (apart > radius + TOWER_LUMPS) return -FIELD_REACH;
+    float outside = apart - radius - TOWER_LUMPS;
+    if (outside > 0.0) return -STORM_ROUGH - 0.3 * outside;
     // Wieża to kilka zrośniętych kłębów, a nie walec.
-    float lumps = 5200.0 * (cloudNoise(TURNED * q / 11000.0).r - 0.5)
-        + 2600.0 * (faded(
-            cloudNoise(TILTED * q / 4700.0).r, 0.5, 2300.0, pixel) - 0.5);
-    return 0.7 * (radius - apart + lumps);
+    float lumps = 5200.0 * (cloudNoise(TURNED * q / 14000.0).r - 0.5)
+        + 1400.0 * (faded(
+            cloudNoise(TILTED * q / 5900.0).r, 0.5, 2300.0, pixel) - 0.5);
+    return 0.5 * (radius - apart + lumps);
+}
+
+// Kłęby wieży z tej samej symulacji co zwykłe chmury, tylko większe: x to
+// odległość od brzegu, m, a y światło nieba. Pole jest niższe od burzy,
+// więc jego środek powtarza się w górę na przemian prosto i odwrócony,
+// a skos sprawia, że kolejne piętra nie stoją równo nad sobą.
+const float STORM_SCALE = 1.8;
+const vec2 STORM_SLICE = vec2(500.0, 2100.0);   // m, wysokość w polu
+const vec2 STORM_SMALL = vec2(300.0, 1300.0);
+
+// Wysokość w wycinku slice pola, który powtarza się w górę, m.
+float foldedHeight(float up, vec2 slice) {
+    float tall = slice.y - slice.x;
+    float floors = up / tall;
+    return slice.x + tall * abs(floors - 2.0 * floor(0.5 * floors + 0.5));
+}
+
+vec2 stormShape(vec3 q, float up) {
+    vec2 place = onFace(q);
+    vec2 large = fieldAt(
+        place / STORM_SCALE + vec2(0.9, 0.5) * up,
+        foldedHeight(up / STORM_SCALE, STORM_SLICE), 1.0);
+    // Pole zna odległości tylko do 300 m od brzegu, a głębiej jest płaskie.
+    // Bez mniejszych kłębów na dużych byłyby tam gładkie połacie. Są z dwóch
+    // miejsc naraz, bo w jednym jest za dużo czystego nieba.
+    vec2 small = fieldAt(
+        place * 0.9 - vec2(0.6, 1.0) * up,
+        foldedHeight(up, STORM_SMALL), 0.0);
+    vec2 other = fieldAt(
+        place.yx * 0.9 + vec2(5300.0 + up, 2900.0 - 0.7 * up),
+        foldedHeight(up + 700.0, STORM_SMALL), 0.0);
+    if (other.x > small.x) small = other;
+    return vec2(
+        0.6 * STORM_SCALE * large.x + 1.1 * small.x,
+        large.y * mix(0.55, 1.0, small.y));
+}
+
+// Większa z dwóch odległości, ale bez ostrej fugi tam, gdzie się spotykają.
+float joined(float a, float b) {
+    const float wide = 500.0;       // m
+    float near = max(wide - abs(a - b), 0.0) / wide;
+    return max(a, b) + near * near * wide * 0.25;
 }
 
 // Wysokość szczytu chmur nad ich podstawą, 0..1 grubości warstwy.
@@ -482,18 +528,27 @@ float lowClouds(
             + cloudLift(weather.coverage);
         cloudSky = shape.y;
     }
-    float tower = stormNear
-        ? stormTower(weather, q + WARPED * warp, level, pixel) : inside;
-    bool towering = tower > inside;
-    if (towering) {
-        inside = tower;
-        cloudSky = mix(0.35, 1.0, smoothstep(700.0, 0.0, tower));
+    bool towering = false;
+    if (stormNear) {
+        float tower = stormTower(weather, q, level, pixel);
+        // Głęboko w środku kłęby już nic nie zmienią.
+        if (abs(tower) < STORM_ROUGH) {
+            vec2 shape = stormShape(q + WARPED * warp, up);
+            float open = shape.y
+                * mix(0.4, 1.0, smoothstep(STORM_ROUGH, -200.0, tower));
+            tower += shape.x + STORM_FILLED;
+            if (tower > inside) cloudSky = open;
+        } else if (tower > inside) {
+            cloudSky = 0.2;
+        }
+        towering = tower > inside;
+        inside = joined(tower, inside);
     }
     // Para skrapla się na jednej wysokości, więc podstawa jest płaska.
     inside = min(inside, 1.6 * up - 25.0);
     // Im większa chmura, tym większe jej kłęby.
     float scale = towering ? 1.5 : 1.0;
-    float reach = LUMPS_REACH * scale + (towering ? 450.0 : 0.0);
+    float reach = LUMPS_REACH * scale;
     if (inside < -reach) {
         cloudGap = -inside - reach;
         return haze;
@@ -503,8 +558,6 @@ float lowClouds(
     float puffy = smoothstep(60.0, 500.0, up)
         * (1.0 - 0.7 * weather.layered);
     vec3 bent = q + 420.0 * warp;
-    // Wieża nie ma kształtu z symulacji, więc strzępią ją większe wiry.
-    if (towering) inside += 700.0 * fractalNoise(bent, 2900.0, 4, pixel);
     inside += scale * cloudLumps(bent / scale, pixel / scale, puffy, detailed)
         * smoothstep(0.0, 200.0, up) * mix(1.0, 0.9, weather.layered);
     if (inside <= 0.0) return haze;
@@ -518,7 +571,7 @@ float lowClouds(
     float skin = mix(
         RAGGED, CRISP, clamp(puffy + 2.0 * stirred.b, 0.0, 1.0));
     // Wieża jest większa i dalej, a ostry brzeg robił z niej skałę.
-    if (towering) skin *= 2.0 * scale;
+    if (towering) skin *= 1.6 * scale;
     // Brzeg to rzadka mgła, która gęstnieje coraz szybciej.
     float filled = clamp(inside / max(skin, 1.5 * pixel), 0.0, 1.0);
     filled *= 0.35 + 0.65 * filled;

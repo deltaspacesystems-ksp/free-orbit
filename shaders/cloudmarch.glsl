@@ -213,7 +213,10 @@ Medium marchClouds(
             * open * CLOUD_SKY * mix(1.3, 0.6, depthInside);
         // Grunt odbija część światła z powrotem na podstawę.
         vec3 bounced = star * 0.04 * max(sunHeight, 0.0) * (1.0 - level);
-        vec3 light = star * cloudGlow(depth, turn)
+        // Burza jest tak wielka, że do jej szczelin wpada mało światła
+        // nawet od strony słońca.
+        float reached = mix(1.0, mix(0.45, 1.1, open), weather.storm);
+        vec3 light = star * reached * cloudGlow(depth, turn)
             + sky + bounced
             + flashLight(ray * at);
 
