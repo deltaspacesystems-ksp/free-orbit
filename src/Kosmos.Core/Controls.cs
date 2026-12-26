@@ -30,6 +30,9 @@ public enum Command
     /// <summary>Odrzuca pracujący człon.</summary>
     Stage,
 
+    /// <summary>Otwiera wszystkie spadochrony.</summary>
+    Chutes,
+
     /// <summary>Lot od nowa.</summary>
     Restart,
 

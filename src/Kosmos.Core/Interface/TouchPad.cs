@@ -18,7 +18,7 @@ public enum TouchPhase
 
 /// <summary>
 /// Sterowanie palcami. W locie na ekranie są drążek, obrót, ciąg i odrzucanie
-/// członu. Palec poza nimi klika interfejs i obraca kamerę, dwa przybliżają,
+/// członu, a w ostatnim członie spadochron. Palec poza nimi klika interfejs i obraca kamerę, dwa przybliżają,
 /// a przytrzymany pyta o część jak prawy przycisk myszy.
 /// </summary>
 /// <remarks>
@@ -47,6 +47,7 @@ public sealed class TouchPad(PlayerInput input)
         RollRight,
         Slider,
         Stage,
+        Chutes,
     }
 
     sealed class Finger(Part part, Vector2 place)
@@ -60,6 +61,7 @@ public sealed class TouchPad(PlayerInput input)
 
     readonly Dictionary<long, Finger> fingers = [];
     float width = 1240, height = 720, scale = 1, inset;
+    bool chutes;            // czy pokazać przycisk spadochronu
     float apart;            // odległość dwóch palców, piksele; 0 = nie ma
 
     /// <summary>Czy gracz pisze w polu tekstowym.</summary>
@@ -76,6 +78,8 @@ public sealed class TouchPad(PlayerInput input)
 
     Vector2 StageCenter =>
         new(width - Margin - SliderWidth - 62, height - 200);
+
+    Vector2 ChutesCenter => StageCenter - new Vector2(0, 84);
 
     Area Slider => new(
         width - Margin - SliderWidth, height - 128 - SliderHeight,
@@ -116,6 +120,7 @@ public sealed class TouchPad(PlayerInput input)
         Part part = Shown ? PartAt(InUnits(place)) : Part.Free;
         fingers[number] = new(part, place);
         if (part == Part.Stage) input.Order(Command.Stage);
+        if (part == Part.Chutes) input.Order(Command.Chutes);
         if (part != Part.Free) return;
         Finger[] free = Free;
         if (free.Length == 1)
@@ -173,6 +178,8 @@ public sealed class TouchPad(PlayerInput input)
             : Near(RollCenter(-1), ButtonRadius) ? Part.RollLeft
             : Near(RollCenter(1), ButtonRadius) ? Part.RollRight
             : Near(StageCenter, ButtonRadius * 1.3f) ? Part.Stage
+            : chutes && Near(ChutesCenter, ButtonRadius * 1.3f)
+                ? Part.Chutes
             : Slider.Inset(-10).Contains(place) ? Part.Slider
             : Part.Free;
     }
@@ -229,8 +236,13 @@ public sealed class TouchPad(PlayerInput input)
     }
 
     /// <summary>Rysuje przyrządy; poza lotem nie ma ich wcale.</summary>
-    internal void Draw(Ui ui, bool flying, double throttle)
+    /// <param name="ui">Interfejs, na którym rysuje.</param>
+    /// <param name="flying">Czy gracz steruje rakietą.</param>
+    /// <param name="throttle">Ciąg, 0 do 1.</param>
+    /// <param name="chutes">Czy jest jeszcze spadochron do otwarcia.</param>
+    internal void Draw(Ui ui, bool flying, double throttle, bool chutes)
     {
+        this.chutes = chutes;
         (width, height, scale, inset) =
             (ui.Width, ui.Height, ui.Scale, ui.Inset);
         Shown = flying;
@@ -261,6 +273,8 @@ public sealed class TouchPad(PlayerInput input)
             Palette.Light, Align.Center, shadow: 0.5f);
 
         Round(ui, StageCenter, Part.Stage, "Człon", 1.3f);
+        if (chutes)
+            Round(ui, ChutesCenter, Part.Chutes, "Spadochron", 1.3f);
 
         void Round(
             Ui on, Vector2 center, Part part, string label, float size = 1)
@@ -268,7 +282,8 @@ public sealed class TouchPad(PlayerInput input)
             bool held = On(part) != null;
             Ring(on, center, ButtonRadius * size, held ? rim : glass, rim);
             on.Text(
-                label, center.X, center.Y - 5, 9, Palette.Light,
+                label, center.X, center.Y - 5,
+                label.Length > 6 ? 7 : 9, Palette.Light,
                 Align.Center);
         }
     }

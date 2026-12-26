@@ -66,6 +66,7 @@ pokazuje w menu.
 | W S A D Q E | obrót rakiety |
 | Shift, Ctrl | więcej i mniej ciągu; Z pełny, X zero |
 | Spacja | odrzuca pracujący człon |
+| C | otwiera spadochrony (poniżej 250 m/s) |
 | 1 2 3 | trzymanie nosa: w stronę ruchu, przeciw niemu, pionowo |
 | , . | wolniejszy i szybszy czas |
 | M, Tab | mapa układu, następne ciało na środku |
@@ -73,8 +74,8 @@ pokazuje w menu.
 | Esc | pauza |
 
 Po najechaniu część rakiety dostaje obrys, a prawy przycisk otwiera jej menu.
-Na iPhonie są drążek, suwak ciągu i przycisk członu; dwa palce przybliżają,
-a przytrzymanie części to prawy przycisk. Dookoła wyspy z kamerą widać paliwo
+Na iPhonie są drążek, suwak ciągu i przycisk członu, a gdy zostanie
+ostatni człon, także spadochronu; dwa palce przybliżają, a przytrzymanie części to prawy przycisk. Dookoła wyspy z kamerą widać paliwo
 i prąd; rysuje je gra, bo systemowa wyspa działa tylko, gdy gra jest w tle.
 Można to wyłączyć w ustawieniach. Gdy gra muzyka z innego programu, wyspa jest
 dla niego, a muzyka gry milknie.

@@ -215,7 +215,7 @@ public sealed class Game
     {
         double full = rocket.DryMass + rocket.FuelMass;
         double speed =
-            rocket.ExhaustVelocity * Math.Log(full / rocket.DryMass);
+            rocket.SpeedFrom(rocket.Liquid.Fuel, rocket.Solid.Fuel);
         return new(
             rocket.Name,
             $"{full / 1000:F0} t",
@@ -479,6 +479,9 @@ public sealed class Game
             case Command.Stage when ship.Rocket.Next != null && !ship.Crashed:
                 stage = (byte)(ship.Dropped + 1);
                 break;
+            case Command.Chutes when !ship.Crashed:
+                foreach (PlacedPart chute in FoldedChutes) Toggle(chute);
+                break;
             case Command.WarpUp:
                 session.Wish = Warps.FirstOrDefault(
                     warp => warp > session.Wish, World.MaxWarp);
@@ -524,6 +527,15 @@ public sealed class Game
 
     void Toggle(PlacedPart part) =>
         switches ^= UInt128.One << part.Number;
+
+    // Złożyć je można tylko z menu części, żeby drugie dotknięcie w trakcie
+    // spadania niczego nie zepsuło.
+    PlacedPart[] FoldedChutes =>
+        [
+            .. ship.Rocket.Placed.Where(part =>
+                part.Type.OpenDrag > 0
+                && (switches >> part.Number & 1) == 0),
+        ];
 
     void ToggleHold(Attitude wanted) =>
         hold = hold == wanted ? Attitude.Free : wanted;
@@ -855,7 +867,8 @@ public sealed class Game
         // Na mapie palce mają panele, a ciąg zmienia łuk przy kuli.
         Touch?.Draw(
             ui, screen == Screen.Flight && !ship.Crashed && !mapOpen,
-            throttle);
+            throttle,
+            chutes: ship.Rocket.Next == null && FoldedChutes.Length > 0);
         if (screen == Screen.Flight && !ship.Crashed && !OthersPlay
             && settings[Option.Island] != 0)
             Island.Draw(ui, IslandSide, ship);

@@ -150,6 +150,7 @@ public sealed class PlayerInput
         Key.Z      => Command.FullThrottle,
         Key.X      => Command.CutThrottle,
         Key.Space  => Command.Stage,
+        Key.C      => Command.Chutes,
         Key.R      => Command.Restart,
         Key.N      => Command.NextRocket,
         Key.P      => Command.NextBody,
