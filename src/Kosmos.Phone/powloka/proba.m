@@ -16,6 +16,7 @@ int main(int count, char** arguments) {
     // Proporcje ekranu iPhone'a.
     const int width = 1560, height = 720;
     CAMetalLayer* layer = [CAMetalLayer layer];
+    layer.bounds = CGRectMake(0, 0, width, height);
     layer.drawableSize = CGSizeMake(width, height);
     layer.displaySyncEnabled = NO;
     fo_start(
