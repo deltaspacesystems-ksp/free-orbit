@@ -4,6 +4,7 @@
 #include "noisevolume.glsl"
 #include "atmosphere.glsl"
 #include "medium.glsl"
+#include "cloudfield.glsl"
 #include "clouds.glsl"
 #include "noise.glsl"
 #include "lightning.glsl"

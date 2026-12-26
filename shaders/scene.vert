@@ -2,6 +2,7 @@
 #include "common.glsl"
 #include "noise.glsl"
 #include "noisevolume.glsl"
+#include "cloudfield.glsl"
 #include "clouds.glsl"
 
 layout(location = 0) out vec2 ndc;      // -1..1, y rośnie w górę

@@ -36,7 +36,7 @@ static class ContentRules
     public static void Check(string file, Site site)
     {
         var range = new Ranges(file);
-        const double far = 20_000;
+        const double far = 25_000;
         Require(
             site.Buildings.Sum(building => building.Count)
                 <= Content.MaxBuildings,

@@ -2,12 +2,6 @@
 // chmury, a pokrycie. Robi je narzedzia/chmury.py.
 layout(set = 0, binding = 17) uniform samplerCube cloudMaps[MAX_MAPPED];
 
-// Długości fal szumu, m. Mapa zachmurzenia składa się z dwóch
-// o niewspółmiernych długościach i różnych obrotach; sam jeden powtarzałby
-// się co kilka kilometrów i było to widać.
-const float HEAP_WAVE = 10900.0;        // chmury co 1800 m
-const float BROAD_WAVE = 39700.0;       // i ich skupiska co 5 km
-const float CELLS = 1.5;                // jak mocno dzielą się na kłęby
 
 // Grubość chmur, m: mały i wyrośnięty cumulus, warstwa i warstwa deszczowa.
 // Burzowa sięga tropopauzy, czyli cloudTop.
@@ -218,6 +212,15 @@ Weather between(Weather a, Weather b, float part) {
             : vec4(b.cell.xyz, b.cell.w * part));
 }
 
+// Pogoda między dwoma miejscami. Burza ma własną oś i kształt, więc jest
+// ta, która leży bliżej.
+Weather along(Weather a, Weather b, float part) {
+    Weather found = between(a, b, part);
+    found.storm = part < 0.5 ? a.storm : b.storm;
+    found.cell = part < 0.5 ? a.cell : b.cell;
+    return found;
+}
+
 // Pogoda z mapy zrobionej ze zdjęć satelitarnych. Mapa zna skupiska do
 // kilku kilometrów, a nearby dorysowuje mniejsze. Puste miejsca są puste.
 Weather mappedWeather(Body body, vec3 q, float nearby, float pixel) {
@@ -304,9 +307,9 @@ const float TOWER[9] = float[](
 // O tyle najdalej kłęby wystają poza zarys, m. Mniej ucinałoby je równo.
 const float TOWER_LUMPS = 4500.0;
 
-// Ile miejsca zajmuje wieża, jak cloudCover.
+// Odległość od brzegu wieży, m, dodatnia w środku.
 float stormTower(Weather weather, vec3 q, float level, float pixel) {
-    if (weather.cell.w <= 0.0) return 0.0;
+    if (weather.cell.w <= 0.0) return -FIELD_REACH;
     float at = clamp(level, 0.0, 0.999) * 8.0;
     int below = int(at);
     float radius = mix(
@@ -314,13 +317,12 @@ float stormTower(Weather weather, vec3 q, float level, float pixel) {
     vec2 place = stormPlace(weather, q);
     place.x -= STORM_LEAN * level * level;
     float apart = length(place);
-    if (apart > radius + TOWER_LUMPS) return 0.0;
+    if (apart > radius + TOWER_LUMPS) return -FIELD_REACH;
     // Wieża to kilka zrośniętych kłębów, a nie walec.
     float lumps = 5200.0 * (cloudNoise(TURNED * q / 11000.0).r - 0.5)
         + 2600.0 * (faded(
             cloudNoise(TILTED * q / 4700.0).r, 0.5, 2300.0, pixel) - 0.5);
-    return clamp(0.3 + (radius - apart + lumps) / 1700.0, 0.0, 1.35)
-        * smoothstep(0.0, 0.03, level);
+    return 0.7 * (radius - apart + lumps);
 }
 
 // Wysokość szczytu chmur nad ich podstawą, 0..1 grubości warstwy.
@@ -395,102 +397,37 @@ float reliefLight(Body body, vec3 q, float pixel) {
             * mix(0.38, 1.0, smoothstep(0.10, 0.85, here)), seen);
 }
 
-// Chmura to gładka bryła z mapy pogody i krzywej swojego typu. Jeden szum
-// rozwiewa jej brzeg, ale tylko do pewnej głębokości, więc środek zostaje
-// zwarty. Szum to głównie gładkie fale: same kłęby wyglądałyby jak kulki.
-const float BODY_WAVE = 2900.0;         // fale po 725, 360 i 180 m
-const float DRIFT_WAVE = 1500.0;        // 190, 94 i 47 m
-const float WISP_WAVE = 390.0;          // 49, 24 i 12 m
-const float CURL_WAVE = 640.0;          // kłęby po 107, 49 i 23 m
-const float STIRRED = 130.0;            // m, zawirowania
+// Chmury mają kształt z symulacji powietrza (cloudfield.glsl), a pogoda
+// mówi, które z nich widać: przy małym pokryciu zostają same środki
+// największych, przy dużym brzegi rosną, aż zrosną się w pokrywę.
+const float SHEET_SQUEEZED = 2.6;       // tyle razy niższa jest warstwa
+const float LUMPS_REACH = 130.0;        // m, dalej kłęby nie wystają
 
-// Jak głęboko sięga rozwiewanie: 1 to cała bryła.
-const float HEAP_ERODED = 0.90;
-const float SHEET_ERODED = 0.65;
-const float TOWER_ERODED = 0.95;
-
-// Na jakiej drodze w głąb gęstość rośnie od zera do pełnej. Długa daje
-// mgiełkę, przez którą widać niebo, a krótka twardą skorupę.
-const float SOFTNESS = 0.80;
+// Na jakiej drodze w głąb gęstość rośnie do pełnej, m: kłęby mają wyraźny
+// brzeg, a strzępy i spód rozmyty.
+const float CRISP = 18.0;
+const float RAGGED = 55.0;
 
 // Gęstość typów względem małego cumulusa.
-const float TALL_DENSITY = 0.65;
-const float SHEET_DENSITY = 0.4;
-const float RAIN_DENSITY = 1.0;
+const float TALL_DENSITY = 0.8;
+const float SHEET_DENSITY = 0.35;
+const float RAIN_DENSITY = 0.8;
 
-// Jak głęboko w gładkiej bryle leżała ostatnia próbka cloudDensity: 0 na
-// brzegu, 1 w środku. Od tego zależy, ile światła dochodzi tam z boków.
+// Jak głęboko w chmurze leżała ostatnia próbka cloudDensity: 0 na brzegu,
+// 1 w środku. Od tego zależy, ile światła dochodzi tam z boków.
 float cloudDepth = 0.0;
 
-// Czy ostatnia próbka cloudDensity leżała w zasięgu chmury, choćby między
-// jej strzępami.
-bool cloudClose = false;
+// Jaka część światła nieba do niej dochodzi, 0..1.
+float cloudSky = 1.0;
 
-// Mapa pogody: o ile to miejsce przekracza próg zachmurzenia. Ujemne poza
-// chmurami, a najwięcej w środku skupiska. x to pojedyncze kłęby, a y samo
-// skupisko, bez podziału na kłęby.
-vec2 cloudExcess(Body body, vec3 q, Weather weather, float pixel) {
-    vec3 onBase = q * ((body.radius + body.cloudBottom) / length(q));
-    float broad = textureLod(
-        noiseVolume,
-        TURNED * onBase / BROAD_WAVE + body.weatherAge * SHAPE_PACE, 0.0).b;
-    // Zwarte kłęby co 1800 m, a wokół nich mniejsze co 830 i 390 m.
-    float cells = faded(
-        cloudNoise(TILTED * onBase / HEAP_WAVE + 0.2 * broad).g,
-        PUFF_MEAN, 14000.0, pixel) - PUFF_MEAN;
-    float sharpness = clamp(1.5 - pixel / 900.0, 0.0, 1.0);
-    float mixed = 0.5 + 2.4 * (broad - 0.5) * sharpness;
-    return clamp(vec2(mixed + CELLS * cells, mixed), 0.0, 1.0)
-        - 1.0 + weather.coverage;
-}
+// Tyle metrów wokół ostatniej próbki na pewno nie ma chmury; 0 = blisko.
+float cloudGap = 0.0;
 
-// Krzywe typów chmur: jaką część miejsca chmura zajmuje.
-// Powyżej 1 zrasta się w litą bryłę.
-// up to wysokość w samej chmurze: 0 podstawa, 1 najwyższy szczyt.
-float cloudCover(Weather weather, float up, vec2 excesses) {
-    float excess = excesses.x;
-    // Para skrapla się na jednej wysokości, więc podstawa jest płaska, ale
-    // nie ucięta nożem.
-    float base = smoothstep(0.0, 0.16, up);
-
-    // Cumulus: szeroki dół i coraz węższe wieże. Wysokość bierze się
-    // z wielkości: ku brzegowi opada do zera, a wysoko rosną tylko środki
-    // dużych skupisk. Inaczej małe chmury stoją jak słupy i ściany.
-    float strength = clamp(0.35 + 1.9 * excess, 0.0, 1.0);
-    float grouped = smoothstep(-0.15, 0.40, excesses.y);
-    float height = mix(0.30, 1.0, smoothstep(0.1, 0.9, strength))
-        * mix(mix(0.6, 0.2, weather.tall), 1.0, grouped);
-    float narrowing = min(up / height, 1.0);
-    // Mały to kopuła na płaskiej podstawie, a wyrośnięty trzyma szerokość
-    // prawie do szczytu i dopiero tam się zamyka.
-    float small = 1.0 - narrowing * narrowing;
-    float grown = (1.0 - 0.60 * narrowing)
-        * smoothstep(1.0, 0.45, narrowing);
-    float heap = 1.03 * smoothstep(0.0, 0.5, strength)
-        * mix(small, grown, weather.tall);
-    float sheet = clamp(0.75 + 1.6 * excess, 0.0, 1.3)
-        * smoothstep(1.0, 0.45, up);
-    return base * mix(heap, sheet, weather.layered);
-}
-
-// Szum, który rozwiewa brzeg chmury, 0..1. Fale krótsze niż piksel wygasają
-// do średniej.
-float cloudErosion(vec3 q, float pixel, float puffy, bool detailed) {
-    float noise = cloudNoise(TURNED * q / BODY_WAVE).r - 0.5;
-    vec2 drift = textureLod(
-        noiseVolume, TILTED * q.yzx / DRIFT_WAVE, 0.0).ba - 0.5;
-    noise = 0.62 * noise + 1.1 * drift.x * smoothstep(120.0, 60.0, pixel)
-        + 0.8 * drift.y * smoothstep(60.0, 30.0, pixel);
-    if (detailed && pixel < 30.0) {
-        vec2 wisps = textureLod(
-            noiseVolume, TURNED * q.zxy / WISP_WAVE, 0.0).ba - 0.5;
-        noise += 0.45 * wisps.x * smoothstep(30.0, 15.0, pixel)
-            + 0.45 * wisps.y * smoothstep(14.0, 7.0, pixel);
-    }
-    if (detailed && puffy > 0.0 && pixel < 60.0)
-        noise += 0.30 * puffy * smoothstep(60.0, 30.0, pixel)
-            * (cloudNoise(TILTED * q / CURL_WAVE).g - PUFF_MEAN);
-    return clamp(0.5 + noise, 0.0, 1.0);
+// O ile przesunąć brzeg chmur z symulacji, m, żeby zakryły podaną część
+// nieba. Punkty odczytane z pola przez cumulus.py.
+float cloudLift(float coverage) {
+    return 400.0 * (coverage - 0.32)
+        - 90.0 * smoothstep(0.12, 0.0, coverage);
 }
 
 // Zasięg kowadła burzy, m: z wiatrem, pod wiatr i w poprzek.
@@ -509,11 +446,11 @@ vec2 anvilPlace(Weather weather, vec3 q) {
 float lowClouds(
     Body body, vec3 p, Weather weather, float pixel, bool detailed
 ) {
-    cloudClose = false;
+    cloudGap = 0.0;
     float level = cloudLevel(body, p);
     if (level <= 0.0 || level >= 1.0) return 0.0;
     bool stormNear = weather.cell.w > 0.0;
-    float merged = smoothstep(250.0, 1200.0, pixel);
+    float merged = smoothstep(400.0, 1600.0, pixel);
     vec3 q = upwind(body, p);
     // Z orbity burza to po prostu gęste miejsce. Jej własny kształt długie
     // kroki trafiałyby na przemian i zostawałoby ziarno.
@@ -522,55 +459,61 @@ float lowClouds(
         weather.coverage = max(weather.coverage, 0.95 * smoothstep(
             1.0, 0.2, length(anvilPlace(weather, q)) + ragged));
     }
-    float ceiling = cloudCeiling(body, weather);
-    float up = level / ceiling;
-    float haze = merged * mergedClouds(body, weather, level, ceiling);
+    float haze = merged * mergedClouds(
+        body, weather, level, cloudCeiling(body, weather));
     if (merged >= 1.0 || !stormNear && weather.coverage <= 0.0)
         return haze;
 
-    float cover = up < 1.0
-        ? cloudCover(weather, up, cloudExcess(body, q, weather, pixel))
-        : 0.0;
-    float tower = stormTower(weather, q, level, pixel);
-    bool towering = tower > cover;
-    if (towering) {
-        cover = tower;
-        up = level;
-        weather.tall = 1.0;
-        weather.layered = 0.0;
+    float up = level * (body.cloudTop - body.cloudBottom);
+    float squeezed = mix(
+        1.0, mix(SHEET_SQUEEZED, 0.8, weather.rain), weather.layered);
+    float inside = -FIELD_REACH;
+    cloudSky = 1.0;
+    if (weather.coverage > 0.0) {
+        vec2 shape = cloudShape(
+            onFace(q), up * squeezed, smoothstep(0.35, 0.65, weather.tall));
+        inside = shape.x / mix(1.0, squeezed, 0.6)
+            + cloudLift(weather.coverage);
+        cloudSky = shape.y;
     }
-    if (cover <= 0.04) return haze;
-    cloudClose = true;
+    float tower = stormNear ? stormTower(weather, q, level, pixel) : inside;
+    bool towering = tower > inside;
+    if (towering) {
+        inside = tower;
+        cloudSky = mix(0.35, 1.0, smoothstep(700.0, 0.0, tower));
+    }
+    // Para skrapla się na jednej wysokości, więc podstawa jest płaska.
+    inside = min(inside, 1.6 * up - 25.0);
+    // Im większa chmura, tym większe jej kłęby.
+    float scale = towering ? 2.2 : 1.0;
+    float reach = LUMPS_REACH * scale;
+    if (inside < -reach) {
+        cloudGap = -inside - reach;
+        return haze;
+    }
 
-    // Zawirowania gną brzeg, najmocniej przy podstawie.
-    vec2 stirred = textureLod(noiseVolume, q / 2300.0, 0.0).ba - 0.5;
-    q += STIRRED * (1.0 - 0.5 * smoothstep(0.0, 0.4, up))
-        * vec3(stirred, stirred.x - stirred.y);
-
-    float eroded = towering
-        ? TOWER_ERODED : mix(HEAP_ERODED, SHEET_ERODED, weather.layered);
-    // Kłęby widać tylko z wierzchu wyrośniętych chmur.
-    float puffy = weather.tall * smoothstep(0.1, 0.5, up);
-    // Im większa chmura, tym większe jej kłęby; z drobnych wyszedłby popcorn.
-    // Skala musi być stała: płynna rozciągałaby wzór w smugi.
-    float scale = towering ? 2.4 : 1.25;
-    float kept = cloudErosion(q / scale, pixel / scale, puffy, detailed);
-    // Same wielkie kłęby wyglądałyby z bliska jak gips.
-    if (towering && detailed && pixel < 60.0)
-        kept = mix(kept, cloudErosion(
-            q.zxy / 0.8, pixel / 0.8, puffy, true),
-            0.5 * smoothstep(60.0, 25.0, pixel));
-    float inside = cover - eroded * (1.0 - kept);
+    // Z wierzchu kłęby, a u dołu i na rzadkich brzegach strzępy.
+    float puffy = smoothstep(60.0, 500.0, up)
+        * (1.0 - 0.7 * weather.layered);
+    // Zawirowania gną kłęby, żeby nie były okrągłe.
+    vec2 stirred = textureLod(noiseVolume, q / 5300.0, 0.0).ba - 0.5;
+    vec3 bent = q + 420.0 * vec3(stirred, stirred.x - stirred.y);
+    inside += scale * cloudLumps(bent / scale, pixel / scale, puffy, detailed)
+        * smoothstep(0.0, 200.0, up) * mix(1.0, 0.9, weather.layered);
     if (inside <= 0.0) return haze;
-    cloudDepth = clamp(cover, 0.0, 1.0);
+    cloudDepth = clamp(inside / 260.0, 0.0, 1.0);
 
     float water = mix(
         mix(1.0, TALL_DENSITY, weather.tall),
         mix(SHEET_DENSITY, RAIN_DENSITY, weather.rain), weather.layered);
     // Ku górze kropli przybywa, więc szczyty są białe, a podstawy mgliste.
-    water *= mix(0.45, 1.0, smoothstep(0.0, 0.40, up));
-    float filled = clamp(inside / SOFTNESS, 0.0, 1.0);
-    return mix(pow(filled, 2.0) * water, haze, merged);
+    water *= mix(0.45, 1.0, smoothstep(0.0, 500.0, up));
+    float skin = mix(
+        RAGGED, CRISP, clamp(puffy + 2.0 * stirred.x, 0.0, 1.0));
+    // Wieża jest większa i dalej, a ostry brzeg robił z niej skałę.
+    if (towering) skin *= 2.0 * scale;
+    float filled = clamp(inside / max(skin, 1.5 * pixel), 0.0, 1.0);
+    return mix(filled * water, haze, merged);
 }
 
 // Średnie piętro, m nad gruntem: altocumulus, ławice drobnych kłębków.
@@ -594,7 +537,7 @@ float middleClouds(
     float solid = 0.5 + 1.8 * (patches - 0.5) + 1.3 * (ragged - 0.5)
         + weather.middle - 1.0;
     if (solid <= 0.0) return 0.0;
-    cloudClose = true;
+    cloudGap = 0.0;
     // Rzędy z fal powietrza, a w nich osobne kłębki.
     float bend = cloudNoise(q / 9000.0).r;
     float rows = faded(
@@ -605,7 +548,7 @@ float middleClouds(
         - PUFF_MEAN) + 0.35 * (rows - 0.5);
     if (pixel < 24.0)
         cell += 1.1 * (textureLod(
-            noiseVolume, TILTED * q / DRIFT_WAVE, 0.0).b - 0.5);
+            noiseVolume, TILTED * q / 1500.0, 0.0).b - 0.5);
     float profile = smoothstep(0.0, 0.35, up) * smoothstep(1.0, 0.45, up);
     float inside = cell - 0.35 * (1.0 - profile)
         - mix(1.15, 0.52, smoothstep(0.0, 0.80, solid));
@@ -655,9 +598,11 @@ float anvil(
         * smoothstep(lower, lower + 0.05, level)
         * smoothstep(upper, upper - 0.05, level);
     if (solid <= 0.0) return 0.0;
-    cloudClose = true;
+    cloudGap = 0.0;
     // Lód rozwiewa się jak reszta chmur, tylko większymi strzępami.
-    float kept = cloudErosion(q / 2.2, pixel / 2.2, 0.4, detailed);
+    float kept = clamp(
+        0.5 + cloudLumps(q / 2.2, pixel / 2.2, 0.4, detailed) / 130.0,
+        0.0, 1.0);
     float inside = max(solid - ANVIL_ERODED * (1.0 - kept), 0.0);
     return ANVIL_DENSITY * smoothstep(0.0, 0.7, inside);
 }
@@ -671,12 +616,17 @@ float cloudDensity(
     float level = cloudLevel(body, p);
     if (level <= 0.0 || level >= 1.0) return density;
     vec3 q = upwind(body, p);
+    // Średnie piętro i kowadło nie wiedzą, jak daleko jest ich brzeg.
+    cloudGap = min(cloudGap, 250.0);
     float high = max(
         weather.middle > 0.02
             ? middleClouds(body, q, weather, level, pixel) : 0.0,
         weather.cell.w > 0.0
             ? anvil(q, weather, level, pixel, detailed) : 0.0);
-    if (high > density) cloudDepth = 0.6;
+    if (high > density) {
+        cloudDepth = 0.6;
+        cloudSky = 0.8;
+    }
     return max(density, high);
 }
 

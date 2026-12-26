@@ -135,6 +135,7 @@ layout(set = 0, binding = 0) uniform Scene {
     float wakePhase;        // część kroku symulacji śladu, 0..1
     float builtHalf;        // połowa boku mapy zabudowy, m; 0 = nie ma jej
     float trees;            // 1 = rosną drzewa, 0 = wyłączone
+    float plan;             // numer planu z siteplan.glsl od 1, 0 = nie ma
     Body bodies[MAX_BODIES];    // od najdalszego do najbliższego
     vec4 sky[2 * SKY_SUNS * SKY_HEIGHTS];   // z SkyLight.cs
     uvec4 builtUp[32];      // kratki z BuiltArea.cs

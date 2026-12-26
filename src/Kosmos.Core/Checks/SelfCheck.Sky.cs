@@ -36,6 +36,52 @@ public static partial class SelfCheck
             "pas planetoid leży między Marsem a Jowiszem",
             middle is > 2.1 and < 3.6,
             $"{belt.Count} ciał, mediana odległości {middle:F2} au");
+
+        CheckCloudField(core.Clouds!.Read());
+        CheckPlan(core);
+    }
+
+    // Czerwony kanał to odległość od brzegu małych cumulusów: powyżej połowy
+    // jest wnętrze chmury.
+    static void CheckCloudField(byte[] texels)
+    {
+        const int points = CloudField.Side * CloudField.Side;
+        double Covered(int from, int to) =>
+            Enumerable.Range(0, points).Count(column =>
+                Enumerable.Range(from, to - from).Any(layer =>
+                    texels[4 * (layer * points + column)] > 127))
+            / (double)points;
+        double all = Covered(0, CloudField.High);
+        double top = Covered(CloudField.High * 3 / 4, CloudField.High);
+        Check(
+            "chmury z symulacji mają przerwy i nie sięgają sufitu",
+            all is > 0.1 and < 0.6 && top < 0.05,
+            $"zakrywają {all:P0}, wysoko {top:P0}");
+    }
+
+    static void CheckPlan(Content core)
+    {
+        byte[] plan = core.Plans["canaveral"].Read();
+        const double half = 26_000;
+        // Ile lądu jest w miejscu podanym w metrach na wschód i północ.
+        double LandAt(double east, double north)
+        {
+            int Cell(double place) =>
+                (int)((place / half + 1) / 2 * SitePlan.Side);
+            int i = Cell(-north) * SitePlan.Side + Cell(east);
+            return Math.Min(plan[4 * i + 3] / 128.0, 1);
+        }
+        double dry = LandAt(0, 0), sea = LandAt(5000, 0),
+            river = LandAt(-1500, -9000);
+        Building[] drowned =
+        [
+            .. core.Sites["canaveral"].Buildings.Where(b =>
+                LandAt(b.East, b.North) < 0.5),
+        ];
+        Check(
+            "Canaveral stoi na lądzie między oceanem a rzeką",
+            dry == 1 && sea == 0 && river == 0 && drowned.Length == 0,
+            $"w wodzie: {string.Join(", ", drowned.Select(b => b.Model))}");
     }
 
     static int CellOf(Vector3D d)

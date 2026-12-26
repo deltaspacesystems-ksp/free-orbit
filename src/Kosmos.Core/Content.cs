@@ -95,6 +95,14 @@ public sealed class Content
     /// <summary>Niebo tła; brak = same planety na czarnym.</summary>
     public StarMap? Sky { get; private set; }
 
+    /// <summary>Kształty chmur; brak = chmur kłębiastych nie widać.
+    /// </summary>
+    public CloudField? Clouds { get; private set; }
+
+    /// <summary>Plany gruntu wokół kosmodromów według nazwy pliku.</summary>
+    public OrderedDictionary<string, SitePlan> Plans { get; private set; } =
+        [];
+
     /// <summary>Drobne planetoidy na mapie albo null.</summary>
     public AsteroidBelt? Belt { get; private set; }
 
@@ -227,9 +235,12 @@ public sealed class Content
         foreach (string id in rockets.Keys.ToArray())
             rockets[id] = Assembly.Build(rockets[id], parts);
         ContentRules.CheckWhole(bodies, rockets, sites);
+        var plans = AddPlans(folder, sites);
         var tracks = AddMusic(folder);
         StarMap? sky =
             FindSky(folder, "*.sky") is { } map ? new(map) : Sky;
+        CloudField? clouds =
+            FindSky(folder, "*.clouds") is { } field ? new(field) : Clouds;
         AsteroidBelt? belt =
             FindSky(folder, "*.belt") is { } file ? new(file) : Belt;
         AddCode(folder, info.Name);
@@ -237,6 +248,7 @@ public sealed class Content
         (merged, Maps, Bodies, Rockets) = (files, maps, bodies, rockets);
         (Parts, Models, Sites) = (parts, models, sites);
         (Sky, Belt, Tracks) = (sky, belt, tracks);
+        (Clouds, Plans) = (clouds, plans);
         Mods.Add($"{info.Name} {info.Version}");
     }
 
@@ -319,6 +331,28 @@ public sealed class Content
 
         foreach (string path in Directory.GetFiles(mapsFolder))
             result[Path.GetFileName(path).ToLowerInvariant()] = new(path);
+        return result;
+    }
+
+    OrderedDictionary<string, SitePlan> AddPlans(
+        string folder, OrderedDictionary<string, Site> sites)
+    {
+        var result = new OrderedDictionary<string, SitePlan>(Plans);
+        string sitesFolder = Path.Combine(folder, "sites");
+        if (Directory.Exists(sitesFolder))
+            foreach (string path in Directory
+                .GetFiles(sitesFolder, "*.plan")
+                .Order(StringComparer.OrdinalIgnoreCase))
+                result[Path.GetFileNameWithoutExtension(path)
+                    .ToLowerInvariant()] = new(path);
+        if (result.Count > SitePlan.Most)
+            throw new InvalidDataException(
+                $"za dużo planów sites/*.plan, limit to {SitePlan.Most}");
+        foreach (var (id, site) in sites)
+            if (site.Plan is { } name
+                && !result.ContainsKey(name.ToLowerInvariant()))
+                throw new InvalidDataException(
+                    $"sites/{id}.json: nie ma planu sites/{name}.plan");
         return result;
     }
 

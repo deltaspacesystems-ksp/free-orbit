@@ -19,6 +19,12 @@ namespace Kosmos;
 /// </example>
 public sealed record Site
 {
+    /// <summary>
+    /// Nazwa pliku z <c>sites/</c> bez rozszerzenia <c>.plan</c>; brak =
+    /// grunt z mapy ciała. Patrz <see cref="SitePlan"/>.
+    /// </summary>
+    public string? Plan { get; init; }
+
     /// <summary>Co stoi na gruncie.</summary>
     public required Building[] Buildings { get; init; }
 }

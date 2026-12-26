@@ -86,7 +86,7 @@ public sealed unsafe partial class Renderer : IDisposable
     readonly ulong[] pipelines;
     readonly Frame[] frames;
     readonly Texture noiseVolume, wakeVolume, reliefMaps;
-    Texture skyStars, milkyWay;
+    Texture skyStars, milkyWay, cloudField, sitePlans;
     readonly ulong noiseSampler, screenSampler, timers;
     readonly float timerPeriod;
 
@@ -440,6 +440,8 @@ public sealed unsafe partial class Renderer : IDisposable
             vkDestroyPipeline(device, pipeline, null);
         vkDestroyPipelineLayout(device, pipelineLayout, null);
         Destroy(noiseVolume);
+        Destroy(cloudField);
+        Destroy(sitePlans);
         Destroy(reliefMaps);
         Destroy(skyStars);
         Destroy(milkyWay);

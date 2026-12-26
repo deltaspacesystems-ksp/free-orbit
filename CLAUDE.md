@@ -43,7 +43,9 @@ Uruchamianie, budowa i mody: `README.md`. Rozmowa z autorem po polsku.
   numery materiałów w `bryla.py` i `materials.glsl`, `ModelList.cs`
   i `models.glsl`, `Vertex` w `Chutes.cs` i `ModelVertex` w `models.glsl`,
   `RockField.cs` i `glazy.py`, `Flames.cs`
-  i `plume.glsl`, `StarMap.cs`, `stars.glsl` i `niebo.py`, `Track.cs`
+  i `plume.glsl`, `CloudField.cs`, `cloudfield.glsl` i `cumulus.py`,
+  `SitePlan.cs`, `siteplan.glsl` i `canaveral.py`,
+  `StarMap.cs`, `stars.glsl` i `niebo.py`, `Track.cs`
   i `muzyka.py`, `AsteroidBelt.cs` i `pas.py`, `Orbit.cs`, `Spin.cs`
   i `uklad.py` (pisze też `JplVectors.cs`), `Op` w `ModMethod.cs`
   i `EmitFor` w `Compiler.cs`, `PhoneApp.cs` i `main.m`. Zmieniać

@@ -14,13 +14,13 @@ layout(location = 2) out vec4 outThrough;
 // miejsce piksela. Tu z wielu klatek składa się obraz w pełnej: próbka
 // zmienia ten piksel ekranu, w który trafiła, a inne czekają na swoją.
 // Gdyby każda klatka dokładała się wszędzie, zostałaby rozmyta średnia.
-const float LATEST = 0.09;      // udział klatki, która trafiła w sam piksel
-const float LEAST = 0.004;      // i takiej, która trafiła daleko od niego
+const float LATEST = 0.16;      // udział klatki, która trafiła w sam piksel
+const float LEAST = 0.012;      // i takiej, która trafiła daleko od niego
 const float HIT = 0.8;          // jak szybko maleje z odległością
 const float SOFT = 0.35;        // ile średniej z sąsiadów w nowej klatce
 // W ruchu punkt nie doczeka się tylu trafień i zostałaby kratka.
-const float MOVING_LEAST = 0.02;
-const float MOVING_SOFT = 0.75;
+const float MOVING_LEAST = 0.04;
+const float MOVING_SOFT = 0.45;
 const float LOOSE = 3.0;        // szerokość przedziału w odchyleniach
 
 // Gdzie na poprzedniej klatce był punkt odległy o at na tym promieniu.
@@ -94,13 +94,13 @@ vec4 smoothed(
         weights += weight;
         closest = min(closest, dot(apart * finer, apart * finer));
     }
-    now = mix(now / weights, soft, max(rough, mix(SOFT, MOVING_SOFT, moving)));
+    now = mix(now / weights, soft, max(0.6 * rough, mix(SOFT, MOVING_SOFT, moving)));
     if (keep <= 0.0) return soft;
 
     vec4 range = LOOSE * sqrt(max(squares - soft * soft, 0.0))
         + 0.004 * abs(soft);
     vec4 before = clamp(sharpPast(layer, place), soft - range, soft + range);
-    before = mix(before, soft, 0.5 * rough);
+    before = mix(before, soft, 0.2 * rough);
     return mix(before, now, max(
         mix(LEAST, MOVING_LEAST, moving), LATEST * exp(-HIT * closest)));
 }

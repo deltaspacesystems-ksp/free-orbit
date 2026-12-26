@@ -166,6 +166,8 @@ public sealed class Game
         (byte[] stars, byte[] milkyWay) =
             content.Sky?.Read() ?? StarMap.Empty();
         renderer.LoadSky(stars, milkyWay);
+        renderer.LoadClouds(content.Clouds?.Read() ?? CloudField.Empty());
+        renderer.LoadPlans([.. content.Plans.Values.Select(p => p.Read())]);
         ui = new(renderer);
         map = new(renderer, ui, content.Belt);
         panels = new(ui, map);
@@ -856,6 +858,7 @@ public sealed class Game
                 BuiltHalf = (float)(models.Built?.Half ?? 0),
                 BuiltUp   = models.Built?.Cells ?? default,
                 Trees     = settings[Option.Trees],
+                Plan      = models.Plan,
             },
             smoke.Describe(
                 view.Position - state.Positions[ship.Reference],

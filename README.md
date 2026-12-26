@@ -298,10 +298,15 @@ mods/moj-mod/
   przyspieszonym czasie te, które wpadają w powietrze, znikają.
 - `sites/` to miejsca startu: ciało, szerokość, długość i lista `buildings`
   z położeniem w metrach na wschód i północ od środka platformy. Pola
-  opisuje `Site.cs`.
+  opisuje `Site.cs`. `plan` dokłada dokładny grunt z `sites/*.plan`:
+  brzegi, drogi i lasy w kwadracie 52 km. Przylądek Canaveral razem
+  z budynkami rysuje `narzedzia/canaveral.py` z prawdziwych współrzędnych;
+  brzegi są obrysowane ręcznie z dokładnością do kilkuset metrów.
 - Modele `.model` pisze `narzedzia/modele/bryla.py`, muzykę `.music`
   `narzedzia/muzyka.py`, niebo `.sky` `narzedzia/niebo.py`, a pas planetoid
-  `.belt` `narzedzia/pas.py`.
+  `.belt` `narzedzia/pas.py`. Kształty chmur `sky/*.clouds` hoduje
+  `narzedzia/cumulus.py`: symulacja ciepłego, wilgotnego powietrza na
+  karcie graficznej (PyTorch), około 10 minut.
 - `orbit` to położenie startowe. Dalej ciało prowadzi grawitacja, więc zbyt
   ciasny układ może się rozpaść.
 

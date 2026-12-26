@@ -112,6 +112,10 @@ sealed class SceneModels
     /// </summary>
     public BuiltArea? Built { get; private set; }
 
+    /// <summary>Numer planu gruntu wokół tej platformy od 1; 0 = nie ma go.
+    /// </summary>
+    public int Plan { get; private set; }
+
     /// <summary>Dodaje budynki kosmodromów w pobliżu kamery.</summary>
     /// <param name="world">Świat.</param>
     /// <param name="state">Stan do narysowania.</param>
@@ -119,7 +123,7 @@ sealed class SceneModels
     public void AddSites(
         World world, InterpolatedState state, Vector3D camera)
     {
-        Built = null;
+        (Built, Plan) = (null, 0);
         double nearest = SitesVisible;
         Body[] bodies = world.System.Bodies;
         for (int i = 0; i < bodies.Length; i++)
@@ -140,11 +144,16 @@ sealed class SceneModels
                 if (pad.Length >= nearest) continue;
                 nearest = pad.Length;
                 Built = sites.AreaOf(body, spot);
+                Plan = PlanOf(spot.Complex);
             }
             if (body.Relief is { Rocks: > 0 })
                 AddRocks(body, axes, center);
         }
     }
+
+    int PlanOf(string complex) =>
+        content.Sites[complex.ToLowerInvariant()].Plan is { } name
+            ? 1 + content.Plans.IndexOf(name.ToLowerInvariant()) : 0;
 
     void AddRocks(Body body, in BodyAxes axes, Vector3D center)
     {

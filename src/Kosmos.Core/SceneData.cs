@@ -56,7 +56,9 @@ struct SceneData
     public float BuiltHalf;
     /// <summary>1 = rosną drzewa, 0 = wyłączone.</summary>
     public float Trees;
-    readonly float unused;
+    /// <summary>Numer planu gruntu wokół platformy od 1; 0 = nie ma.
+    /// </summary>
+    public float Plan;
     public BodyArray Bodies;
     public SkyArray Sky;
     public BuiltArea.Rows BuiltUp;

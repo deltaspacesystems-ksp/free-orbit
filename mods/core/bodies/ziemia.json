@@ -24,7 +24,7 @@
   "launchSites": [
     {
       "name": "Canaveral", "latitude": 28.608, "longitude": -80.604,
-      "complex": "canaveral", "clear": 2000, "deck": 18, "deckRadius": 9
+      "complex": "canaveral", "clear": 20000, "deck": 18, "deckRadius": 9
     },
     {
       "name": "Kourou", "latitude": 5.236, "longitude": -52.769,

@@ -1103,6 +1103,72 @@ def transformatory():
 
 
 @budynek
+def zegar_startowy():
+    """Wielki zegar odliczania na trawniku, 8 m; tarcza patrzy na +z."""
+    parts = [
+        blok(9.4, 0.8, 2.2, BETON, JASNY_BETON, 0.1),
+        skrzynka((8.0, 2.3, 0.9), FARBA, "#1D2023", 0.08).przesun(
+            0, 2.4, 0),
+        skrzynka((8.3, 0.25, 1.0), FARBA, BIALY, 0.05).przesun(0, 3.65, 0)]
+    # T-00:00:00 z siedmiu kresek na cyfrę.
+    for i in range(6):
+        x = -2.3 + 0.95 * i + 0.35 * (i // 2)
+        for y in (-0.7, 0.7):
+            parts.append(skrzynka((0.5, 0.12, 0.06), LAMPA, "#FFB52E")
+                         .przesun(x, 2.4 + y, 0.48))
+            for s in (-1, 1):
+                parts.append(skrzynka((0.12, 0.56, 0.06), LAMPA, "#FFB52E")
+                             .przesun(x + 0.3 * s, 2.4 + y / 2, 0.48))
+    for x in (-3.5, -3.1):
+        parts.append(skrzynka((0.3, 0.12, 0.06), LAMPA, "#FFB52E")
+                     .przesun(x, 2.4, 0.48))
+    return razem(parts)
+
+
+@budynek
+def trybuna():
+    """Kryta trybuna dla prasy, 40 m; widzowie patrzą na +z."""
+    parts = [
+        blok(40, 0.5 + 0.45 * k, 1.0, BETON, BETONOWY, 0.03).przesun(
+            0, 0, 6 - k) for k in range(12)]
+    parts += [
+        blok(38, 0.45, 0.4, FARBA, GRANAT, 0.05).przesun(
+            0, 0.5 + 0.45 * k, 5.8 - k) for k in range(11)]
+    for x in range(-18, 19, 9):
+        parts.append(slup(0.2, 10, FARBA, BIALY).przesun(x, 0, -6.2))
+        parts.append(slup(0.2, 9, FARBA, BIALY).przesun(x, 0, 4.6))
+    parts.append(skrzynka((42, 0.35, 15), BLACHA, BLACHA_BIALA, 0.05)
+                 .obroc("x", 5).przesun(0, 9.7, -0.8))
+    return razem(parts)
+
+
+@budynek
+def hala_pionowa():
+    """Wąska hala, w której rakieta stoi pionowo: 34 x 86 x 38 m."""
+    x, y, z = 34.0, 86.0, 38.0
+    parts = [
+        blok(x, y, z, BLACHA, BLACHA_BIALA, 0.3, (8, 6)),
+        attyka(x - 1, z - 1, y, "#C7C9C9", 1.6),
+        blok(14, 9, 30, BETON, JASNY_BETON, 0.1, (6, 4)).przesun(24, 0, 0),
+        attyka(14, 30, 9).przesun(24, 0, 0),
+        wrota(9, 8).przesun(-10, 0, -z / 2 - 0.6)]
+    for k in range(9):
+        parts.append(skrzynka(
+            (18, 8.3, 0.7), BLACHA, "#9FA8AD" if k % 2 else "#AAB2B6", 0.1)
+            .przesun(0, 4.4 + 8.6 * k, z / 2 + 0.6 - 0.05 * k))
+    for px in (-17, -9.6, 9.6, 17):
+        parts.append(blok(1.4, y + 1, 1.2, FARBA, GRANAT, 0.1).przesun(
+            px, 0, z / 2))
+    for s in (-1, 1):
+        for level in (24, 48, 72):
+            parts.append(skrzynka((0.4, 2.0, 24), OKNA, "#8D979E", 0,
+                                  (2.4, 2)).przesun(
+                s * (x / 2 + 0.1), level, 0))
+        parts.append(czerwone().przesun(s * 16, y + 1.6, 18))
+    return razem(parts)
+
+
+@budynek
 def maszty_flag():
     """Trzy maszty z flagami."""
     parts = []

@@ -2,6 +2,7 @@
 #include "common.glsl"
 #include "noisevolume.glsl"
 #include "atmosphere.glsl"
+#include "cloudfield.glsl"
 #include "clouds.glsl"
 #include "shadow.glsl"
 

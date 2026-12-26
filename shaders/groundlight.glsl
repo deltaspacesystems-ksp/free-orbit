@@ -26,10 +26,12 @@ vec3 lightFromShips(vec3 spot) {
 }
 
 // Las rośnie tam, gdzie mapa jest zielona; z daleka zostaje sam kolor.
-float woodland(Body body, Ground ground, vec4 surface) {
+float woodland(Body body, Ground ground, vec4 surface, vec2 place) {
     if (body.ground != LIVING) return 0.0;
-    float green = surface.g / max(surface.r, 1e-3);
-    return 0.85 * smoothstep(0.98, 1.22, green)
+    float green = planned(place) > 0.0
+        ? 1.0 - builtAt(place)
+        : smoothstep(0.98, 1.22, surface.g / max(surface.r, 1e-3));
+    return 0.85 * green
         * smoothstep(0.90, 1.0, surface.a)
         * smoothstep(0.75, 0.90, dot(ground.normal, ground.up))
         * (1.0 - smoothstep(1.3, 2.6, ground.pixel));
@@ -77,7 +79,7 @@ vec3 shadeGround(int index, vec3 ray, float at) {
     flatter.normal = plain;
     Forest forest = forestAt(
         body, flatter, place,
-        scene.trees > 0.0 ? woodland(body, ground, surface) : 0.0);
+        scene.trees > 0.0 ? woodland(body, ground, surface, place) : 0.0);
     float shaded = treeShadow(forest);
     vec3 direct = color / PI * SUN * arriving * (1.0 - 0.85 * shaded)
         * max(dot(ground.normal, body.toStar), 0.0)

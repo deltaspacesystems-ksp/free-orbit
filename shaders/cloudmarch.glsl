@@ -1,12 +1,11 @@
 const float LONGEST_MARCH = 110000.0;       // m
 const float SHORTEST_STEP = 10.0;           // m, w chmurze
-const float SHORTEST_GAP = 100.0;           // m, z dala od chmur
 const float SHORTEST_CLOSE = 24.0;          // m, między strzępami
 const float USUAL_STEPS = 72.0;             // jak CloudSteps w Game.cs
-const float EMPTY_STEP = 3.0;               // ile razy dłuższy z dala
 const float SHEET_STEP = 2.5;               // w gładkiej warstwie
 const float DEEP_STEP = 2.0;                // za tym, co widać z wierzchu
 const float SKIN_STEP = 0.5;                // na samym brzegu
+const int EDGE_TRIES = 4;                   // połowień przy szukaniu brzegu
 const float CLOSE_STEP = 0.8;               // i między strzępami
 const float SAME_WEATHER = 450.0;           // m, tyle pogoda się nie zmienia
 const float SAME_FARTHER = 0.03;            // a dalej taka część odległości
@@ -15,7 +14,7 @@ const float DIM = 0.45;         // tyle przechodzi tam, gdzie zaczyna się głą
 // O ile mocniej chmura zatrzymuje światło gwiazdy niż wzrok: brzegi są
 // wtedy miękkie, a kłęby nadal rzucają na siebie wyraźne cienie.
 const float SHADED = 2.6;
-const float THICKEST_STEP = 0.55;          const float SKY_TAP = 90.0;                // m, próbka ku niebu
+const float THICKEST_STEP = 0.55;
 
 // Rozmiar piksela chmur w odległości at, m. Jedna klatka ma niższą
 // rozdzielczość niż reszta sceny.
@@ -55,15 +54,15 @@ void cloudSegment(
 // gładkiej bryły: światło błądzi w chmurze setki metrów, więc cienie małych
 // kłębków się rozmywają. Policzone z każdego osobno robiły na chmurze plamy.
 // deep oszczędza w głębi chmury: połowa próbek, każda na dwa razy dłuższym
-// (w skali logarytmicznej) odcinku. shift rozmywa granice między próbkami. Przesuwa je, ale nie zmienia ich
-// wagi: inaczej w grubej chmurze zostawałaby po nim drobna kratka.
+// (w skali logarytmicznej) odcinku. shift rozmywa granice między próbkami,
+// ale tylko trochę: każdy piksel losuje inny i zostawałaby po nim kratka.
 float cloudAlongLight(
     Body body, vec3 p, Weather weather, float pixel, float shift, bool deep
 ) {
     float sum = 0.0;
     float reach = deep ? 40.0 : 18.0;
     float growth = deep ? 4.84 : 2.2;
-    float moved = 0.6 + 0.8 * shift;
+    float moved = 0.95 + 0.1 * shift;
     for (int i = 0; i < (deep ? LIGHT_STEPS / 2 : LIGHT_STEPS); i++) {
         vec3 probe = p + body.toStar * reach * moved;
         sum += cloudDensity(body, probe, weather, pixel, false) * reach;
@@ -85,12 +84,25 @@ float cloudStep(float at, float span) {
 }
 
 // Krok w czystym powietrzu, m; stride to krok w chmurze w tym miejscu.
-// W zasięgu chmury krótki, bo długi raz trafiałby w strzęp, a raz nie.
-float emptyStep(float stride, bool close) {
+// gap to metry, na których na pewno nic nie ma.
+float emptyStep(float stride, float gap) {
     float finer = USUAL_STEPS / float(scene.cloudSteps);
-    return close
-        ? max(stride * CLOSE_STEP, SHORTEST_CLOSE * finer)
-        : max(stride * EMPTY_STEP, SHORTEST_GAP * finer);
+    return max(gap, max(stride * CLOSE_STEP, SHORTEST_CLOSE * finer));
+}
+
+// Brzeg chmury między pustym miejscem clear a trafionym cloudy, m.
+float cloudEdge(
+    Body body, vec3 center, vec3 ray, Weather weather, float clear,
+    float cloudy
+) {
+    for (int i = 0; i < EDGE_TRIES; i++) {
+        float middle = 0.5 * (clear + cloudy);
+        float density = cloudDensity(
+            body, center + ray * middle, weather, finePixel(middle), true);
+        if (density > 0.0) cloudy = middle;
+        else clear = middle;
+    }
+    return cloudy;
 }
 
 // Marsz promienia przez warstwę chmur, najdalej do limit. Co jest bliżej niż
@@ -109,15 +121,18 @@ Medium marchClouds(
     // Kamera w chmurze widzi mgłę od pierwszych metrów, więc długi krok na
     // początku zamieniałby ją w ziarno.
     float first = cloudStep(from, to - from);
-    float at = from + shift * (from > 0.0 ? emptyStep(first, false) : first);
-    float leap = 0.0;       // ostatni krok w czystym powietrzu
+    float at = from + shift * (from > 0.0 ? emptyStep(first, 100.0) : first);
+    float clear = from;     // ostatnie puste miejsce
     bool inside = false;
-    float edge = 0.0;       // tu długi krok trafił w chmurę
     int missed = 0;
-    float weatherUntil = -1.0;
-    Weather weather;
+    // Pogoda liczona co kawałek promienia, a między nimi pośrednia. Skokami
+    // przesuwałaby brzegi chmur, a losowymi miejscami robiła z nich kratkę.
+    float weatherFrom = from;
+    float weatherTo = from;
+    Weather here = weatherAt(
+        body, upwind(body, center + ray * from), finePixel(from));
+    Weather ahead = here;
     float relief = 1.0;
-    float above = 0.0;      // gęstość nad ostatnią próbką
     // Zapas dla kamery w środku warstwy: krótkie kroki przy niej zużyłyby
     // wszystkie i daleka burza by zniknęła. Zwykle marsz kończy się dużo
     // wcześniej, a kroki w pustym powietrzu są tanie.
@@ -126,32 +141,41 @@ Medium marchClouds(
         float stride = cloudStep(at, to - from);
         float pixel = finePixel(at);
         vec3 p = center + ray * at;
-        if (at > weatherUntil) {
-            vec3 q = upwind(body, p);
-            weather = weatherAt(body, q, pixel);
+        while (at > weatherTo) {
+            weatherFrom = weatherTo;
+            weatherTo += max(
+                max(SAME_WEATHER, SAME_FARTHER * at),
+                at - weatherFrom);
+            here = ahead;
+            vec3 q = upwind(body, center + ray * weatherTo);
+            ahead = weatherAt(body, q, finePixel(weatherTo));
             relief = reliefLight(body, q, pixel);
-            weatherUntil = at + (0.4 + shift)
-                * max(SAME_WEATHER, SAME_FARTHER * at);
         }
+        Weather weather = along(
+            here, ahead, (at - weatherFrom) / (weatherTo - weatherFrom));
         stride *= mix(1.0, SHEET_STEP, weather.layered)
             * mix(DEEP_STEP, 1.0, smoothstep(0.2, 0.6, medium.through))
             * mix(1.0, SKIN_STEP, smoothstep(0.6, 0.9, medium.through));
         float density = cloudDensity(body, p, weather, pixel, inside);
         float depthInside = cloudDepth;
+        float open = cloudSky;
         if (!inside) {
-            // Brzeg chmury leży gdzieś w ostatnim długim kroku: cofnij się
-            // i przejdź go jeszcze raz, drobno.
+            // Brzeg leży gdzieś w ostatnim długim kroku. Próbki liczone od
+            // niego układają się wzdłuż kształtu chmury, więc sąsiednie
+            // piksele widzą to samo i nie ma ziarna.
             inside = density > 0.0;
-            edge = at + stride;
-            if (!inside) leap = emptyStep(stride, cloudClose);
-            at += inside ? min(stride - leap, 0.0) : leap;
-            at = max(at, from + shift * stride);
+            if (!inside) clear = at;
+            at = inside
+                ? cloudEdge(body, center, ray, weather, clear, at)
+                    + (0.45 + 0.1 * shift) * stride
+                : at + emptyStep(stride, cloudGap);
             missed = 0;
             continue;
         }
         if (density <= 0.0) {
+            clear = at;
             at += stride;
-            inside = at < edge || ++missed < 4;
+            inside = ++missed < 3;
             continue;
         }
         missed = 0;
@@ -168,12 +192,8 @@ Medium marchClouds(
             * cloudAlongLight(body, p, weather, pixel, shift, deep);
         // Niebo świeci z góry i zagląda do szczelin tym słabiej, im głębiej.
         // Chmura miesza jego barwy, więc jej cienie są tylko sinawe.
-        if (!deep) above = cloudDensity(
-            body, p + normalize(p) * SKY_TAP, weather, pixel, false);
         vec3 sky = grayed(skyLight(body, sunHeight), 0.40)
-            * skyThrough(
-                above * SHADED * body.cloudExtinction * SKY_TAP)
-            * mix(1.0, 0.55, depthInside);
+            * open * mix(1.0, 0.6, depthInside);
         // Grunt odbija część światła z powrotem na podstawę.
         vec3 bounced = star * 0.04 * max(sunHeight, 0.0) * (1.0 - level);
         // Na rzadkim brzegu światło ucieka, zamiast błądzić, więc jest

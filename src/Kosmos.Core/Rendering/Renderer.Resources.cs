@@ -18,6 +18,8 @@ public sealed unsafe partial class Renderer
     const uint ReliefBinding = 23;
     const uint StarsBinding = 24;
     const uint MilkyWayBinding = 25;
+    const uint CloudFieldBinding = 26;
+    const uint PlansBinding = 27;
 
     const uint LinearMipmaps = 1;
 
@@ -274,6 +276,8 @@ public sealed unsafe partial class Renderer
             Binding(StarsBinding, image),
             Binding(MilkyWayBinding, image),
             Binding(WakeBinding, image),
+            Binding(CloudFieldBinding, image),
+            Binding(PlansBinding, image),
             Binding(SmokeBinding, DescriptorType.StorageBuffer),
             Binding(VolumeBinding, image, VolumeLayers),
             Binding(HistoryBinding, image, VolumeLayers),
@@ -318,7 +322,7 @@ public sealed unsafe partial class Renderer
             PerFrame(DescriptorType.StorageBuffer, 8),
             PerFrame(
                 DescriptorType.CombinedImageSampler,
-                3 * VolumeLayers + 13 + 4 * Content.MaxMapped),
+                3 * VolumeLayers + 15 + 4 * Content.MaxMapped),
         };
         var info = new DescriptorPoolCreateInfo
         {
@@ -467,9 +471,38 @@ public sealed unsafe partial class Renderer
             MilkyWayBinding);
     }
 
-    // Kwadratowy obraz bez pomniejszeń; kilka warstw daje tablicę.
+    /// <summary>Wysyła kształty chmur; raz, przed pierwszym obrazem.
+    /// </summary>
+    /// <param name="texels">Punkty z <see cref="CloudField.Read"/>.</param>
+    public void LoadClouds(byte[] texels) =>
+        cloudField = UploadVolume(
+            texels,
+            new()
+            {
+                width  = CloudField.Side,
+                height = CloudField.Side,
+                depth  = CloudField.High,
+            },
+            CloudFieldBinding, noiseSampler);
+
+    /// <summary>Wysyła plany gruntu; raz, przed pierwszym obrazem.
+    /// </summary>
+    /// <param name="plans">Plany z <see cref="SitePlan.Read"/>.</param>
+    public void LoadPlans(byte[][] plans) =>
+        sitePlans = plans.Length == 0
+            ? UploadPlain(
+                new byte[4], 1, 1, Format.R8G8B8A8Srgb, PlansBinding,
+                array: true)
+            : UploadPlain(
+                [.. plans.SelectMany(plan => plan)], SitePlan.Side,
+                plans.Length, Format.R8G8B8A8Srgb, PlansBinding,
+                SitePlan.Levels, array: true);
+
+    // Kwadratowy obraz; kilka warstw albo array daje tablicę. Każda warstwa
+    // to kolejne, coraz mniejsze poziomy.
     Texture UploadPlain(
-        byte[] texels, int side, int layers, Format format, uint binding)
+        byte[] texels, int side, int layers, Format format, uint binding,
+        int levels = 1, bool array = false)
     {
         var extent = new Extent3D
         {
@@ -480,7 +513,7 @@ public sealed unsafe partial class Renderer
             imageType   = ImageType.Type2D,
             format      = format,
             extent      = extent,
-            mipLevels   = 1,
+            mipLevels   = (uint)levels,
             arrayLayers = (uint)layers,
             samples     = 1,
             usage       = ImageUsage.TransferDestination | ImageUsage.Sampled,
@@ -488,21 +521,45 @@ public sealed unsafe partial class Renderer
         ulong image;
         Check(vkCreateImage(device, &info, null, &image));
         ulong memory = AllocateFor(image);
-        Fill(image, texels, [new()
-        {
-            imageSubresource =
-            {
-                aspectMask = ImageAspect.Color, layerCount = (uint)layers,
-            },
-            imageExtent = extent,
-        }]);
+        Fill(image, texels, CopiesOf(texels.Length, side, layers, levels));
         ulong view = CreateView(
             image,
-            layers > 1 ? ImageViewType.Type2DArray : ImageViewType.Type2D,
+            layers > 1 || array ? ImageViewType.Type2DArray : ImageViewType.Type2D,
             format);
         foreach (Frame frame in frames)
             AttachVolume(frame.Set, binding, view, screenSampler);
         return new(image, memory, view);
+    }
+
+    static BufferImageCopy[] CopiesOf(
+        int bytes, int side, int layers, int levels)
+    {
+        int points = Enumerable.Range(0, levels)
+            .Sum(level => (side >> level) * (side >> level));
+        int pointSize = bytes / layers / points;
+        var copies = new BufferImageCopy[layers * levels];
+        ulong offset = 0;
+        for (int i = 0; i < copies.Length; i++)
+        {
+            uint size = (uint)(side >> (i % levels));
+            copies[i] = new()
+            {
+                bufferOffset     = offset,
+                imageSubresource =
+                {
+                    aspectMask     = ImageAspect.Color,
+                    mipLevel       = (uint)(i % levels),
+                    baseArrayLayer = (uint)(i / levels),
+                    layerCount     = 1,
+                },
+                imageExtent = new()
+                {
+                    width = size, height = size, depth = 1,
+                },
+            };
+            offset += (ulong)size * size * (ulong)pointSize;
+        }
+        return copies;
     }
 
     // Kwadraty rzeźby gruntu z coraz mniejszymi kopiami dla dali.
