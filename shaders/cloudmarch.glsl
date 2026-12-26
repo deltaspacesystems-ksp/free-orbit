@@ -23,6 +23,14 @@ float cloudPixel(float at) {
     return at * scene.pixelAngle * pass.sceneUsed.y / pass.volumeUsed.y;
 }
 
+// Najmniejszy kształt, który warto rysować w odległości at, m. smooth.frag
+// składa z klatek obraz ostrzejszy niż jedna z nich, więc leży między
+// pikselem chmur a pikselem sceny; drobniejszy zostawiałby ziarno.
+float finePixel(float at) {
+    return at * scene.pixelAngle
+        * sqrt(pass.sceneUsed.y / pass.volumeUsed.y);
+}
+
 // Odcinek promienia w warstwie chmur; pusty, gdy to <= from.
 void cloudSegment(
     Body body, vec3 ray, float limit, out float from, out float to
@@ -116,7 +124,7 @@ Medium marchClouds(
     int most = scene.cloudSteps * 5;
     for (int i = 0; i < most && at < to; i++) {
         float stride = cloudStep(at, to - from);
-        float pixel = cloudPixel(at);
+        float pixel = finePixel(at);
         vec3 p = center + ray * at;
         if (at > weatherUntil) {
             vec3 q = upwind(body, p);
@@ -204,7 +212,7 @@ vec4 cirrus(int index, vec3 center, vec3 ray, float limit, out float at) {
     vec3 p = center + ray * hit;
     vec3 blown = upwind(body, p);
     vec3 q = blown * vec3(1.0, 1.0, 0.45);
-    float pixel = cloudPixel(hit);
+    float pixel = finePixel(hit);
     float bend = faded(cloudNoise(q / 90000.0).r, 0.5, 90000.0, pixel);
     // Włókna ciągną się wzdłuż wiatru i wyginają na jego zakrętach. Kształt
     // daje gładka fala, bo komórkowy szum wyglądałby jak kropki.

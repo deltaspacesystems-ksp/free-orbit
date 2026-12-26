@@ -11,10 +11,16 @@ layout(location = 1) out vec4 outFar;
 layout(location = 2) out vec4 outThrough;
 
 // Chmury liczą się w niższej rozdzielczości, ale każda klatka trafia w inne
-// miejsce piksela. Tu z wielu klatek składa się obraz w pełnej.
-const float LATEST = 0.10;      // udział klatki, która trafiła w sam piksel
-const float LEAST = 0.02;       // i takiej, która trafiła daleko od niego
-const float SOFT = 0.7;         // ile średniej z sąsiadów w nowej klatce
+// miejsce piksela. Tu z wielu klatek składa się obraz w pełnej: próbka
+// zmienia ten piksel ekranu, w który trafiła, a inne czekają na swoją.
+// Gdyby każda klatka dokładała się wszędzie, zostałaby rozmyta średnia.
+const float LATEST = 0.09;      // udział klatki, która trafiła w sam piksel
+const float LEAST = 0.004;      // i takiej, która trafiła daleko od niego
+const float HIT = 0.8;          // jak szybko maleje z odległością
+const float SOFT = 0.35;        // ile średniej z sąsiadów w nowej klatce
+// W ruchu punkt nie doczeka się tylu trafień i zostałaby kratka.
+const float MOVING_LEAST = 0.02;
+const float MOVING_SOFT = 0.75;
 const float LOOSE = 3.0;        // szerokość przedziału w odchyleniach
 
 // Gdzie na poprzedniej klatce był punkt odległy o at na tym promieniu.
@@ -58,7 +64,7 @@ vec4 sharpPast(int layer, vec2 place) {
 // piksela; bez przycięcia za ruchem ciągnęłyby się smugi. here to miejsce
 // w pikselach nowej klatki.
 vec4 smoothed(
-    int layer, vec2 here, vec2 place, float keep, float rough
+    int layer, vec2 here, vec2 place, float keep, float rough, float moving
 ) {
     ivec2 size = textureSize(volume[0], 0);
     ivec2 last = ivec2(pass.volumeUsed * vec2(size) + 0.5) - 1;
@@ -69,13 +75,15 @@ vec4 smoothed(
     // brzegu, który się porusza, i w przycinaniu zostawiałaby schodki.
     vec4 soft = vec4(0.0);
     float weights = 0.0;
-    float closest = 0.0;
+    float closest = 1e3;            // kwadrat odległości, piksele ekranu
+    vec2 finer = pass.smoothUsed * vec2(textureSize(past[0], 0))
+        / (pass.volumeUsed * vec2(size));
     for (int i = 0; i < 9; i++) {
         ivec2 texel = nearest + ivec2(i % 3, i / 3) - 1;
         vec4 value =
             texelFetch(volume[layer], clamp(texel, ivec2(0), last), 0);
         vec2 apart = vec2(texel) + 0.5 - here;
-        float weight = exp(-3.0 * dot(apart, apart));
+        float weight = exp(-6.0 * dot(apart, apart));
         vec2 far = abs(apart);
         vec2 spline = mix(
             0.75 - far * far, 0.5 * (1.5 - far) * (1.5 - far),
@@ -84,16 +92,17 @@ vec4 smoothed(
         squares += value * value * spline.x * spline.y;
         now += value * weight;
         weights += weight;
-        closest = max(closest, weight);
+        closest = min(closest, dot(apart * finer, apart * finer));
     }
-    now = mix(now / weights, soft, max(rough, SOFT));
-    if (keep <= 0.0) return now;
+    now = mix(now / weights, soft, max(rough, mix(SOFT, MOVING_SOFT, moving)));
+    if (keep <= 0.0) return soft;
 
     vec4 range = LOOSE * sqrt(max(squares - soft * soft, 0.0))
         + 0.004 * abs(soft);
     vec4 before = clamp(sharpPast(layer, place), soft - range, soft + range);
     before = mix(before, soft, 0.5 * rough);
-    return mix(before, now, mix(LEAST, LATEST, closest * closest));
+    return mix(before, now, max(
+        mix(LEAST, MOVING_LEAST, moving), LATEST * exp(-HIT * closest)));
 }
 
 // Odległość najbliższej rzeczy wokół piksela, m. Brzeg chmury musi szukać
@@ -111,7 +120,7 @@ float nearestAround(ivec2 texel, ivec2 last) {
 
 // Jak bardzo rwie się tu brzeg chmury, 0..1. W ruchu historia nie nadąża go
 // wygładzić, więc trzeba to zrobić z sąsiadów.
-float roughness(ivec2 texel, ivec2 last, vec2 before) {
+float roughness(ivec2 texel, ivec2 last, float moving) {
     float sum = 0.0;
     float squares = 0.0;
     for (int i = 0; i < 9; i++) {
@@ -123,8 +132,7 @@ float roughness(ivec2 texel, ivec2 last, vec2 before) {
     }
     float mean = sum / 9.0;
     float spread = sqrt(max(squares / 9.0 - mean * mean, 0.0));
-    float moved = length((before - ndc) * 0.5 * vec2(last));
-    return smoothstep(0.06, 0.25, spread) * smoothstep(0.3, 2.0, moved);
+    return smoothstep(0.06, 0.25, spread) * moving;
 }
 
 void main() {
@@ -141,8 +149,10 @@ void main() {
     float keep = visible ? pass.history : 0.0;
     vec2 place =
         placeIn(before, pass.previousUsed, vec2(textureSize(past[0], 0)));
-    float rough = roughness(nearest, last, before);
-    outNear    = max(smoothed(0, here, place, keep, rough), 0.0);
-    outFar     = smoothed(1, here, place, keep, rough);
-    outThrough = max(smoothed(2, here, place, keep, rough), 0.0);
+    float moving = smoothstep(
+        0.3, 2.0, length((before - ndc) * 0.5 * vec2(last)));
+    float rough = roughness(nearest, last, moving);
+    outNear    = max(smoothed(0, here, place, keep, rough, moving), 0.0);
+    outFar     = smoothed(1, here, place, keep, rough, moving);
+    outThrough = max(smoothed(2, here, place, keep, rough, moving), 0.0);
 }

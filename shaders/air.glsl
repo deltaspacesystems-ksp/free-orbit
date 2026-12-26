@@ -58,6 +58,9 @@ void addMist(
 
 // Światło powietrza między odległościami from i to. To zza chmury odległej
 // o cloudAt jest osłabione o cloudThrough. Chmury rzucają w nim smugi cienia.
+// Losowe przesunięcie shift dotyczy tylko tego, co ma ostre brzegi: cieni,
+// chmur i kłębów pyłu. Samo powietrze jest gładkie, więc szum byłby na nim
+// widoczny jak tkanina na niebie.
 Air marchAir(
     int index, vec3 center, vec3 ray, float from, float to,
     float cloudAt, float cloudThrough, float shift
@@ -81,12 +84,14 @@ Air marchAir(
         float start = airPlace(float(i) / AIR_STEPS, ahead);
         float end = airPlace(float(i + 1) / AIR_STEPS, ahead);
         float at = from + mix(start, end, shift) * (to - from);
-        vec3 p = center + ray * at;
+        vec3 edged = center + ray * at;
+        vec3 p = center
+            + ray * (from + 0.5 * (start + end) * (to - from));
         float toCenter = length(p);
         float altitude = toCenter - body.radius;
         float height = max(altitude, 0.0) / body.scaleHeight;
         float stride = (end - start) * (to - from);
-        float amount = exp(-height) * stride * dustPatch(body, p, at);
+        float amount = exp(-height) * stride * dustPatch(body, edged, at);
         float ozone = body.ozone * stride * max(
             1.0 - abs(height - OZONE_LEVEL) / OZONE_REACH, 0.0);
         float haze = hazeAt(height) * stride;
@@ -97,7 +102,8 @@ Air marchAir(
         float sunHeight = dot(p, body.toStar) / toCenter;
         vec3 star = sunlight(body, altitude, sunHeight);
         if ((at < RAYS_REACH || body.deckDepth > 0.0) && !behindCloud)
-            star *= cloudShadow(index, p, altitude, sunHeight);
+            star *= cloudShadow(
+                index, edged, length(edged) - body.radius, sunHeight);
         vec3 scattered = star * (fromAir * amount + fromHaze * haze)
             + scatteredAgain(body, altitude, sunHeight)
                 * (body.scatter * body.dustColor * amount

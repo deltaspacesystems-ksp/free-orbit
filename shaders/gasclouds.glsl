@@ -219,7 +219,7 @@ Medium marchGas(
     for (int i = 0; i < GAS_STEPS && at < to; i++) {
         float stride =
             min(max(at * 0.013, 0.004 * thick) * finer, longest);
-        float pixel = cloudPixel(at);
+        float pixel = finePixel(at);
         vec3 p = center + ray * at;
         if (at > placeUntil) {
             place = gasPlace(body, toBody(body, p), pixel, shift);

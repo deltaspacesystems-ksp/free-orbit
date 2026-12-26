@@ -53,11 +53,9 @@ void main() {
         && leave > 0.0
     ) {
         veil = cirrus(index, center, ray, ground, veilAt);
-        // Powietrze jest gładkie, więc próbki skaczą o połowę mniej: na
-        // telefonie szum układał się w tkaninę na niebie.
         air = marchAir(
             index, center, ray, max(entry, 0.0), min(leave, ground),
-            medium.at, medium.through, mix(0.5, shift, 0.5));
+            medium.at, medium.through, shift);
     }
 
     // Światło odbite w powietrzu wiele razy oddaje dali błękit, który zabrało
