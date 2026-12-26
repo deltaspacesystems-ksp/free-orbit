@@ -29,3 +29,5 @@ photograph() {
 photograph start 0,0,90,2,0 --kadr 150,8,120,2
 photograph orbita 400,7700,0,2,0 --kadr 160,22,72,2
 photograph ciag 3,300,90,2,0 --ciag --kadr 100,5,150,2
+# Saturn: na karcie Apple za krawędzią pierścieni wychodziło kiedyś 0/0.
+photograph saturn 1.2,90,90,2,0 --mapa 53 --kadr 20,40,450000000,1

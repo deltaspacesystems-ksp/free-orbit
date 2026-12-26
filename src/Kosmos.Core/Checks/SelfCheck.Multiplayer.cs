@@ -122,9 +122,13 @@ public static partial class SelfCheck
 
     static void FlyTogether(Host host, Guest ada, Guest jan)
     {
-        ada.Steer(new(default, 1, Attitude.Vertical));
-        jan.Steer(new(new(0, 1, 0), 0.9));
-        Until(host, [ada, jan], () => host.World.Ticks > 600);
+        Until(host, [ada, jan], () =>
+        {
+            // Jak w grze, co klatkę: po 15 s ciszy gospodarz rozłącza.
+            ada.Steer(new(default, 1, Attitude.Vertical));
+            jan.Steer(new(new(0, 1, 0), 0.9));
+            return host.World.Ticks > 600;
+        });
         bool same = SameWorldAfterCatchUp(host, ada, jan);
         Craft flown = host.World.Find(ada.ShipId)!;
         Check(

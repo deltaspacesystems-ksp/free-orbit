@@ -13,6 +13,10 @@ const float STAR_LIGHT = 16.0;
 const float STAR_CONTRAST = 0.74;
 const float MILKY_LIGHT = 0.24;
 
+// Przy grubszych pikselach (rad) światło gwiazdy rozkłada się na większą
+// kropkę, więc ta jest ciemniejsza; inaczej niebo byłoby pełne plam.
+const float FINE_PIXEL = 0.00125;
+
 // Kierunek na kwadrat 0..1 rzutem ośmiościennym, jak w niebo.py.
 vec2 octahedral(vec3 d) {
     vec2 p = d.xy / (abs(d.x) + abs(d.y) + abs(d.z));
@@ -45,6 +49,7 @@ vec3 stars(vec3 ray) {
     milky = mix(vec3(dot(milky, vec3(0.3, 0.5, 0.2))), milky, 0.55);
     vec3 sum = milky * MILKY_LIGHT;
     ivec2 cell = ivec2(uv * float(STAR_CELLS));
+    float spread = min(FINE_PIXEL / scene.pixelAngle, 1.0);
     for (int i = 0; i < STAR_LAYERS; i++) {
         vec4 star = texelFetch(skyStars, ivec3(cell, i), 0);
         if (star.z <= 0.0) break;
@@ -55,7 +60,7 @@ vec3 stars(vec3 ray) {
         float bright = pow(10.0, -0.4 * STAR_CONTRAST * magnitude);
         // Jasna gwiazda ma większą kropkę, jak na zdjęciu.
         float size = scene.pixelAngle * (0.75 + 0.5 * sqrt(bright));
-        sum += starTint(star.w) * STAR_LIGHT * bright
+        sum += starTint(star.w) * STAR_LIGHT * bright * spread
             * exp(-dot(off, off) / (size * size));
     }
     return sum;

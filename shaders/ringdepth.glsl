@@ -5,6 +5,8 @@
 // width to szerokość tego, co widać.
 float ringDepth(float place, float width) {
     float soft = max(width, 0.002);
+    // Dalej suma poniżej to samo zaokrąglenie, raz trochę ponad zero.
+    if (place < -soft || place > 1.0 + soft) return 0.0;
     #define RIM(at) smoothstep(-soft, soft, place - (at))
     float depth = 0.12 * RIM(0.0) + 1.5 * RIM(0.281)
         - 1.54 * RIM(0.692) + 0.55 * RIM(0.765) - 0.63 * RIM(1.0);

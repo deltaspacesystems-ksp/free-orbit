@@ -74,9 +74,10 @@ void drawDust(Body body, vec3 ray, float ground, inout Pixel pixel) {
     place = (length(p - body.pole * dot(p, body.pole)) - body.ringInner)
         / broad;
     float depth = ringDepth(place, at * scene.pixelAngle / (steep * broad));
-    if (depth <= 0.0) return;
+    // Cieńszego nie widać, a dzielenie przez covered dałoby 0/0.
+    if (depth <= 1e-5) return;
 
-    float whole = 1.0 - exp(-depth / steep);
+    float whole = max(1.0 - exp(-depth / steep), 1e-6);
     float covered =
         close ? dustInside(body, depth, lean, ground) : whole;
     vec3 light = dustLight(body, ray, depth, steep, inside)

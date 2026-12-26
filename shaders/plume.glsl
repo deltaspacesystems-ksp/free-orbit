@@ -123,11 +123,13 @@ float acrossJets(vec2 p, float radius, out float knot) {
 // Zawirowania rozciągnięte wzdłuż lotu gazu: duże jęzory i cienkie włókna.
 // Robi je mieszanie z powietrzem; w próżni ich nie ma.
 vec4 gasSwirl(vec3 place) {
-    if (flow.burning <= 0.0) return vec4(0.5);
+    // Na 30 km jest tak rzadko, że strumień rozchodzi się już gładko.
+    float mixing = smoothstep(0.02, 0.25, flow.burning);
+    if (mixing <= 0.0) return vec4(0.5);
     vec3 q = place / flow.together + flow.seed * vec3(0.37, 0.0, 0.61);
-    return vec4(
+    return mix(vec4(0.5), vec4(
         textureLod(noiseVolume, q / 11.0, 0.0).rg,
-        textureLod(noiseVolume, q / 3.1 + 0.31, 0.0).rg);
+        textureLod(noiseVolume, q / 3.1 + 0.31, 0.0).rg), mixing);
 }
 
 // Światło z metra gazu i jego krycie na metr. shocked to siła fal
