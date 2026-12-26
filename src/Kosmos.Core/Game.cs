@@ -124,6 +124,20 @@ public sealed class Game
     /// </summary>
     public int IslandSide { get; set; }
 
+    /// <summary>
+    /// Czy gra odtwarzacz z innego programu. Muzyka gry wtedy milknie,
+    /// a wyspa zostaje dla niego.
+    /// </summary>
+    public bool OthersPlay
+    {
+        get;
+        set
+        {
+            field = value;
+            SetVolume();
+        }
+    }
+
     /// <summary>Najkrótszy czas klatki, s; 0 = dyktuje go ekran.</summary>
     public float ShortestFrame =>
         settings[Option.FrameRate] is > 0 and var rate ? 1f / rate : 0;
@@ -406,7 +420,7 @@ public sealed class Game
     void DrawSettings()
     {
         Settings before = settings;
-        settings = menu.DrawSettings(settings, music);
+        settings = menu.DrawSettings(settings, music, OthersPlay);
         if (ReferenceEquals(settings, before)) return;
         UseSettings();
         if (!PlayerFile.Save(
@@ -414,11 +428,13 @@ public sealed class Game
             Notify("Nie udało się zapisać ustawień");
     }
 
+    void SetVolume() => music.Volume = OthersPlay ? 0 : settings.Loudness;
+
     void UseSettings()
     {
         ui.Face = Typeface.All[settings.FaceNumber];
         ui.Size = settings[Option.Size] / 100f;
-        music.Volume = settings.Loudness;
+        SetVolume();
         flightCamera.ViewAngle = settings.ViewDegrees;
         renderer.ModelShadowSize = settings[Option.Shadows];
         // Skala dotyczy chmur, a obraz ma ostrość równą jej pierwiastkowi.
@@ -814,7 +830,8 @@ public sealed class Game
         Touch?.Draw(
             ui, screen == Screen.Flight && !ship.Crashed && !mapOpen,
             throttle);
-        if (screen == Screen.Flight && !ship.Crashed)
+        if (screen == Screen.Flight && !ship.Crashed && !OthersPlay
+            && settings[Option.Island] != 0)
             Island.Draw(ui, IslandSide, ship);
         DrawStatistics();
         if (notice.Left > 0)

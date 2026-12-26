@@ -103,6 +103,10 @@ static unsafe class PhoneApp
     static void Resize(int width, int height, int inset, int island) =>
         window?.Resize(width, height, inset, island);
 
+    /// <summary>Czy gra muzyka z innego programu; 0 albo 1.</summary>
+    [UnmanagedCallersOnly(EntryPoint = "fo_others_play")]
+    static void OthersPlay(int others) => window?.Hear(others != 0);
+
     /// <summary>Ruch palca; phase jak w <see cref="TouchPhase"/>.</summary>
     [UnmanagedCallersOnly(EntryPoint = "fo_touch")]
     static void Touch(long finger, int phase, float x, float y) =>

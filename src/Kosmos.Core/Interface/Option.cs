@@ -79,6 +79,10 @@ sealed record Option(
         ],
         phone ? 125 : 100);
 
+    /// <summary>Co gra pokazuje dookoła wyspy z kamerą iPhone'a.</summary>
+    public static readonly Option Island = new(
+        "wyspa", "Dynamic Island", [(0, "nic"), (1, "paliwo i prąd")], 1);
+
     /// <summary>Ustawienia obrazu w kolejności na ekranie.</summary>
     public static readonly Option[] Picture =
         [Sharpness, FrameRate, Clouds, Trees, Shadows, Flare, Statistics];

@@ -106,6 +106,7 @@ public static class DesktopGame
             lastFrame = now;
             game.SideInset = window.SideInset;
             game.IslandSide = window.IslandSide;
+            game.OthersPlay = window.OthersPlay;
             game.Frame(
                 (float)elapsed.TotalSeconds,
                 window.Input.TakeControls(),

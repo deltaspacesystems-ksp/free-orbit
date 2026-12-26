@@ -26,6 +26,9 @@ public interface IWindow : IDisposable
     /// </summary>
     int IslandSide => 0;
 
+    /// <summary>Czy gra teraz muzyka z innego programu.</summary>
+    bool OthersPlay => false;
+
     /// <summary>To, co robi gracz; wypełnia je okno.</summary>
     PlayerInput Input { get; }
 

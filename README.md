@@ -74,6 +74,8 @@ Po najechaniu część rakiety dostaje obrys, a prawy przycisk otwiera jej menu.
 Na iPhonie są drążek, suwak ciągu i przycisk członu; dwa palce przybliżają,
 a przytrzymanie części to prawy przycisk. Dookoła wyspy z kamerą widać paliwo
 i prąd; rysuje je gra, bo systemowa wyspa działa tylko, gdy gra jest w tle.
+Można to wyłączyć w ustawieniach. Gdy gra muzyka z innego programu, wyspa jest
+dla niego, a muzyka gry milknie.
 
 ## Ustawienia
 

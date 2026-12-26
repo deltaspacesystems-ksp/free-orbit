@@ -14,6 +14,7 @@ void fo_touch(int64_t finger, int phase, float x, float y);
 void fo_type(uint16_t character);
 int fo_typing(void);
 void fo_active(int active);
+void fo_others_play(int others);
 
 static int argumentCount;
 static char** givenArguments;
@@ -57,6 +58,13 @@ static void Ended(const char* problem) {
             [self showKeyboardWhenNeeded];
             // Obrót o pół obrotu nie zmienia rozmiaru, więc iOS o nim milczy.
             if (self->placed != [self turned]) [self setNeedsLayout];
+        }];
+    // iOS mówi o tym sam tylko przy powrocie do gry, a odtwarzacz można
+    // włączyć i ze słuchawek.
+    [NSTimer scheduledTimerWithTimeInterval:1 repeats:YES
+        block:^(NSTimer* timer) {
+            if (self->started) fo_others_play(
+                AVAudioSession.sharedInstance.isOtherAudioPlaying);
         }];
     return self;
 }

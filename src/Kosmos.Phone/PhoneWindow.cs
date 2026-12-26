@@ -42,6 +42,7 @@ sealed unsafe class PhoneWindow : IWindow
     public int Height { get; private set; }
     public int SideInset { get; private set; }
     public int IslandSide { get; private set; }
+    public bool OthersPlay { get; private set; }
     public PlayerInput Input { get; } = new();
     public TouchPad Touch { get; }
 
@@ -72,6 +73,9 @@ sealed unsafe class PhoneWindow : IWindow
         events.Enqueue(() =>
             (Width, Height, SideInset, IslandSide) =
                 (width, height, inset, island));
+
+    public void Hear(bool others) =>
+        events.Enqueue(() => OthersPlay = others);
 
     public void Report(long finger, TouchPhase phase, float x, float y) =>
         events.Enqueue(() => Touch.Touch(finger, phase, x, y));

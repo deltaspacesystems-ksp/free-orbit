@@ -114,8 +114,10 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
     /// <summary>Rysuje ustawienia.</summary>
     /// <param name="settings">Obecne ustawienia.</param>
     /// <param name="music">Muzyka; przycisk zmienia jej głośność.</param>
+    /// <param name="othersPlay">Czy słychać muzykę innego programu.</param>
     /// <returns>Ustawienia po ewentualnym kliknięciu.</returns>
-    public Settings DrawSettings(Settings settings, Music music)
+    public Settings DrawSettings(
+        Settings settings, Music music, bool othersPlay)
     {
         const float headHeight = 34;
         float top = DrawSheet("Ustawienia") - 14;
@@ -159,6 +161,7 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
                 };
             Head("Interfejs");
             Choose(Option.Size);
+            if (ui.Inset > 0) Choose(Option.Island);
             Typeface face = Typeface.All[settings.FaceNumber];
             if (Row("Pismo", face.Name))
                 settings = settings with
@@ -175,7 +178,8 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
                     MusicVolume =
                         (percent + VolumeStep) % (100 + VolumeStep),
                 };
-            if (music.Trouble is { } trouble)
+            if (othersPlay) Row("Cicho, bo gra", "inny program");
+            else if (music.Trouble is { } trouble)
                 Row("Nie gra", trouble);
             else if (music.Playing is { } track
                 && Row("Następny utwór", track.Title))
