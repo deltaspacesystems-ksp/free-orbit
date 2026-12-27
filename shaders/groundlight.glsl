@@ -27,10 +27,10 @@ vec3 lightFromShips(vec3 spot) {
 
 // Las rośnie tam, gdzie mapa jest zielona; z daleka zostaje sam kolor.
 float woodland(Body body, Ground ground, vec4 surface, vec2 place) {
-    if (body.ground != LIVING) return 0.0;
-    float green = planned(place) > 0.0
-        ? 1.0 - builtAt(place)
-        : smoothstep(0.98, 1.22, surface.g / max(surface.r, 1e-3));
+    if (body.ground != LIVING || ground.pixel >= 2.6) return 0.0;
+    float green = smoothstep(0.98, 1.22, surface.g / max(surface.r, 1e-3));
+    float charted = planned(place);
+    if (charted > 0.0) green = mix(green, 1.0, charted) - builtAt(place);
     return 0.85 * green
         * smoothstep(0.90, 1.0, surface.a)
         * smoothstep(0.75, 0.90, dot(ground.normal, ground.up))
@@ -41,7 +41,8 @@ vec3 shadeGround(int index, vec3 ray, float at) {
     Body body = scene.bodies[index];
     Ground ground = groundAt(body, ray, at);
     vec2 place = fromPad(body, ground);
-    vec4 surface = groundColor(body, ground, place);
+    vec3 coast;
+    vec4 surface = groundColor(body, ground, place, coast);
     // Drzewa stoją na gładszym zboczu niż to, które widać z bliska.
     float bright = 1.0;
     vec3 plain = carvedNormal(body, ground, max(ground.pixel, 6.0), bright);
@@ -63,13 +64,12 @@ vec3 shadeGround(int index, vec3 ray, float at) {
     vec3 skyAbove = skyLight(body, sunHeight) + flashLight(ray * at);
 
     vec3 water = vec3(0.0);
-    if (surface.a < 1.0)
+    if (coast.x < 1.0)
         water = seaLight(
-            body, ground, ray, surface.rgb, surface.a, arriving,
+            body, ground, ray, surface.rgb, coast.z, arriving,
             index == scene.bodyCount - 1);
     // Mokry piasek między wodą a lądem.
-    float beach = surface.a < 1.0 && body.map >= 0
-        ? smoothstep(0.5, 0.75, surface.a) : 0.0;
+    float beach = body.map >= 0 ? coast.y : 0.0;
     vec3 color = mix(surface.rgb, vec3(0.34, 0.28, 0.19), 0.7 * beach);
 
     float wet = storm.x * (1.0 - smoothstep(3e3, 15e3, at));
@@ -103,6 +103,6 @@ vec3 shadeGround(int index, vec3 ray, float at) {
         forest, body, toBody(body, ground.up), ray, at, SUN * open / PI,
         skyAbove);
     land = land * (1.0 - trees.a) + trees.rgb;
-    return mix(water, land, smoothstep(0.55, 0.75, surface.a))
+    return mix(water, land, coast.x)
         + cityLights(body, ground, sunHeight);
 }

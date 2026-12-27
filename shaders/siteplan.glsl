@@ -12,9 +12,9 @@ vec4 planAt(vec2 place, float pixel) {
     return textureLod(sitePlans, vec3(at, scene.plan - 1.0), level);
 }
 
-// Ile planu widać: 1 w środku, a przy brzegach przechodzi w mapę ciała.
+// Pełna ostrość wokół platformy. Wygaszenie po promieniu ukrywa naroża
+// i końce kanałów biegnących aż do granicy kwadratowej tekstury.
 float planned(vec2 place) {
     if (scene.plan <= 0.0) return 0.0;
-    float far = max(abs(place.x), abs(place.y)) / PLAN_HALF;
-    return 1.0 - smoothstep(0.86, 0.99, far);
+    return 1.0 - smoothstep(0.42, 0.99, length(place) / PLAN_HALF);
 }

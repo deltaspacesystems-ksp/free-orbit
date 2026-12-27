@@ -40,8 +40,9 @@ float builtCell(ivec2 cell) {
 // To samo z łagodnymi przejściami; place jak z fromPad.
 float builtAt(vec2 place) {
     // Plan sam mówi, gdzie rosną drzewa, a kratki są na niego za grube.
-    if (planned(place) > 0.0)
-        return 1.0 - smoothstep(0.55, 0.7, planAt(place, 1.0).a);
+    float charted = planned(place);
+    if (charted > 0.0)
+        return charted * (1.0 - smoothstep(0.55, 0.7, planAt(place, 1.0).a));
     if (max(abs(place.x), abs(place.y)) >= scene.builtHalf) return 0.0;
     vec2 at = (place / scene.builtHalf * 0.5 + 0.5) * 64.0 - 0.5;
     ivec2 cell = ivec2(floor(at));
@@ -198,9 +199,19 @@ float thickets(Ground ground, float land) {
     return mix(1.0, mix(1.32, 0.55, covered), seen * land);
 }
 
-// Kolor z planu kosmodromu nałożony na kolor z mapy.
-vec4 plannedColor(vec4 color, Ground ground, vec2 place, float detail) {
-    float part = planned(place);
+// Ląd, piasek i płycizna. Wyznaczamy je przed mieszaniem map, bo różnica
+// zasięgu lądu na dwóch mapach nie oznacza plaży.
+vec3 coastAt(float land) {
+    float beach = land < 1.0 ? smoothstep(0.5, 0.75, land) : 0.0;
+    return vec3(smoothstep(0.55, 0.75, land), beach,
+        land < 1.0 ? land : 0.0);
+}
+
+vec4 plannedColor(
+    vec4 color, Ground ground, vec2 place, float detail, inout vec3 coast
+) {
+    float part = planned(place)
+        * (1.0 - smoothstep(60.0, 300.0, ground.pixel));
     if (part <= 0.0) return color;
     // Punkt planu ma 25 m, więc brzegi z bliska układają się wzdłuż szumu.
     vec4 plan = planAt(place, ground.pixel);
@@ -208,10 +219,15 @@ vec4 plannedColor(vec4 color, Ground ground, vec2 place, float detail) {
     float close = 1.0 - smoothstep(5.0, 30.0, ground.pixel);
     shore = mix(shore, smoothstep(
         0.40, 0.62, shore + 0.5 * detail), close);
+    // Wygaszamy też piasek i płyciznę z mapy świata tam, gdzie jej
+    // brzeg przebiega przez środek laguny na dokładniejszym planie.
+    coast.yz *= 1.0 - smoothstep(0.0, 0.5, part);
+    coast = mix(coast, coastAt(shore), part);
     return mix(color, vec4(plan.rgb, shore), part);
 }
 
-vec4 groundColor(Body body, Ground ground, vec2 place) {
+vec4 groundColor(Body body, Ground ground, vec2 place, out vec3 coast) {
+    coast = vec3(1.0, 0.0, 0.0);
     if (body.ground == GAS && body.map >= 0)
         return vec4(
             mappedColor(body, ground, 0.0, 0.0).rgb
@@ -221,7 +237,8 @@ vec4 groundColor(Body body, Ground ground, vec2 place) {
     vec4 color = body.map >= 0
         ? mappedColor(body, ground, detail, toPad)
         : inventedColor(body, ground, detail, toPad);
-    color = plannedColor(color, ground, place, detail);
+    coast = coastAt(color.a);
+    color = plannedColor(color, ground, place, detail, coast);
     // Pył Księżyca wymieszały uderzenia, więc jest równiejszy niż ziemia.
     float patchy = body.ground == LIVING || body.map < 0 ? 2.0 : 0.9;
     color.rgb *= 1.0 + patchy * detail * color.a;

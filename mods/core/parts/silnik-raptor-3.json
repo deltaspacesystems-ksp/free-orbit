@@ -1,0 +1,15 @@
+{
+  "name": "Raptor 3",
+  "about": "Full-flow staged combustion with methane and liquid oxygen.",
+  "kind": "Engine",
+  "model": "silnik-raptor-3",
+  "length": 3.1,
+  "radius": 0.68,
+  "mass": 1525,
+  "thrust": 2745862,
+  "isp": 350,
+  "exit": 0.65,
+  "gimbal": 5,
+  "nozzles": [[0, 0, 0]],
+  "flame": "Hydrogen"
+}

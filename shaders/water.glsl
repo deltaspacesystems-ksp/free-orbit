@@ -16,29 +16,40 @@ struct Sea {
 
 // Suma fal sinusoidalnych w różne strony. Każda mieści się w DETAIL_PERIOD
 // całkowitą liczbę razy, więc na jego granicy nie widać szwu.
-Sea seaAt(Body body, Ground ground) {
+Sea seaAt(Body body, Ground ground, vec3 ray) {
     vec3 q = ground.detail;
-    float gust = 1.0 + 1.6 * fractalNoise(q, 1500.0, 3, ground.pixel);
+    // O widoczności fal decyduje dłuższy bok rzutu piksela na wodę.
+    float pixel = ground.pixel / sqrt(max(-dot(ray, ground.up), 0.03));
+    vec3 wind = unrepeated(q);
+    float gust = 1.0 + 1.6 * fractalNoise(wind, 1500.0, 3, pixel);
+    // Same najdłuższe sinusoidy dałyby równoległe pasy w odblasku.
+    float pattern = 1.0 - smoothstep(0.5, 2.5, pixel);
+    // Po zaniknięciu grzbietów widać jeszcze kępy drobnych fal.
+    if (pixel < 30.0 && pattern < 1.0)
+        gust += 0.9 * (1.0 - pattern) * fractalNoise(wind, 60.0, 3, pixel);
+    float steep = WAVE_SLOPE * gust;
+    float lost = 0.5 * float(SEA_WAVES);
+    if (pattern <= 0.0)
+        return Sea(ground.up, lost * steep * steep + 0.0012, gust);
     // Bez tego zagięcia fale układałyby się w regularną kratę.
     vec3 bend = textureLod(noiseVolume, q / 480.0, 0.0).rgb - 0.5;
     q += bend * 26.0;
 
     vec3 slope = vec3(0.0);
-    float lost = 0.0;
     float size = LONGEST_WAVE;
     for (int i = 0; i < SEA_WAVES; i++) {
+        float seen = pattern * smoothstep(6.25, 12.5, size / pixel);
+        if (seen <= 0.0) break;
         float turn = float(i) * 2.399963;
         float z = 1.0 - (2.0 * float(i) + 1.0) / float(SEA_WAVES);
         vec3 way = vec3(sqrt(1.0 - z * z) * vec2(cos(turn), sin(turn)), z);
         vec3 k = round(way * DETAIL_PERIOD / size)
             * (2.0 * PI / DETAIL_PERIOD);
-        float seen = clamp(size / ground.pixel * 0.16 - 1.0, 0.0, 1.0);
         float phase = dot(k, q) + scene.clock * sqrt(9.81 * length(k));
         slope += normalize(k) * (cos(phase) * seen);
-        lost += 0.5 * (1.0 - seen * seen);
+        lost -= 0.5 * seen * seen;
         size *= SHORTER;
     }
-    float steep = WAVE_SLOPE * gust;
     slope = fromBody(body, slope * steep);
     slope -= ground.up * dot(slope, ground.up);
     return Sea(
@@ -86,7 +97,8 @@ vec3 mirroredSky(
                 volume[1], placeIn(at, pass.smoothUsed, size), 0.0).rgb,
             vec3(BRIGHTEST_MIRROR)), seen);
     }
-    return shown / float(MIRROR_ROWS * MIRROR_COLUMNS);
+    return mix(sky, shown / float(MIRROR_ROWS * MIRROR_COLUMNS),
+        smoothstep(0.0, 0.25, inside));
 }
 
 // Światło wody. color to jej barwa z mapy, shore 0 na pełnym morzu i 1 na
@@ -95,7 +107,7 @@ vec3 seaLight(
     Body body, Ground ground, vec3 ray, vec3 color, float shore,
     vec3 arriving, bool nearest
 ) {
-    Sea sea = seaAt(body, ground);
+    Sea sea = seaAt(body, ground, ray);
     float sunHeight = dot(ground.up, body.toStar);
     float facing = max(-dot(ray, sea.normal), 0.02);
     // Szorstka woda widziana płasko odbija mniej niż gładka.

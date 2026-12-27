@@ -11,6 +11,8 @@ namespace Kosmos;
 /// <remarks>
 /// Kwadrat o boku 52 km z północą u góry. Cztery bajty na punkt: barwa sRGB
 /// i grunt, gdzie 0 to woda, 128 goły ląd, a 255 las.
+/// Shader wygasza plan po promieniu od platformy. Pomniejszenia obejmują
+/// cały kwadrat, żeby jego brzegi nie rozmywały się przed próbkowaniem.
 /// </remarks>
 public sealed class SitePlan
 {

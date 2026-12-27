@@ -10,7 +10,8 @@ kilkuset metrów, a drobne zatoki dorysowuje szum.
 
 Układ pliku .plan: "FPLN", bajt wersji 1, bok w punktach (uint16), potem zlib
 z RGBA: barwa sRGB i grunt, gdzie 0 to woda, 128 ląd bez drzew, a 255 ląd
-z drzewami. Czyta go SitePlan.cs.
+z drzewami. Czyta go SitePlan.cs. Rysujemy do krawędzi kwadratu, bo dopiero
+siteplan.glsl po próbkowaniu wygasza plan wraz z odległością od platformy.
 """
 import json
 import math
