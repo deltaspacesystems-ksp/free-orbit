@@ -117,7 +117,7 @@ struct SceneData
         public float Forecast;
         public float WeatherAge;
         public float SkyKnown;
-        public GroundKind Ground;
+        public int Ground;  // 3 = regolit Księżyca, poza GroundKind
         public float RingInner;
         public float RingOuter;
         public Vector3 RingSpot;
@@ -339,6 +339,10 @@ struct SceneData
         smallness.Sort(order);
     }
 
+    // Numer 3 istnieje tylko w shaderze. Nie zmienia danych moda.
+    internal static int ShaderGround(Body body) =>
+        body.Lunar ? 3 : (int)body.Ground;
+
     static BodyData Describe(
         Body body, Vector3D camera, Vector3D toStar, double time)
     {
@@ -360,7 +364,7 @@ struct SceneData
             Pole        = (-axes.South).ToSingle(),
             Anchor      = Wrapped(
                 axes.ToLocal(camera).Unit * body.Radius).ToSingle(),
-            Ground      = body.Ground,
+            Ground      = ShaderGround(body),
             DustColor   = Vector3.One,
             DustStorm   = -1,
         };

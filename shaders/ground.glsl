@@ -79,16 +79,28 @@ vec4 mappedColor(Body body, Ground ground, float detail, float toPad) {
             fractalNoise(far.zxy + 377.0, 3000.0, 6, ground.pixel));
         q += bent * texel * 1.1 * close;
     }
+    float level = log2(ground.pixel / texel);
+    bool lunar = body.ground == LUNAR;
     vec3 color = body.mapTint * textureLod(
-        colorMaps[body.map], q,
-        max(log2(ground.pixel / texel), 0.0)).rgb;
+        colorMaps[body.map], q, max(level - (lunar ? 0.75 : 0.0), 0.0)).rgb;
     if (body.ground != LIVING) {
         // Kompresja mapy barwi ciemne miejsca na zielono i fioletowo, więc
         // odcień pochodzi z większej okolicy, a z bliska zostaje jasność.
         const vec3 weights = vec3(0.30, 0.59, 0.11);
         vec3 around = body.mapTint * textureLod(
             colorMaps[body.map], q,
-            max(log2(ground.pixel / texel), 0.0) + 4.0).rgb;
+            max(level, 0.0) + (lunar ? 1.65 : 4.0)).rgb;
+        if (lunar) {
+            float value = dot(color, weights);
+            float local = dot(around, weights);
+            // Podkreśl drobne smugi wokół kraterów względem ich otoczenia.
+            float fine = value - local;
+            float boost = smoothstep(0.0, 2.0, level);
+            float albedo = value + mix(0.15, 0.85, boost) * fine;
+            // Ogranicz ciemne obwódki przy jasnych brzegach kraterów.
+            albedo = max(albedo, 0.65 * value);
+            return vec4(vec3(0.95, 1.0, 1.06) * albedo, 1.0);
+        }
         vec3 tint = around / max(dot(around, weights), 1e-3);
         // Ciała naprawdę barwne, jak Mars czy Io, zostają takie, jakie są.
         float least = min(tint.r, min(tint.g, tint.b));
@@ -157,7 +169,8 @@ vec3 carvedNormal(Body body, Ground ground, float pixel, out float bright) {
     Carved flattened = Carved(0.0, vec3(0.0), 0.0);
     if (wild < 1.0)
         flattened = reliefAt(
-            body, q, ground.detail, level, pixel, RAISED - 1, CARVED_ALL);
+            body, q, ground.detail, level, pixel,
+            body.ground == LUNAR ? 2 : RAISED - 1, CARVED_ALL);
     Carved carved = flattened;
     if (wild > 0.0)
         carved = reliefAt(
@@ -165,9 +178,74 @@ vec3 carvedNormal(Body body, Ground ground, float pixel, out float bright) {
     bright = max(
         1.0 + 0.45 * mix(0.6 * flattened.bright, carved.bright, wild), 0.4);
     vec3 slope = fromBody(
-        body, mix(0.5 * flattened.slope, carved.slope, wild));
+        body, mix((body.ground == LUNAR ? 0.61 : 0.5) * flattened.slope,
+            carved.slope, wild));
+    if (body.ground == LUNAR) {
+        float steep = 1.0 - dot(ground.normal, ground.up);
+        float rock = smoothstep(0.002, 0.06, steep);
+        slope *= 1.0 + 1.15 * rock;
+        if (pixel < 0.055) {
+            // Dwie ukośne względem siebie siatki szumu, obie
+            // okresowe po 24 km. To grudki pyłu, nie pojedyncze ziarna.
+            vec3 p = mod(ground.detail, 8.0);
+            vec3 fine = p * 3.25 + p.yzx * 1.375 + p.zxy * 0.625;
+            vec3 dust = textureLod(noiseVolume, fine, 0.0).bga - 0.5;
+            vec3 grain = textureLod(noiseVolume, p * 2.0, 0.0).bga - 0.5;
+            float visible = 1.0 - smoothstep(0.01, 0.055, pixel);
+            float fineWeight = 1.0 - smoothstep(0.01, 0.026, pixel);
+            vec3 bumps = grain * 0.21 + dust * (0.25 * fineWeight);
+            slope += fromBody(body, bumps) * visible;
+            bright *= 1.0 + (grain.b + dust.r * fineWeight) * 0.5 * visible;
+        }
+        // Świeży wyrzut jaśnieje na tle zwietrzałego pyłu.
+        bright += max(bright - 1.0, 0.0) * (0.65 + rock);
+    }
     slope -= ground.up * dot(slope, ground.up);
     return normalize(mix(ground.up, ground.normal, wild) - slope);
+}
+
+// Funkcja Henyeya i Greensteina. Dodatnie g sprzyja rozpraszaniu
+// w przód, bo fazę mierzymy od kierunku ku Słońcu.
+float lunarLobe(float cosine, float g) {
+    float base = 1.0 + g * g + 2.0 * g * cosine;
+    return (1.0 - g * g) * inversesqrt(base) / base;
+}
+
+// Clementine UVVIS. Interpolacja do zieleni i normalizacja do pełni.
+// Ziarna regolitu chowają własne cienie przy małym kącie fazowym.
+float lunarLight(
+    vec3 normal, vec3 ray, vec3 sun, float pixel, float rise
+) {
+    float cosine = clamp(-dot(ray, sun), -1.0, 1.0);
+    float halfTan = sqrt((1.0 - cosine) / max(1.0 + cosine, 1e-6));
+    float surge = 1.0 + 2.0 / (1.0 + halfTan / 0.059);
+    float phase = lunarLobe(cosine, -0.22) + lunarLobe(cosine, 0.395);
+    float peak = lunarLobe(1.0, -0.22) + lunarLobe(1.0, 0.395);
+    float lit = max(dot(normal, sun), 0.0);
+    float seen = max(-dot(normal, ray), 0.0);
+    float disk = 2.0 * lit / max(lit + seen, 0.025);
+    // Ku sierpowi coraz więcej światła zatrzymują sąsiednie zbocza.
+    float p = min(degrees(acos(cosine)), 75.0);
+    float weight = 1.0 + p * (-0.019 + p * (0.000242 - p * 1.46e-6));
+    disk = mix(lit, disk, clamp(weight, 0.0, 1.0));
+    float brightness = phase * surge / (3.0 * peak);
+    // Kompensacja ekspozycji przy stałej krzywej filmu. W pełni
+    // zachowaj albedo, w kwadrze odsłoń szczegóły w półtonach.
+    float dim = max(1.0 - brightness, 0.0);
+    float square = dim * dim;
+    float exposure = 1.0 + 3.8 * square * square * dim;
+    float near = 1.0 - smoothstep(0.5, 6.0, pixel);
+    // Przy gruncie dostosuj ekspozycję do wysokości Słońca
+    // nad równiną, wspólnie dla jasnych i zacienionych stoków.
+    exposure *= 1.0 + near * (1.0 + 1.6 / (0.32 + max(rise, 0.0)))
+        * (0.59 + 1.46 * seen);
+    // W kierunku przeciwnym do Słońca maleje udział widocznych cieni.
+    exposure *= 1.0 + near * 0.09 * smoothstep(0.65, 0.98, cosine);
+    float grazing = (1.0 - smoothstep(0.1, 0.65, seen))
+        * smoothstep(1.0, 15.0, pixel)
+        * (1.0 - smoothstep(400.0, 1600.0, pixel));
+    // Przy niskiej kamerze jasne zbocza inaczej tracą szczegóły.
+    return disk * brightness * exposure / (1.0 + 7.0 * grazing * dim);
 }
 
 // Jak pył bez powietrza odbija światło, względem matowej farby: tarcza
@@ -241,6 +319,9 @@ vec4 groundColor(Body body, Ground ground, vec2 place, out vec3 coast) {
     color = plannedColor(color, ground, place, detail, coast);
     // Pył Księżyca wymieszały uderzenia, więc jest równiejszy niż ziemia.
     float patchy = body.ground == LIVING || body.map < 0 ? 2.0 : 0.9;
+    // Z orbity regularność szumu byłaby widoczna na rozległych morzach.
+    if (body.ground == LUNAR)
+        patchy *= 1.0 - 0.85 * smoothstep(10.0, 100.0, ground.pixel);
     color.rgb *= 1.0 + patchy * detail * color.a;
     if (body.ground == LIVING)
         color.rgb = planned(place) > 0.0
@@ -269,7 +350,12 @@ Ground groundAt(Body body, vec3 ray, float at) {
         ground.normal =
             fromBody(body, groundNormal(body, q, ground.pixel));
     }
-    ground.altitude = max(groundHeight(body, spot, ground.pixel), 0.0);
+    float height = groundHeight(body, spot, ground.pixel);
+    ground.altitude = max(height, 0.0);
+    // Ślad piksela na zboczu jest większy niż przy szukaniu przecięcia.
+    // Cień zaczyna się na powierzchni z tego samego poziomu mipmapy.
+    if (body.ground == LUNAR)
+        ground.fromCamera += ground.up * (height - spot.altitude);
     return ground;
 }
 

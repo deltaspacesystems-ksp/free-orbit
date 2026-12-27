@@ -15,7 +15,7 @@ public sealed class Model
     internal const int VertexSize = 32;
 
     const uint Magic = 0x4C444D4B;      // "KMDL"
-    const uint Version = 2;
+    const uint Version = 2, UvVersion = 3;
     const int HeaderSize = 16;
 
     // Punkty są w pliku co 1/8192 m, a miejsca na powierzchni co 1/4096 m.
@@ -23,6 +23,9 @@ public sealed class Model
     const int MaxVertices = 2_000_000, MaxIndices = 6_000_000;
     const int MaxFile = 64 << 20;
     const float Farthest = 5000;        // m od początku układu
+
+    /// <summary>KMDL 3 zawiera też UV dla mapy KPBR.</summary>
+    internal bool HasUv { get; private init; }
 
     readonly Lazy<MeshTree> tree;
     readonly Lazy<Vector3D[]> extremes;
@@ -73,9 +76,12 @@ public sealed class Model
     /// <summary>Długość <see cref="Indices"/>, bez rozpakowania.</summary>
     internal int IndexCount { get; }
 
+    /// <summary>Opcjonalna mapa obok siatki, bez danych pikseli.</summary>
+    internal PartMap? Surface { get; private init; }
+
     // Setki modeli rozpakowanych naraz nie zmieszczą się w telefonie.
     (byte[] Vertices, uint[] Indices) Mesh =>
-        mesh ??= Unpack(packed!, VertexBytes / VertexSize, IndexCount);
+        mesh ??= Unpack(packed!, VertexBytes / VertexSize, IndexCount, HasUv);
 
     /// <summary>Zwalnia siatkę; wróci z postaci spakowanej, gdy znów
     /// będzie potrzebna.</summary>
@@ -196,16 +202,17 @@ public sealed class Model
             file.AsSpan(4 * number));
         (uint vertices, uint indices) = (Header(2), Header(3));
         Require(
-            Header(0) == Magic && Header(1) == Version
+            Header(0) == Magic && Header(1) is Version or UvVersion
             && vertices is > 0 and <= MaxVertices
             && indices is > 0 and <= MaxIndices && indices % 3 == 0,
             path);
 
+        bool hasUv = Header(1) == UvVersion;
         byte[] packed = file[HeaderSize..];
         (byte[] Vertices, uint[] Indices) mesh;
         try
         {
-            mesh = Unpack(packed, (int)vertices, (int)indices);
+            mesh = Unpack(packed, (int)vertices, (int)indices, hasUv);
         }
         catch (Exception e) when (e is IOException or InvalidDataException)
         {
@@ -213,7 +220,12 @@ public sealed class Model
         }
         // Karta nie sprawdza numerów, więc zły czytałby cudzą pamięć.
         Require(Array.TrueForAll(mesh.Indices, i => i < vertices), path);
-        var model = new Model(mesh.Vertices, mesh.Indices, packed);
+        string surface = Path.ChangeExtension(path, ".kpbr");
+        var model = new Model(mesh.Vertices, mesh.Indices, packed)
+        {
+            HasUv = hasUv,
+            Surface = hasUv ? PartMap.Open(surface) : null,
+        };
         Vector3 reach = Vector3.Max(
             Vector3.Abs(model.Low), Vector3.Abs(model.High));
         Require(
@@ -228,7 +240,7 @@ public sealed class Model
     // leżą osobno: najpierw wszystkie najmłodsze. Tak pakują się 12 razy
     // lepiej niż wprost.
     static (byte[] Vertices, uint[] Indices) Unpack(
-        byte[] packed, int vertices, int indices)
+        byte[] packed, int vertices, int indices, bool hasUv)
     {
         using var stream = new ZLibStream(
             new MemoryStream(packed), CompressionMode.Decompress);
@@ -252,9 +264,15 @@ public sealed class Model
         for (int word = 0; word < VertexSize / 4; word++)
         {
             // 0-2 punkt, 3 normalna, 4-5 miejsce, 6 barwa, 7 materiał.
-            float step = word < 3 ? PointStep : word is 4 or 5 ? PlaceStep
+            float step = word < 3 ? PointStep
+                : !hasUv && word is 4 or 5 ? PlaceStep
                 : 0;
             int[] column = Column(vertices);
+            // Bit 31 materiału wybiera dekoder w models.glsl.
+            if (word == 7)
+                for (int i = 0; i < vertices; i++)
+                    column[i] = (column[i] & 0x00FFFFFF)
+                        | (hasUv ? int.MinValue : 0);
             for (int i = 0; i < vertices; i++)
                 words[i * (VertexSize / 4) + word] = step > 0
                     ? BitConverter.SingleToUInt32Bits(column[i] * step)

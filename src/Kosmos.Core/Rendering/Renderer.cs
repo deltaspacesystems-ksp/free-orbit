@@ -182,6 +182,7 @@ public sealed unsafe partial class Renderer : IDisposable
         linePoints = 0;
 
         AttachNewMaps();
+        AttachPart();
         nint commands = CurrentFrame.Commands;
         BeginCommands(commands);
         ulong set = CurrentFrame.Set;
@@ -257,6 +258,7 @@ public sealed unsafe partial class Renderer : IDisposable
         fleet.CopyTo(new(
             CurrentFrame.Mapped + FleetStart, FleetSize / sizeof(Vector4)));
         if (!wake.IsEmpty) RefreshWake(wake);
+        StreamPart(models);
         WriteModels(models);
         DrawPasses(models);
 
@@ -432,6 +434,7 @@ public sealed unsafe partial class Renderer : IDisposable
         vkDeviceWaitIdle(device);
         DestroySwapchain();
         DestroyTargets();
+        DestroyPart();
         DestroyModels();
         vkDestroySampler(device, noiseSampler, null);
         vkDestroySampler(device, screenSampler, null);

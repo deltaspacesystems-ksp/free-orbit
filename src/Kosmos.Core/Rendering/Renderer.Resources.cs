@@ -19,7 +19,7 @@ public sealed unsafe partial class Renderer
     const uint StarsBinding = 24;
     const uint MilkyWayBinding = 25;
     const uint CloudFieldBinding = 26;
-    const uint PlansBinding = 27;
+    const uint PlansBinding = 27, PartBinding = 28;
 
     const uint LinearMipmaps = 1;
 
@@ -222,13 +222,21 @@ public sealed unsafe partial class Renderer
         Check(vkCreateBuffer(device, &info, null, &buffer));
         MemoryRequirements needs;
         vkGetBufferMemoryRequirements(device, buffer, &needs);
-        ulong memory = Allocate(
-            needs,
-            MemoryProperties.HostVisible | MemoryProperties.HostCoherent);
-        Check(vkBindBufferMemory(device, buffer, memory, 0));
-        void* mapped;
-        Check(vkMapMemory(device, memory, 0, needs.size, 0, &mapped));
-        return (buffer, memory, (nint)mapped);
+        ulong memory = 0;
+        try
+        {
+            memory = Allocate(needs,
+                MemoryProperties.HostVisible | MemoryProperties.HostCoherent);
+            Check(vkBindBufferMemory(device, buffer, memory, 0));
+            void* mapped;
+            Check(vkMapMemory(device, memory, 0, needs.size, 0, &mapped));
+            return (buffer, memory, (nint)mapped);
+        }
+        catch
+        {
+            DestroyBuffer(buffer, memory);
+            throw;
+        }
     }
 
     // Pamięć karty dla obrazu, od razu z nim połączona.
@@ -237,7 +245,9 @@ public sealed unsafe partial class Renderer
         MemoryRequirements needs;
         vkGetImageMemoryRequirements(device, image, &needs);
         ulong memory = Allocate(needs, MemoryProperties.DeviceLocal);
-        Check(vkBindImageMemory(device, image, memory, 0));
+        Result result = vkBindImageMemory(device, image, memory, 0);
+        if (result != Result.Success) vkFreeMemory(device, memory, null);
+        Check(result);
         return memory;
     }
 
@@ -292,6 +302,7 @@ public sealed unsafe partial class Renderer
             Binding(WakeBinding, image),
             Binding(CloudFieldBinding, image),
             Binding(PlansBinding, image),
+            Binding(PartBinding, image),
             Binding(SmokeBinding, DescriptorType.StorageBuffer),
             Binding(VolumeBinding, image, VolumeLayers),
             Binding(HistoryBinding, image, VolumeLayers),
@@ -336,7 +347,7 @@ public sealed unsafe partial class Renderer
             PerFrame(DescriptorType.StorageBuffer, 8),
             PerFrame(
                 DescriptorType.CombinedImageSampler,
-                3 * VolumeLayers + 15 + 4 * Content.MaxMapped),
+                3 * VolumeLayers + 14 + ShadowMaps + 4 * Content.MaxMapped),
         };
         var info = new DescriptorPoolCreateInfo
         {

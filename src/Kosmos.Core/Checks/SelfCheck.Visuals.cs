@@ -8,6 +8,41 @@ namespace Kosmos;
 // Ta część obrazu, którą liczy procesor: płomień, dym i rozdzielczość.
 public static partial class SelfCheck
 {
+    static void CheckLunarRelief()
+    {
+        const double radius = 1_737_400;
+        var relief = new Relief { Craters = 1 };
+        double Height(double x, bool lunar)
+        {
+            double y = Math.Sqrt(radius * radius - x * x);
+            return ReliefMap.HeightAt(
+                relief, new Vector3D(x, y, 0) / radius, radius, 0,
+                living: false, lunar: lunar);
+        }
+        var site = new LaunchSite
+        {
+            Name = "Mare", Latitude = 0, Longitude = 0, Clear = 170,
+        };
+        double Wild(double x, double z, bool lunar = true)
+        {
+            var point = new Vector3D(x, radius, z);
+            return site.WildnessAt(point.Unit, radius, lunar);
+        }
+        Check(
+            "równy plac i nieregularny skraj na Księżycu",
+            Wild(169, 0) == 0 && Wild(500, 500) == 1
+                && Wild(210, 210) < Wild(210, -210)
+                && Wild(210, 210, false) == Wild(210, -210, false),
+            "ten sam promień placu, różna szerokość przejścia");
+        double Repeat(bool lunar) =>
+            Math.Abs(Height(0, lunar) - Height(24000, lunar));
+        double seam = Math.Abs(Height(-0.001, true) - Height(0.001, true));
+        Check(
+            "kratery Księżyca przechodzą przez brzeg bez powtórki",
+            Repeat(false) < 1e-6 && Repeat(true) > 0.01 && seam < 0.01,
+            $"różnica po 24 km {Repeat(true):F3} m, na brzegu {seam:F5} m");
+    }
+
     static void CheckVisuals(Content core)
     {
         var world = new World(core);
@@ -18,10 +53,119 @@ public static partial class SelfCheck
         CheckResolution();
         CheckFont(core);
         CheckLayout();
+        CheckPartMap();
+        CheckSurfaceCoordinates();
+        CheckLunarRelief();
+        var shadows = new ModelList();
+        var target = new Vector3D(0, 0, 50);
+        Vector4 Near(double height)
+        {
+            shadows.LookClosely(target, height);
+            return shadows.Shadows[(int)ShadowMap.Near];
+        }
+        Check(
+            "mapa cieni głazów podąża za niską kamerą",
+            Near(1) == new Vector4(0, 0, 0, 20)
+                && Near(24) == new Vector4(0, 0, 25, 85)
+                && Near(100) == new Vector4(0, 0, 50, 150),
+            "promień od 20 do 150 m");
+        Body moon = craft.Body with
+        {
+            Maps = "ksiezyc", Atmosphere = null, Ground = GroundKind.Rock,
+        };
+        Check(
+            "fotometria regolitu dotyczy tylko skalistego Księżyca",
+            SceneData.ShaderGround(moon) == 3
+                && SceneData.ShaderGround(moon with { Maps = "io" }) == 0
+                && SceneData.ShaderGround(
+                    moon with { Ground = GroundKind.Living }) == 1,
+            "LUNAR = 3, ROCK = 0, LIVING = 1");
         Check(
             "opis ciała ma rozmiar, jakiego wymaga shader",
             Unsafe.SizeOf<SceneData.BodyData>() % 16 == 0,
             $"{Unsafe.SizeOf<SceneData.BodyData>()} B");
+    }
+
+    static void CheckSurfaceCoordinates()
+    {
+        // Trójkąt z bryla.py. Pierwszy róg ma (-32, 0.5) m i UV (1, 0).
+        byte[] file = Convert.FromBase64String(
+            "S01ETAMAAAADAAAAAwAAAHjaY2BgYFB4wMDwH4xAHAa84D8jg/2DBwz//zc0"
+            + "/wZzDgDFmP5C9UMQE7IGRkY4EwDTwBIX");
+        string path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(path, file);
+            Model model = Model.Load(path);
+            byte[] first = model.Vertices;
+            model.Forget();
+            ReadOnlySpan<byte> next = model.Vertices;
+            int Word(int i) => BitConverter.ToInt32(first, 4 * i);
+            Check(
+                "UV i metry przeżywają zwolnienie siatki bez mapy",
+                model.HasUv && model.Surface == null
+                    && next.SequenceEqual(first) && next.Length == 96
+                    && Word(4) >> 14 == -131072 && (Word(4) & 16383) == 16383
+                    && Word(5) == 2048 << 14 && Word(7) == (int.MinValue | 2)
+                    && (Word(12) & 16383) == 8192 && Word(13) >> 14 == -1024
+                    && model.Indices.SequenceEqual(new uint[] { 0, 1, 2 }),
+                $"{Word(4):X8} {Word(5):X8} {Word(7):X8}");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    static void CheckPartMap()
+    {
+        // Wzorzec z kpbr.py: dwa rzędy naprzemiennych skosów.
+        byte[] file = Convert.FromBase64String(
+            "S1BCMQQAAgAAAIA7IgAAADdJVo+qEKfjDKAdkl93XhlOuGqFPj/BfjFCe5DK68RU"
+            + "EgAAAGJmgkiFmx567+vk4pO90XZ5wXrrvW+Nkvd4AZfff6QfEAAAAFGvAyGK"
+            + "53sbMUyQpvHFOr88/jS++0YIIBQrmXuLI2kTeNpjYGBg+A/EjEAKRDOg8Y0b"
+            + "0v7PBNLpQDwTCx8AqKMNX3ja28IABv8bGk7+BzEAJXgEfHja28LA0NDQcPI/"
+            + "AA45A/0=");
+        string path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(path, file);
+            PartMap map = PartMap.Open(path)!;
+            Span<byte> data = stackalloc byte[64];
+            bool near = map.LevelFor(0, 1) == 0 && map.Size(0) == (4, 2)
+                && map.TryRead(0, data) && data[24] == 0 && data[27] == 255
+                && data[48] == 51 && data[60] == 204 && data[62] == 102;
+            bool middle = map.LevelFor(4f / 256, 2) == 1
+                && map.Size(1) == (2, 1) && map.TryRead(1, data[..16])
+                && data[0] == 180 && data[7] == 255 && data[10] == 201;
+            var full = Renderer.PartCopies(map, 0, out int bytes);
+            var tail = Renderer.PartCopies(map, 1, out int small);
+            Check(
+                "KPBR na karcie ma dwie warstwy i ciągłe poziomy do 1 × 1",
+                bytes == 88 && small == 24 && full.Length == 3
+                    && full[1].bufferOffset == 64 && tail.Length == 2
+                    && tail[0].bufferOffset == 0 && tail[1].bufferOffset == 16
+                    && tail[0].imageSubresource.mipLevel == 0
+                    && tail[1].imageSubresource.mipLevel == 1
+                    && tail[1].imageSubresource.layerCount == 2
+                    && tail[1].imageExtent.width == 1
+                    && tail[1].imageExtent.height == 1,
+                $"{bytes} B, od drugiego {small} B");
+            file[16] ^= 1;      // błędny skrót, poprawny strumień zlib
+            File.WriteAllBytes(path, file);
+            map = PartMap.Open(path)!;
+            bool far = !map.TryRead(0, data) && map.LevelFor(100, 1) == 2
+                && map.TryRead(2, data[..8]) && data[3] == 128;
+            File.WriteAllBytes(path, file[..^1]);
+            Check(
+                "mapa części filtruje skosy i izoluje uszkodzony poziom",
+                near && middle && far && PartMap.Open(path) == null,
+                $"{near}, {middle}, {far}");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     static void CheckLayout()

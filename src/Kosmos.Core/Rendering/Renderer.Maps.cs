@@ -88,7 +88,8 @@ public sealed unsafe partial class Renderer
     /// szczegółach.
     /// </summary>
     internal bool MapsReady =>
-        loadingMap == null && upload == null && NextMap() == null
+        PartReady && loadingMap == null && upload == null
+        && NextMap() == null
         && attached.All(maps => slots.Index().All(slot =>
             maps.Surfaces[slot.Index] == slot.Item.Surface));
 

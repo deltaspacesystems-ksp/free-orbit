@@ -84,6 +84,7 @@ public sealed unsafe partial class Renderer
     internal void LoadModels(IReadOnlyList<Model> models)
     {
         allModels = models;
+        hasPartMaps = models.Any(model => model.Surface != null);
         modelParts = new ModelPart[models.Count];
         (vertexBuffer, vertexMemory) =
             CreateCardBuffer(VertexRoom, BufferUsage.StorageBuffer);
@@ -282,8 +283,18 @@ public sealed unsafe partial class Renderer
         list.Shadows.CopyTo(new(start, ShadowMaps));
         var instances = new Span<ModelList.Instance>(
             start + ModelsHeader, ModelList.Most);
+        int first = list.Entries.Count, end = 0;
         for (int i = 0; i < list.Entries.Count; i++)
-            instances[i] = list.Entries[i].Instance;
+        {
+            ModelList.Entry entry = list.Entries[i];
+            instances[i] = entry.Instance;
+            if (entry.Model != boundPart) continue;
+            first = Math.Min(first, i);
+            end = i + 1;
+        }
+        var range = (int*)(start + ShadowMaps * sizeof(Vector4));
+        range[0] = first;
+        range[1] = end;
     }
 
     // Przepisuje na kartę wierzchołki tkaniny, zanim ktoś je narysuje.

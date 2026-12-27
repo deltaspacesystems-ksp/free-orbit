@@ -76,7 +76,12 @@ float mapHeight(Body body, vec3 q, float pixel) {
 struct Spot { vec3 q; vec3 at; float altitude; };
 
 Spot spotUnder(Body body, vec3 fromCamera) {
-    float altitude = altitudeOf(body, fromCamera);
+    // Z Ziemi różnica kwadratów odległości gubi kilometry wysokości.
+    // Wektor od środka traci wtedy tylko kilkadziesiąt metrów.
+    float altitude = body.altitude > 10.0 * body.radius
+        ? length(body.up * (body.radius + body.altitude) + fromCamera)
+            - body.radius
+        : altitudeOf(body, fromCamera);
     float toCenter = body.radius + altitude;
     vec3 up = toBody(body, body.up);
     vec3 off = toBody(body, fromCamera);
@@ -90,16 +95,24 @@ Spot spotUnder(Body body, vec3 fromCamera) {
 // Ile dzikiego terenu jest w tym miejscu, jak LaunchSite.WildnessAt.
 float wildnessAt(Body body, vec3 q) {
     if (body.padClear <= 0.0) return 1.0;
-    float away = length(q - body.padAt) * body.radius;
+    vec3 offset = q - body.padAt;
+    float away = length(offset) * body.radius;
+    float r = body.padClear;
+    if (body.ground == LUNAR && away > r && away < 4.0 * r) {
+        vec3 d = offset * (body.radius / away);
+        float edge = d.x * d.y + d.z * (d.y - d.x);
+        away = r + (away - r) * (1.0 + 0.45 * edge);
+    }
     return smoothstep(body.padClear, 2.5 * body.padClear, away);
 }
 
 // Wysokość gruntu z mapy, z rzeźbą i z wyrównaniem przy platformie, m.
 float groundHeight(Body body, Spot spot, float pixel) {
-    float ground = mapHeight(body, spot.q, pixel);
-    if (body.craters + body.hills <= 0.0) return ground;
-    float wild = wildnessAt(body, spot.q);
+    bool carved = body.craters + body.hills > 0.0;
+    float wild = carved ? wildnessAt(body, spot.q) : 1.0;
     if (wild <= 0.0) return body.padLevel;
+    float ground = mapHeight(body, spot.q, pixel);
+    if (!carved) return ground;
     ground += reliefAt(
         body, spot.q, spot.at, ground, pixel, 0, RAISED).height;
     return mix(body.padLevel, ground, wild);
@@ -122,15 +135,22 @@ float terrainShadow(Body body, vec3 fromCamera, float pixel, float rise) {
     if (!carved || rise > 0.75 || pixel > 1500.0) return 1.0;
     float light = 1.0;
     float at = max(2.5 * pixel, 0.05);
+    // Na równym placu żaden wał nie zasłania Słońca.
+    if (body.ground == LUNAR && rise > 0.0)
+        at = max(at, 0.99 * body.padClear - length(fromCamera - body.pad));
     float farthest = min((body.highestGround - body.lowestGround)
         / max(rise, 0.02), 60000.0);
-    for (int i = 0; i < SHADOW_STEPS && at < farthest; i++) {
+    // Na łagodniejszych wałach podwajamy odstęp. Trzynaście próbek
+    // daje zasięg 4096 kroków początkowych (poprzednio ok. 4422).
+    bool lunar = body.ground == LUNAR;
+    int steps = lunar ? 13 : SHADOW_STEPS;
+    for (int i = 0; i < steps && at < farthest; i++) {
         vec3 p = fromCamera + body.toStar * at;
         float gap = gapOver(body, p, max(pixel, 0.03 * at));
         // Półcień: tarcza gwiazdy ma pół stopnia, a mapa bywa schodkowa.
         light = min(light, 0.5 + gap / (0.03 * at + 0.5 * pixel));
         if (light <= 0.0) return 0.0;
-        at *= 1.0 + max(0.45, 12.0 / float(SHADOW_STEPS));
+        at *= lunar ? 2.0 : 1.0 + max(0.45, 12.0 / float(SHADOW_STEPS));
     }
     return smoothstep(0.0, 1.0, light);
 }
@@ -155,6 +175,13 @@ float hitGround(Body body, vec3 ray, float pixelAngle) {
         bool hit = hitSphere(body, level, ray, entry, leave);
         return hit && entry > 0.0 ? entry : NEVER;
     }
+    // Wewnątrz stożka wyrównanego placu wystarczy przecięcie z kulą.
+    // Oba końce odcinka sprawdzamy z zapasem na wysokość nad mapą.
+    if (body.ground == LUNAR && length(body.pad) < 0.99 * body.padClear
+        && hitSphere(body, body.padLevel, ray, entry, leave)
+        && entry > 0.0 && length(ray * entry - body.pad)
+            < 0.99 * body.padClear)
+        return entry;
     if (!hitSphere(body, body.highestGround, ray, entry, leave)
         || leave <= 0.0) return NEVER;
     float at = max(entry, 0.0);
@@ -167,7 +194,15 @@ float hitGround(Body body, vec3 ray, float pixelAngle) {
     float finest = carved ? 0.05 : 0.4
         * texelSize(body, textureSize(heightMaps[body.map], 0).x);
     float steepest = carved ? STEEPEST_CARVED : STEEPEST;
+    if (body.ground == LUNAR) steepest = 0.27;
     float toCenter = body.radius + body.altitude;
+    // Z daleka krok rzędu procenta odległości przeskoczyłby całą kulę.
+    float fraction = carved ? 0.012 : pixelAngle;
+    if (body.altitude > 10.0 * body.radius) fraction = max(pixelAngle, 1e-6);
+    // Długi krok przecina odległe grzbiety, zostawiając dziury w tle.
+    if (body.ground == LUNAR && body.altitude < body.radius)
+        fraction = mix(0.005, fraction,
+            smoothstep(0.32, 0.55, -dot(ray, body.up)));
     float before = at;
     float gapBefore = 0.0;
     for (int i = 0; i < GROUND_STEPS; i++) {
@@ -177,6 +212,9 @@ float hitGround(Body body, vec3 ray, float pixelAngle) {
             // Grunt przeciął promień na ostatnim kroku: szukaj miejsca,
             // gdzie prosta między końcami dochodzi do zera.
             for (int j = 0; j < GROUND_REFINES; j++) {
+                // Poniżej ćwierci piksela interpolacja już wystarczy.
+                if (body.ground == LUNAR && at - before < 0.25 * at
+                    * pixelAngle) break;
                 float part = gapBefore / (gapBefore - gap);
                 float middle = mix(before, at, clamp(part, 0.02, 0.98));
                 float found = gapAbove(body, ray, middle, pixelAngle);
@@ -197,7 +235,7 @@ float hitGround(Body body, vec3 ray, float pixelAngle) {
             -(toCenter * dot(ray, body.up) + at) / body.radius;
         float safe = gap / max(sinking + steepest, 0.02);
         at = min(at + max(safe, max(
-            finest, at * (carved ? 0.012 : pixelAngle))), end + 1.0);
+            finest, at * fraction)), end + 1.0);
     }
     return at;
 }
@@ -207,6 +245,7 @@ vec3 groundNormal(Body body, vec3 q, float pixel) {
     if (body.groundRange <= 0.0) return q;
     float reach = max(
         texelSize(body, textureSize(heightMaps[body.map], 0).x), pixel);
+    if (body.ground == LUNAR) reach = max(0.55 * reach, pixel);
     vec3 aside = normalize(cross(q, abs(q.z) < 0.9
         ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0)));
     vec3 across = cross(q, aside);

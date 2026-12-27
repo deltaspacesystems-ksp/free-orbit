@@ -15,6 +15,7 @@ const int WITH_LAUNCH_PAD = 2;
 
 // Rodzaje powierzchni, jak GroundKind w Body.cs.
 const int ROCK = 0;
+const int LUNAR = 3;            // regolit, jak w SceneData
 const int LIVING = 1;           // z morzami i roślinami
 const int GAS = 2;              // same chmury
 
@@ -57,7 +58,7 @@ struct Body {
     float forecast;         // pogoda wokół platformy, jak Forecast.cs; 0 = brak
     float weatherAge;       // h, chmury zmieniają się z czasem
     float skyKnown;         // 1 = tabela sky opisuje to ciało
-    int ground;             // ROCK, LIVING albo GAS
+    int ground;             // ROCK, LIVING, GAS albo LUNAR
     float ringInner;        // pierścienie, od środka, m
     float ringOuter;        // 0 = brak
     vec3 ringSpot;          // kamera wśród skał, m; jak w RingSpot.cs

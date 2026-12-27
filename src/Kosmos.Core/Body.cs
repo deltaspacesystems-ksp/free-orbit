@@ -52,6 +52,10 @@ public sealed record Body
     /// </summary>
     public string? Maps { get; init; }
 
+    /// <summary>Rzeźba i fotometria skał Księżyca.</summary>
+    internal bool Lunar => Maps == "ksiezyc" && Atmosphere is null
+        && Ground == GroundKind.Rock;
+
     /// <summary>
     /// Prawdziwy średni kolor ciała, do którego gra przebarwia mapę; brak =
     /// kolory takie jak w mapie. Kolory z pomiarów liczy narzedzia/barwy.py.
@@ -139,11 +143,11 @@ public sealed record Body
         if (Relief is not { } relief) return ground;
         Vector3D q = direction.Unit;
         double height = ground + ReliefMap.HeightAt(
-            relief, q, Radius, ground, Ground == GroundKind.Living);
+            relief, q, Radius, ground, Ground == GroundKind.Living, Lunar);
         foreach (LaunchSite site in LaunchSites)
         {
             if (site.Orbit > 0 || site.Runway != null) continue;
-            double wild = site.WildnessAt(q, Radius);
+            double wild = site.WildnessAt(q, Radius, Lunar);
             if (wild == 1) continue;
             double level = LevelOf(site);
             height = level + (height - level) * wild;
@@ -279,7 +283,7 @@ public sealed record LaunchSite
 
     /// <summary>
     /// Promień wyrównanego terenu wokół platformy, m; 0 = 150. Dalej, do
-    /// 2,5 raza tyle, grunt przechodzi w dziki.
+    /// 2,5 raza tyle (do 4 na Księżycu), grunt przechodzi w dziki.
     /// </summary>
     public double Clear { get => field == 0 ? 150 : field; init; }
 
@@ -314,9 +318,17 @@ public sealed record LaunchSite
     /// </summary>
     /// <param name="q">Kierunek od środka ciała, długości 1.</param>
     /// <param name="radius">Promień ciała, m.</param>
-    internal double WildnessAt(Vector3D q, double radius)
+    /// <param name="lunar">Czy zachować nierówny skraj placu.</param>
+    internal double WildnessAt(Vector3D q, double radius, bool lunar)
     {
-        double away = (q - Direction).Length * radius;
+        Vector3D offset = q - Direction;
+        double away = offset.Length * radius;
+        if (lunar && away > Clear && away < 4 * Clear)
+        {
+            Vector3D d = offset * (radius / away);
+            double edge = d.X * d.Y + d.Z * (d.Y - d.X);
+            away = Clear + (away - Clear) * (1 + 0.45 * edge);
+        }
         double part = Math.Clamp((away - Clear) / (1.5 * Clear), 0, 1);
         return part * part * (3 - 2 * part);
     }

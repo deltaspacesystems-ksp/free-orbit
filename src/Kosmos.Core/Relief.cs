@@ -74,18 +74,24 @@ static class ReliefMap
     /// <param name="radius">Promień ciała, m.</param>
     /// <param name="ground">Wysokość z mapy, m.</param>
     /// <param name="living">Czy ciało ma morza.</param>
+    /// <param name="lunar">Czy rozsunąć kratery Księżyca.</param>
     public static double HeightAt(
-        Relief relief, Vector3D q, double radius, double ground, bool living)
+        Relief relief, Vector3D q, double radius, double ground, bool living,
+        bool lunar)
     {
         double hills = relief.Hills
             * (living ? Math.Clamp(ground / FullHills, 0, 1) : 1);
         Vector3D spot = q * radius;
         double x = Wrap(spot.X), y = Wrap(spot.Y), z = Wrap(spot.Z);
+        Vector3D region = spot / 4070;
         double wx = Weight(q.X), wy = Weight(q.Y), wz = Weight(q.Z);
         double sum = 0;
-        if (wx > 0) sum += wx * Plane(y, z, relief.Craters, hills);
-        if (wy > 0) sum += wy * Plane(z, x, relief.Craters, hills);
-        if (wz > 0) sum += wz * Plane(x, y, relief.Craters, hills);
+        if (wx > 0) sum += wx * Plane(
+            y, z, region.Y, region.Z, lunar, relief.Craters, hills);
+        if (wy > 0) sum += wy * Plane(
+            z, x, region.Z, region.X, lunar, relief.Craters, hills);
+        if (wz > 0) sum += wz * Plane(
+            x, y, region.X, region.Y, lunar, relief.Craters, hills);
         return sum / (wx + wy + wz);
     }
 
@@ -101,7 +107,39 @@ static class ReliefMap
         return Math.Max(four * four - 0.008, 0);
     }
 
-    static double Plane(double u, double v, double craters, double hills)
+    // Na 24 km musi wypaść całkowita liczba fal. Przesuwamy każdy
+    // rząd i kolumnę osobno, bez drugiego odczytu mapy w małych skalach.
+    static readonly double[] waves = [0, 5, 29, 233];
+
+    static double LunarTile(
+        double s, double t, double a, double b, int scale)
+    {
+        if (scale > 0)
+        {
+            double k = waves[scale] * tiles[scale] / Period;
+            double x = Wave(s * k), y = Wave(t * k);
+            return (0.44 + 0.13 * (x - y)) * Sample(
+                heights[CraterLayer].Value, s + 0.09 * y, t - 0.09 * x);
+        }
+        double at = a + 0.683 * b + 0.21 * Wave(b * 0.37);
+        int band = (int)Math.Floor(at);
+        double part = Math.Clamp((at - band - 0.31) / 0.38, 0, 1);
+        part *= part * (3 - 2 * part);
+        double InBand(int id)
+        {
+            uint n = unchecked((uint)id * 1597334673u);
+            n = unchecked((n ^ n >> 15) * 2246822519u);
+            (double u, double v) = (n & 1) != 0 ? (t, s) : (s, t);
+            return 0.48 * Sample(heights[CraterLayer].Value,
+                u + (n & 65535) / 65536.0, v + (n >> 16) / 65536.0);
+        }
+        double first = InBand(band);
+        return first + part * (InBand(band + 1) - first);
+    }
+
+    static double Plane(
+        double u, double v, double a, double b, bool lunar,
+        double craters, double hills)
     {
         double sum = 0;
         for (int i = 0; i < tiles.Length; i++)
@@ -112,8 +150,9 @@ static class ReliefMap
             t = t / tile + 0.61 * i;
             double height = 0;
             if (craters > 0)
-                height += craters * craterShare[i] * Tile(
-                    CraterLayer, i, s, t, u, v);
+                height += craters * craterShare[i] * (lunar
+                    ? LunarTile(s, t, a, b, i)
+                    : Tile(CraterLayer, i, s, t, u, v));
             if (hills > 0 && hillShare[i] > 0)
                 height += hills * hillShare[i] * Tile(
                     HillLayer, i, s, t, u, v);

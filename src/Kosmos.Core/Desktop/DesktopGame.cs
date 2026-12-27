@@ -47,7 +47,8 @@ public static class DesktopGame
     {
         string mods = Path.Combine(AppContext.BaseDirectory, "mods");
         if (arguments is ["--test", ..])
-            return SelfCheck.Run(mods, arguments.ElementAtOrDefault(1));
+            return SelfCheck.Run(mods, arguments.Skip(1)
+                .FirstOrDefault(arg => arg != "--ukryte"));
         try
         {
             Content content = Content.Load(mods, playerMods);

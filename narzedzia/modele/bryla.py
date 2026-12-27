@@ -10,6 +10,8 @@ wymiary w metrach. Bryły dodaje się znakiem +.
 
 Układ pliku .model: KMDL, wersja u32, wierzchołki u32, indeksy u32, potem
 spakowane kolumny liczb, patrz spakuj(). Zmieniać razem z Model.cs.
+Opcjonalna mapa .kpbr o tej samej nazwie leży obok, patrz kpbr.py.
+Zawsze zapisujemy barwy siatki na wypadek braku mapy.
 """
 import struct
 import zlib
@@ -19,6 +21,7 @@ from pathlib import Path
 import numpy as np
 
 VERSION = 2
+VERSION_UV = 3
 FOLDER = Path(__file__).parents[2] / "mods" / "core" / "models"
 
 # Numery jak w materials.glsl.
@@ -464,7 +467,18 @@ def zacienienie(mesh, kierunki=96, siatka=192):
     return open_sum / np.maximum(total, 1e-6)
 
 
-def spakuj(vertices, faces):
+def zakoduj_uv(miejsca, uv):
+    """KMDL 3. Na oś 18 bitów ze znakiem w 1/4096 m i 14 bitów UV."""
+    metry = np.rint(miejsca * 4096)
+    if not np.all((metry >= -131072) & (metry < 131072)):
+        raise ValueError("Miejsce poza zakresem [-32, 32) m")
+    if uv.shape != metry.shape or not np.all((uv >= 0) & (uv <= 1)):
+        raise ValueError("Błędne UV siatki")
+    return (metry.astype("<i4").view("<u4") << 14
+            | np.rint(uv * 16383).astype("<u4"))
+
+
+def spakuj(vertices, faces, uv=None):
     """Osiem kolumn wierzchołka jak ModelVertex w models.glsl i trójkąty.
 
     Zapisuje różnice sąsiednich liczb, i to bajtami: najpierw wszystkie
@@ -474,8 +488,13 @@ def spakuj(vertices, faces):
         change = np.diff(np.asarray(values).astype("<u4"), prepend=np.uint32(0))
         return change.astype("<u4").view("u1").reshape(-1, 4).T.tobytes()
 
-    words = np.frombuffer(vertices.tobytes(), "<u4").reshape(-1, 8)
+    words = vertices.view("<u4").reshape(-1, 8)
     steps = {0: 8192, 1: 8192, 2: 8192, 4: 4096, 5: 4096}
+    if uv is not None:
+        miejsca = zakoduj_uv(vertices["place"], uv)
+        words = words.copy()
+        words[:, 4:6] = miejsca
+        del steps[4], steps[5]
     columns = [
         column(np.rint(words[:, i].copy().view("<f4").astype(float)
                        * steps[i]).astype("<i4") if i in steps
@@ -483,7 +502,7 @@ def spakuj(vertices, faces):
     return zlib.compress(b"".join(columns) + column(faces.ravel()), 9)
 
 
-def zapisz(nazwa, mesh, ao=True):
+def zapisz(nazwa, mesh, ao=True, uv=None):
     """Zapisuje model gry; zwraca go, żeby można było z niego budować."""
     light = zacienienie(mesh) if ao else np.ones(len(mesh.points))
     normal = mesh.normals / np.abs(mesh.normals).sum(1, keepdims=True)
@@ -502,11 +521,13 @@ def zapisz(nazwa, mesh, ao=True):
     data["color"][:, 3] = np.rint(light * 255)
     data["material"][:, 0] = mesh.materials
     data["material"][:, 1:3] = np.clip(np.rint(mesh.panels * 10), 0, 255)
+    wersja = VERSION if uv is None else VERSION_UV
+    blok = spakuj(data, mesh.faces, uv)
     FOLDER.mkdir(exist_ok=True)
     with open(FOLDER / f"{nazwa}.model", "wb") as file:
         file.write(struct.pack(
-            "<4sIII", b"KMDL", VERSION, len(data), mesh.faces.size))
-        file.write(spakuj(data, mesh.faces))
+            "<4sIII", b"KMDL", wersja, len(data), mesh.faces.size))
+        file.write(blok)
     low, high = mesh.points.min(0), mesh.points.max(0)
     print(f"{nazwa:24} {len(mesh.faces):7} trójkątów  "
           f"{np.round(high - low, 2)}")

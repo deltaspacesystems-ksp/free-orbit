@@ -18,7 +18,7 @@ layout(location = 0) out vec3 outPoint;         // względem kamery, m
 layout(location = 1) out vec3 outNormal;
 layout(location = 2) out vec3 outLocal;         // w układzie modelu, m
 layout(location = 3) out vec3 outLocalNormal;
-layout(location = 4) out vec2 outPlace;
+layout(location = 4) out vec4 outPlace;
 layout(location = 5) out vec4 outColor;
 layout(location = 6) out vec3 outStar;          // światło gwiazdy
 layout(location = 7) out vec3 outSky;
@@ -69,9 +69,9 @@ void main() {
         + turned(model.rotation, swivelled(model, vertex.point))
             * model.scale;
     outNormal = turned(model.rotation, outLocalNormal);
-    outPlace = vertex.place;
+    outPlace = surfacePlace(vertex);
     // Linka cieńsza niż piksel rwałaby się na kreski.
-    if ((vertex.material & 255u) == CANOPY && vertex.place.y < 0.0)
+    if ((vertex.material & 255u) == CANOPY && outPlace.y < 0.0)
         outPoint += outNormal
             * max(0.6 * length(outPoint) * scene.pixelAngle - 0.02, 0.0);
     vec4 color = unpackUnorm4x8(vertex.color);
@@ -81,6 +81,11 @@ void main() {
     outKind = uvec3(
         vertex.material & 255u, vertex.material >> 8 & 255u,
         vertex.material >> 16 & 255u);
+    if (gl_InstanceIndex >= mappedRange.x
+        && gl_InstanceIndex < mappedRange.y) {
+        outKind.z |= 256u;
+        outColor.rgb = model.tint;
+    }
     outExtra = vec4(model.heat, model.marked, model.seed, model.own);
     outTurn = model.rotation;
     lightAround(outPoint);

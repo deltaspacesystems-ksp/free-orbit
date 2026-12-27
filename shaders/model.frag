@@ -13,7 +13,7 @@ layout(location = 0) in vec3 inPoint;
 layout(location = 1) in vec3 inNormal;
 layout(location = 2) in vec3 inLocal;
 layout(location = 3) in vec3 inLocalNormal;
-layout(location = 4) in vec2 inPlace;
+layout(location = 4) in vec4 inPlace;
 layout(location = 5) in vec4 inColor;
 layout(location = 6) in vec3 inStar;
 layout(location = 7) in vec3 inSky;
@@ -24,6 +24,25 @@ layout(location = 11) flat in vec4 inTurn;
 
 layout(location = 0) out vec4 outColor;     // światło i krycie
 layout(location = 1) out vec2 outInfo;      // odległość, m, i podświetlenie
+
+layout(set = 0, binding = 28) uniform sampler2DArray partMap;
+
+// Kierunki rosnących U i V, również dla odbitych wysp i skosów.
+// Zerowe pole UV zostawia normalną z siatki.
+vec3 mappedNormal(vec3 n, vec2 xy) {
+    vec3 dx = dFdx(inPoint), dy = dFdy(inPoint);
+    vec2 u = dFdx(inPlace.zw), v = dFdy(inPlace.zw);
+    float hand = sign(u.x * v.y - u.y * v.x);
+    vec3 t = (dx * v.y - dy * u.y) * hand;
+    t -= n * dot(t, n);
+    float len = dot(t, t);
+    if (len < 1e-24) return n;
+    t *= inversesqrt(len);
+    vec3 b = cross(n, t);
+    b *= sign(dot(b, dy * u.x - dx * v.x)) * hand;
+    float z = sqrt(max(1.0 - dot(xy, xy), 1e-5));
+    return normalize(t * xy.x + b * xy.y + n * z);
+}
 
 const float BRIGHTEST_SHINE = 40.0;
 
@@ -71,7 +90,7 @@ vec3 reliefTilt(vec3 plain, vec2 slope) {
     vec3 first = cross(alongY, plain), second = cross(plain, alongX);
     float area = dot(alongX, first);
     vec2 rise = vec2(
-        dot(slope, dFdx(inPlace)), dot(slope, dFdy(inPlace)));
+        dot(slope, dFdx(inPlace.xy)), dot(slope, dFdy(inPlace.xy)));
     vec3 tilt = (first * rise.x + second * rise.y)
         * sign(area) / max(abs(area), 1e-12);
     return tilt * min(1.0, 1.2 / max(length(tilt), 1e-4));
@@ -97,16 +116,28 @@ void main() {
     float pixel = max(at * scene.pixelAngle / slant, 1e-5);
     float night = 1.0 - smoothstep(-0.12, 0.08, dot(up, toStar));
 
-    Material m = materialAt(
-        inKind.x, max(inColor.rgb, 0.0), inLocal, inPlace, vec2(inKind.yz) * 0.1,
-        pixel, inExtra.z, night);
-    // Karby blachy biegną w górę ściany, więc przechylają ją w bok.
-    vec3 bend = inKind.x == CORRUGATED
-        ? normalize(cross(vec3(0.0, 1.0, 0.0), inLocalNormal) + 1e-5)
-            * m.bend.x
-        : m.bend;
-    vec3 normal = normalize(
-        plain + turned(inTurn, bend) - reliefTilt(plain, m.slope));
+    float open = clamp(inColor.a, 0.0, 1.0);
+    Material m;
+    vec3 normal;
+    if ((inKind.z & 256u) != 0u) {
+        vec4 base = texture(partMap, vec3(inPlace.zw, 0.0));
+        vec4 detail = texture(partMap, vec3(inPlace.zw, 1.0));
+        m = basic(base.rgb * base.rgb * inColor.rgb, base.a, detail.b);
+        normal = mappedNormal(plain, detail.rg * 2.0 - 1.0);
+        open = detail.a;
+    } else {
+        m = materialAt(
+            inKind.x, max(inColor.rgb, 0.0), inLocal, inPlace.xy,
+            vec2(inKind.yz) * 0.1,
+            pixel, inExtra.z, night);
+        // Karby blachy biegną w górę ściany, więc przechylają ją w bok.
+        vec3 bend = inKind.x == CORRUGATED
+            ? normalize(cross(vec3(0.0, 1.0, 0.0), inLocalNormal) + 1e-5)
+                * m.bend.x
+            : m.bend;
+        normal = normalize(
+            plain + turned(inTurn, bend) - reliefTilt(plain, m.slope));
+    }
     float nv = max(-dot(ray, normal), 0.02);
     // Mocno zakrzywiona powierzchnia mieści w pikselu wiele kierunków.
     vec3 spread = fwidth(normal);
@@ -117,9 +148,6 @@ void main() {
     float lit = facing > 0.0 ? modelLight(inPoint, plain, toStar) : 0.0;
     float nl = max(dot(normal, toStar), 0.0) * smoothstep(0.0, 0.1, facing);
     vec3 star = inStar * lit * nl;
-    // Przy krawędzi trójkąta wartości bywają wyliczone spoza niego, więc
-    // zacienienie wychodzi poza 0..1, a z ujemnego nie ma potęgi.
-    float open = clamp(inColor.a, 0.0, 1.0);
 
     // W zakamarkach zbiera się brud, którego deszcz nie zmyje.
     float tucked = 1.0 - smoothstep(0.25, 0.75, open);

@@ -15,7 +15,8 @@ float onOneMap(int map, vec3 p, vec3 normal, vec3 toStar) {
         map, p + normal * sphere.w * texel * (1.5 + 3.0 * slant), toStar);
     if (max(abs(spot.x), abs(spot.y)) >= 1.0 || spot.z <= 0.0) return 1.0;
     vec2 at = spot.xy * 0.5 + 0.5;
-    float depth = min(spot.z, 0.99999) - 0.35 * texel;
+    float scale = shadowDepthScale(map);
+    float depth = min(spot.z, 0.99999) - 0.35 * texel * scale;
 
     // Średnia odległość zasłaniających.
     float blockers = 0.0;
@@ -30,7 +31,7 @@ float onOneMap(int map, vec3 p, vec3 normal, vec3 toStar) {
         gaps += spot.z - found;
     }
     float soft = blockers > 0.0
-        ? gaps / blockers * scene.starAngle : 0.0;
+        ? gaps / blockers * scene.starAngle / scale : 0.0;
     float reach = clamp(soft, 1.1 * texel, 6.0 * texel);
 
     float light = 0.0;

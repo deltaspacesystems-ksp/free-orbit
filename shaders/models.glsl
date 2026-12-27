@@ -4,10 +4,21 @@
 struct ModelVertex {
     vec3 point;
     uint normal;        // ośmiościan, dwie liczby ze znakiem
-    vec2 place;         // miejsce na powierzchni, m
-    uint color;         // pierwiastki barwy, w a ile nieba widać
+    uvec2 place;        // metry lub metry i UV, patrz surfacePlace
+    // Barwa bez mapy KPBR: pierwiastki RGB, w A ile nieba widać.
+    uint color;
     uint material;      // numer materiału i podział na płyty, dm
 };
+
+// KMDL 2 i czasze mają dwa floaty. KMDL 3 dzieli każde słowo
+// na miejsce ze znakiem w 1/4096 m i UV w jednostkach 1/16383.
+vec4 surfacePlace(ModelVertex vertex) {
+    if ((vertex.material & 0x80000000u) == 0u)
+        return vec4(uintBitsToFloat(vertex.place), -1.0, -1.0);
+    vec2 place = vec2(ivec2(vertex.place) >> 14) / 4096.0;
+    vec2 uv = vec2(vertex.place & 16383u) / 16383.0;
+    return vec4(place, uv);
+}
 
 struct ModelInstance {
     vec3 place;         // względem kamery, m
@@ -30,7 +41,8 @@ layout(set = 0, binding = 19, std430) readonly buffer ModelVertices {
 
 layout(set = 0, binding = 20, std430) readonly buffer ModelsNow {
     vec4 shadowSpheres[3];      // środek względem kamery i promień
-    vec4 reserved[13];          // nagłówek ma 256 bajtów
+    ivec4 mappedRange;          // wystąpienia KPBR w [x, y)
+    vec4 reserved[12];          // nagłówek ma 256 bajtów
     ModelInstance instances[];
 };
 
@@ -57,10 +69,18 @@ vec3 unpackNormal(uint bits) {
     return normalize(n);
 }
 
+// Wąska mapa głazów nadal obejmuje wysokie budynki wzdłuż
+// kierunku światła. ModelList zmniejsza tylko pole widzenia.
+float shadowDepthScale(int map) {
+    return map == 2 ? shadowSpheres[map].w / 150.0 : 1.0;
+}
+
 // Punkt na mapie cieni numer map: xy na obrazie -1..1, z odległość od strony
 // gwiazdy 0..1.
 vec3 onModelShadow(int map, vec3 p, vec3 toStar) {
     vec4 sphere = shadowSpheres[map];
     vec3 off = (p - sphere.xyz) / max(sphere.w, 1e-3);
-    return vec3(off * shadowAxes(toStar), 0.5 - 0.5 * dot(off, toStar));
+    float depth = shadowDepthScale(map);
+    return vec3(off * shadowAxes(toStar),
+        0.5 - 0.5 * depth * dot(off, toStar));
 }

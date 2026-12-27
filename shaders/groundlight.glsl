@@ -45,7 +45,9 @@ vec3 shadeGround(int index, vec3 ray, float at) {
     vec4 surface = groundColor(body, ground, place, coast);
     // Drzewa stoją na gładszym zboczu niż to, które widać z bliska.
     float bright = 1.0;
-    vec3 plain = carvedNormal(body, ground, max(ground.pixel, 6.0), bright);
+    vec3 plain = body.ground == LIVING
+        ? carvedNormal(body, ground, max(ground.pixel, 6.0), bright)
+        : ground.normal;
     ground.normal = carvedNormal(body, ground, ground.pixel, bright);
     surface.rgb *= bright;
 
@@ -56,11 +58,17 @@ vec3 shadeGround(int index, vec3 ray, float at) {
         * cloudShadow(
             index, ground.up * (body.radius + ground.altitude),
             ground.altitude, sunHeight);
-    arriving *= terrainShadow(body, ray * at, ground.pixel, sunHeight);
+    arriving *= terrainShadow(body, ground.fromCamera, ground.pixel, sunHeight);
     vec3 open = arriving;
     vec3 fromEngines = lightFromShips(ray * at);
-    if (index == scene.bodyCount - 1)
-        arriving *= modelLight(ray * at, ground.up, body.toStar);
+    if (index == scene.bodyCount - 1) {
+        // Grunt nie rzuca cienia na mapę modeli. Przy kamieniach
+        // odsuń próbkę minimalnie, żeby cień dotykał podstawy.
+        vec3 bias = ground.up;
+        if (body.ground == LUNAR)
+            bias *= mix(0.08, 1.0, smoothstep(20.0, 100.0, at));
+        arriving *= modelLight(ray * at, bias, body.toStar);
+    }
     vec3 skyAbove = skyLight(body, sunHeight) + flashLight(ray * at);
 
     vec3 water = vec3(0.0);
@@ -81,10 +89,14 @@ vec3 shadeGround(int index, vec3 ray, float at) {
         body, flatter, place,
         scene.trees > 0.0 ? woodland(body, ground, surface, place) : 0.0);
     float shaded = treeShadow(forest);
-    vec3 direct = color / PI * SUN * arriving * (1.0 - 0.85 * shaded)
-        * max(dot(ground.normal, body.toStar), 0.0)
-        * (body.atmosphereTop > 0.0
-            ? 1.0 : dustShine(ground.up, ray, body.toStar));
+    float reflection = body.ground == LUNAR
+        ? lunarLight(
+            ground.normal, ray, body.toStar, ground.pixel, sunHeight)
+        : max(dot(ground.normal, body.toStar), 0.0)
+            * (body.atmosphereTop > 0.0
+                ? 1.0 : dustShine(ground.up, ray, body.toStar));
+    vec3 direct = color / PI * SUN * arriving
+        * (1.0 - 0.85 * shaded) * reflection;
     vec3 engine = color / PI * fromEngines;
     vec3 land = direct + color * skyAbove * (1.0 - 0.4 * shaded) + engine;
     if (wet > 0.0) {

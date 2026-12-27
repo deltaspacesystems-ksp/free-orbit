@@ -112,7 +112,7 @@ def rozwin(punkty, sciany, obwod):
     return np.column_stack((kat * obwod, y)), przesun
 
 
-def odczytaj(obj):
+def odczytaj(obj, mapa=False):
     mesh = obj.data
     mesh.calc_loop_triangles()
     macierz = np.array(obj.matrix_world)
@@ -129,6 +129,12 @@ def odczytaj(obj):
     miejsca, szew = rozwin(punkty, indeks[petle], obwod)
     # Na szwie i ostrych krawędziach potrzebne są osobne wierzchołki.
     klucz = np.column_stack((indeks, normy.round(5)))
+    if mapa:
+        warstwa = mesh.uv_layers.active
+        if not warstwa:
+            raise ValueError(f"{obj.name}: brak UV")
+        uv = kolumna(warstwa.uv, "vector", 2)
+        klucz = np.column_stack((klucz, uv))
     dane = np.column_stack((klucz[petle.ravel()], szew.ravel()))
     _, pierwsze, odwrotne = np.unique(
         dane, axis=0, return_index=True, return_inverse=True)
@@ -137,6 +143,8 @@ def odczytaj(obj):
     wynik = bryla.Bryla(punkty[wybor], normy[rogi], miejsca[wybor],
                         odwrotne.reshape(-1, 3), obj["rodzaj"])
     wynik.places[:, 0] += szew.ravel()[pierwsze] * obwod
+    if mapa:
+        wynik.uv = uv[rogi]
     barwy = mesh.color_attributes["Patyna"].data
     wynik.colors = kolumna(barwy, "color", 4)[wybor, :3].astype(float)
     return wynik
@@ -154,10 +162,15 @@ def polacz(czesci):
     return wynik
 
 
-def zapisz(nazwa, limit=120000):
-    """Eksportuje oznaczone obiekty po modyfikatorach. AO trafia do alfa."""
+def zapisz(nazwa, limit=120000, mapa=False):
+    """Eksportuje oznaczone obiekty po modyfikatorach. AO trafia do alfa.
+
+    Z mapa=True każda siatka musi mieć aktywne UV we wspólnym atlasie
+    0..1. Wypiekaj na tej samej geometrii i warstwie UV. Metry materiału
+    mieszczą się wtedy w [-32, 32). Bez mapy powstaje nadal KMDL 2.
+    """
     graf = bpy.context.evaluated_depsgraph_get()
-    model = polacz([odczytaj(obj) for obj in graf.objects
+    model = polacz([odczytaj(obj, mapa) for obj in graf.objects
                     if obj.type == 'MESH' and "rodzaj" in obj])
     if len(model.faces) > limit:
         raise ValueError(f"{len(model.faces)} trójkątów, limit {limit}")
@@ -173,4 +186,5 @@ def zapisz(nazwa, limit=120000):
     np.maximum.at(brzeg, i, np.clip(skok * 3, 0, 1))
     zuzycie = .96 + .09 * brzeg + .025 * np.sin(185 * y + 9 * x - 5 * z)
     model.colors = np.clip(model.colors * zuzycie[:, None], 0, 1)
-    return bryla.zapisz(nazwa, model)
+    uv = vars(model).pop("uv", None)
+    return bryla.zapisz(nazwa, model, uv=uv)

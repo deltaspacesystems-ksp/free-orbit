@@ -51,8 +51,43 @@ vec4 reliefTile(int layer, int i, vec2 uv, float patches, float lod) {
     return mix(first, second.xzyw, patches);
 }
 
+// W pasie z każdej strony brzegu są te same dwie próbki.
+// Przesunięcie pochodzi z numeru pasa na kuli, nie z lokalnego UV.
+vec4 inBand(vec2 st, float band, float lod) {
+    uint n = uint(int(band)) * 1597334673u;
+    n = (n ^ (n >> 15)) * 2246822519u;
+    vec2 shift = vec2(n & 65535u, n >> 16) / 65536.0;
+    bool turn = (n & 1u) != 0u;
+    vec2 uv = (turn ? st.yx : st) + shift;
+    vec4 sampleAt = reliefTexel(CRATERS, uv, lod);
+    return 0.48 * (turn ? sampleAt.xzyw : sampleAt);
+}
+
+vec4 lunarTile(vec2 uv, vec2 region, float lod, int i) {
+    bool turn = i % 2 == 1;
+    vec2 st = (turn ? uv.yx : uv) / RELIEF_TILES[i]
+        + vec2(0.37, 0.61) * float(i);
+    if (i > 0) {
+        const float waves[6] = float[](0, 5, 29, 233, 1167, 5599);
+        vec2 p = st * (waves[i] * RELIEF_TILES[i] / DETAIL_PERIOD);
+        float x = reliefWave(p.x), y = reliefWave(p.y);
+        vec2 shifted = st + 0.09 * vec2(y, -x);
+        vec4 part = reliefTexel(CRATERS, shifted, lod);
+        float depth = i < RAISED ? 0.44 + 0.13 * (x - y) : 1.0;
+        return depth * (turn ? part.xzyw : part);
+    }
+    float at = region.x + 0.683 * region.y
+        + 0.21 * reliefWave(region.y * 0.37);
+    float band = floor(at);
+    float blend = smoothstep(0.31, 0.69, fract(at));
+    vec4 first = inBand(st, band, lod);
+    if (blend <= 0.0) return first;
+    return mix(first, inBand(st, band + 1.0, lod), blend);
+}
+
 vec4 reliefPlane(
-    vec2 uv, float craters, float hills, float pixel, int from, int to
+    vec2 uv, vec2 region, bool lunar, float craters, float hills, float pixel,
+    int from, int to
 ) {
     float patches = reliefPatches(uv);
     vec4 sum = vec4(0.0);
@@ -64,10 +99,15 @@ vec4 reliefPlane(
         vec4 part = vec4(0.0);
         if (craters > 0.0)
             part += craters * CRATER_SHARE[i]
-                * reliefTile(CRATERS, i, uv, patches, lod);
+                * (lunar
+                    ? lunarTile(uv, region, lod, i)
+                    : reliefTile(CRATERS, i, uv, patches, lod));
         if (hills > 0.0 && HILL_SHARE[i] > 0.0)
             part += hills * HILL_SHARE[i]
                 * reliefTile(HILLS, i, uv, patches, lod);
+        // Na placu zachowaj z odległości ślad zasypanych zagłębień.
+        if (lunar && from == 2 && i == 2)
+            part *= 0.68 * smoothstep(0.06, 0.45, pixel);
         sum += part * vec4(tile * RELIEF_RANGE, 1.0, 1.0, 1.0);
     }
     return sum;
@@ -94,14 +134,15 @@ Carved reliefAt(
     weight *= weight;
     weight = max(weight * weight - 0.008, vec3(0.0));
     weight /= weight.x + weight.y + weight.z;
+    vec3 region = q * (body.radius / 4070.0);
     spot = mod(spot, DETAIL_PERIOD);
     vec4 sum = vec4(0.0);
     for (int axis = 0; axis < 3; axis++) {
         if (weight[axis] <= 0.0) continue;
         int next = (axis + 1) % 3, last = (axis + 2) % 3;
         vec4 plane = reliefPlane(
-            vec2(spot[next], spot[last]), craters, hills, pixel, from,
-            to);
+            vec2(spot[next], spot[last]), vec2(region[next], region[last]),
+            body.ground == LUNAR, craters, hills, pixel, from, to);
         carved.height += weight[axis] * plane.x;
         carved.slope[next] += weight[axis] * plane.y;
         carved.slope[last] += weight[axis] * plane.z;

@@ -44,6 +44,7 @@ sealed class Chutes
     {
         public Vector3 Point;
         public short NormalX, NormalY;
+        // Bit 31 materiału jest zerem, więc obie osie są w metrach.
         public Vector2 Place;
         public uint Color, Material;
     }

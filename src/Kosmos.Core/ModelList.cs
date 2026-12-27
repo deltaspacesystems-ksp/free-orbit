@@ -11,7 +11,7 @@ enum ShadowMap
     /// <summary>Wszystkie budynki i statki obok.</summary>
     Site,
 
-    /// <summary>To samo, ale dokładniej i tylko wokół statku gracza.
+    /// <summary>Dokładna okolica statku lub kamery, w tym głazy.
     /// </summary>
     Near,
 }
@@ -24,7 +24,7 @@ sealed class ModelList
     /// <summary>Najwięcej modeli naraz.</summary>
     public const int Most = 4096;
 
-    // Promień okolicy statku z dokładnym cieniem i odległość, z której może
+    // Maksymalny promień okolicy z dokładnym cieniem i odległość, z której może
     // na nią padać cień wieży, m.
     const double NearRadius = 150, NearReach = 900;
 
@@ -105,9 +105,16 @@ sealed class ModelList
 
     /// <summary>Wskazuje, gdzie cienie mają być dokładne.</summary>
     /// <param name="place">Środek okolicy względem kamery, m.</param>
-    public void LookClosely(Vector3D place) =>
+    /// <param name="height">Wysokość kamery nad regolitem, m.</param>
+    public void LookClosely(Vector3D place, double height = NearRadius)
+    {
+        // Przy ziemi jeden punkt mapy 2048 ma 2 cm zamiast 15 cm.
+        // Wraz ze wzrostem wysokości obejmujemy znów całą bazę.
+        double blend = Math.Clamp((height - 3) / 42, 0, 1);
+        double radius = 20 + (NearRadius - 20) * blend;
         shadows[(int)ShadowMap.Near] =
-            new(place.ToSingle(), (float)NearRadius);
+            new((place * blend).ToSingle(), (float)radius);
+    }
 
     /// <summary>Dodaje model.</summary>
     /// <param name="number">Numer modelu na karcie.</param>
@@ -147,8 +154,10 @@ sealed class ModelList
             {
                 Near = near.W > 0 && entries[i].Shadow != ShadowMap.Craft
                     && Vector3.Distance(entries[i].Instance.Place, middle)
-                        < NearRadius + NearReach,
+                        < near.W + NearReach,
             };
+        // Po trzech kulach cienia Renderer zapisuje zakres [od, do)
+        // wystąpień modelu z mapą KPBR. Muszą leżeć obok siebie.
         entries.Sort((a, b) =>
             (a.Model, a.Shadow, !a.Seen, !a.Near, a.Pixel).CompareTo(
                 (b.Model, b.Shadow, !b.Seen, !b.Near, b.Pixel)));

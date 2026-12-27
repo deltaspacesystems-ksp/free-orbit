@@ -56,7 +56,18 @@ sealed class SceneModels
         foreach (Craft craft in world.Crafts)
         {
             Vector3D place = state.Positions[craft.Slot] - camera;
-            if (craft == own) List.LookClosely(place);
+            if (craft == own)
+            {
+                Body body = craft.Body;
+                if (body.Lunar)
+                {
+                    Vector3D eye = camera - state.Positions[craft.Reference];
+                    Vector3D local = body.AxesAt(state.Time).ToLocal(eye);
+                    List.LookClosely(place, local.Length - body.Radius
+                        - body.TerrainAt(local));
+                }
+                else List.LookClosely(place);
+            }
             if (craft.Crashed || place.Length > Visible) continue;
             bool mine = craft == own;
             foreach (PlacedPart part in PartsOf(craft.Rocket))
@@ -205,7 +216,9 @@ sealed class SceneModels
                     Scale    = rock.Size * (float)grown,
                     Rotation = Turning.FromAxes(
                         along, up, Vector3D.Cross(along, up)),
-                    Tint     = Vector3.One,
+                    // Szary pył osiada też na bazalcie.
+                    Tint     = body.Lunar
+                        ? new(1.13f, 1.24f, 1.42f) : Vector3.One,
                     Seed     = rock.Size,
                 },
                 ShadowMap.Near);
