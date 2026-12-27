@@ -1,0 +1,13 @@
+{
+  "name": "Peregrine Vacuum Engine",
+  "about": "A Peregrine with a vacuum nozzle, bolted in place.",
+  "kind": "Engine",
+  "model": "silnik-sokol-prozniowy",
+  "length": 4.4,
+  "radius": 1.85,
+  "exit": 1.15,
+  "mass": 2100,
+  "thrust": 2500000,
+  "isp": 378,
+  "gimbal": 0
+}

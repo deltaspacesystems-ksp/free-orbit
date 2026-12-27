@@ -1,9 +1,9 @@
 {
-  "name": "Husarz Ciężki",
-  "about": "Trzydzieści pięć meganiutonów na starcie. Na Księżyc i dalej.",
+  "name": "Hussar Heavy",
+  "about": "Thirty meganewtons at liftoff. To the Moon and beyond.",
   "parts": [
-    { "part": "wiazka-husarz", "stage": 2 },
-    { "part": "zbiornik-husarz" },
+    { "part": "wiazka-husarz", "stage": 2, "fire": 1 },
+    { "part": "zbiornik-husarz", "fire": 1 },
     { "part": "rakieta-stala-duza", "copies": 2, "ring": 5.5, "up": -6.2, "turn": 90, "stage": 1 },
     { "part": "adapter-70-37", "stage": 2 },
     { "part": "miedzyczlon-orlik" },

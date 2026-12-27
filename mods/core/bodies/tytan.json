@@ -1,6 +1,6 @@
 // Mapa to zdjęcia w podczerwieni, które przebijają się przez mgłę.
 {
-  "name": "Tytan",
+  "name": "Titan",
   "radius": 2574760.0,
   "surfaceGravity": 1.35429328668,
   "orbit": {
@@ -25,7 +25,7 @@
       "name": "Huygens", "latitude": -10.3, "longitude": 167.7,
       "complex": "huygens", "clear": 140, "deck": 4, "deckRadius": 4.5
     },
-    { "name": "Orbita Tytana", "latitude": 0, "longitude": 0, "orbit": 1500000 }
+    { "name": "Titan orbit", "latitude": 0, "longitude": 0, "orbit": 1500000 }
   ],
   "atmosphere": {
     "height": 600000,

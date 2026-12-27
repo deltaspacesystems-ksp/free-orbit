@@ -19,13 +19,14 @@ sealed unsafe class AlsaSpeaker : ISpeaker
         nint opened;
         fixed (byte* name = "default\0"u8)
             if (snd_pcm_open(&opened, name, Playback, 0) < 0)
-                throw new IOException("Nie ma głośnika.");
+                throw new IOException("No speaker.");
         device = opened;
         if (snd_pcm_set_params(
             device, Signed16, Interleaved, 2, Track.Rate, 1, Latency) < 0)
         {
             snd_pcm_close(device);
-            throw new IOException("Głośnik nie zna tego dźwięku.");
+            throw new IOException(
+                "The speaker does not support this sound format.");
         }
     }
 
@@ -42,7 +43,7 @@ sealed unsafe class AlsaSpeaker : ISpeaker
                 if (played < 0)
                 {
                     if (snd_pcm_recover(device, (int)played, 1) < 0)
-                        throw new IOException("Głośnik zniknął.");
+                        throw new IOException("The speaker is gone.");
                     continue;
                 }
                 left -= played;

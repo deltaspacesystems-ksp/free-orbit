@@ -48,11 +48,33 @@ vec3 mirrorShare(vec3 f0, float rough, float nv) {
 
 // Otoczenie odbijane w metalu: jaśniejszy horyzont, niebo i grunt. Im
 // szorstsza powierzchnia, tym łagodniejsze przejścia.
-vec3 surroundings(vec3 way, vec3 up, float rough) {
+vec3 surroundings(vec3 way, vec3 up, vec3 toStar, float rough) {
     float height = dot(way, up);
-    float soft = 0.03 + 0.6 * rough;
-    vec3 above = inSky * mix(1.55, 0.72, smoothstep(0.0, 0.7, height));
-    return mix(inGround, above, smoothstep(-soft, soft, height));
+    float soft = 0.015 + 0.6 * rough;
+    float sharp = 1.0 - smoothstep(0.1, 0.5, rough);
+    vec3 above = inSky * mix(1.7, 0.62, smoothstep(0.0, 0.7, height));
+    // Poświata wokół słońca i jaśniejsze smugi chmur.
+    above *= 1.0 + 1.4 * pow(max(dot(way, toStar), 0.0), 6.0);
+    vec3 below = inGround * mix(0.75, 1.1, smoothstep(0.0, -0.8, height));
+    if (sharp > 0.0) {
+        float patches = noise(vec3(way.xz * 3.0, way.y * 9.0)) - 0.5;
+        above *= 1.0 + 0.45 * sharp * patches;
+        below *= 1.0 + 0.9 * sharp * patches;
+    }
+    return mix(below, above, smoothstep(-soft, soft, height));
+}
+
+// Odchylenie normalnej przez rzeźbę powierzchni. slope to nachylenie w m/m
+// wzdłuż obu osi place, a kierunki tych osi wychodzą z pochodnych ekranu.
+vec3 reliefTilt(vec3 plain, vec2 slope) {
+    vec3 alongX = dFdx(inPoint), alongY = dFdy(inPoint);
+    vec3 first = cross(alongY, plain), second = cross(plain, alongX);
+    float area = dot(alongX, first);
+    vec2 rise = vec2(
+        dot(slope, dFdx(inPlace)), dot(slope, dFdy(inPlace)));
+    vec3 tilt = (first * rise.x + second * rise.y)
+        * sign(area) / max(abs(area), 1e-12);
+    return tilt * min(1.0, 1.2 / max(length(tilt), 1e-4));
 }
 
 // Rozgrzany metal, prawo Plancka dla trzech barw.
@@ -83,7 +105,8 @@ void main() {
         ? normalize(cross(vec3(0.0, 1.0, 0.0), inLocalNormal) + 1e-5)
             * m.bend.x
         : m.bend;
-    vec3 normal = normalize(plain + turned(inTurn, bend));
+    vec3 normal = normalize(
+        plain + turned(inTurn, bend) - reliefTilt(plain, m.slope));
     float nv = max(-dot(ray, normal), 0.02);
     // Mocno zakrzywiona powierzchnia mieści w pikselu wiele kierunków.
     vec3 spread = fwidth(normal);
@@ -97,6 +120,11 @@ void main() {
     // Przy krawędzi trójkąta wartości bywają wyliczone spoza niego, więc
     // zacienienie wychodzi poza 0..1, a z ujemnego nie ma potęgi.
     float open = clamp(inColor.a, 0.0, 1.0);
+
+    // W zakamarkach zbiera się brud, którego deszcz nie zmyje.
+    float tucked = 1.0 - smoothstep(0.25, 0.75, open);
+    m.color *= 1.0 - 0.3 * tucked;
+    m.coat *= 1.0 - tucked;
 
     vec3 f0 = mix(vec3(0.04), m.color, m.metal);
     vec3 matte = m.color * (1.0 - m.metal);
@@ -120,7 +148,21 @@ void main() {
     float mirrorOpen = clamp(
         pow(nv + open, exp2(-16.0 * rough - 1.0)) - 1.0 + open, 0.0, 1.0);
     light += mirrorShare(f0, rough, nv) * mirrorOpen
-        * surroundings(mirrored, up, rough);
+        * surroundings(mirrored, up, toStar, rough);
+
+    // Bezbarwny lakier: druga, gładka warstwa nad właściwym materiałem.
+    if (m.coat > 0.0) {
+        float smoothness = clamp(
+            sqrt(0.012 + min(dot(spread, spread), 0.2)), 0.045, 1.0);
+        float share = m.coat * mirrorShare(vec3(0.04), smoothness, nv).x;
+        light = light * (1.0 - share)
+            + m.coat * min(star * (0.04 + 0.96 * pow(
+                1.0 - clamp(dot(halfway, toStar), 0.0, 1.0), 5.0))
+                * sparkle(nh, max(nl, 1e-3), nv, smoothness),
+                vec3(BRIGHTEST_SHINE))
+            + share * mirrorOpen
+                * surroundings(mirrored, up, toStar, smoothness);
+    }
 
     // Płomień oświetla wszystko dookoła, a własną rakietę tylko od dołu.
     vec3 near = toRocket(ship.rocket + inPoint);

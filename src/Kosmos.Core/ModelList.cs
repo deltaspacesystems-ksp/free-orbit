@@ -32,7 +32,6 @@ sealed class ModelList
     const double SmallestSeen = 0.7;
 
     /// <summary>Jeden model, jak ModelInstance w models.glsl.</summary>
-    #pragma warning disable CS0169 // puste pole trzyma układ GLSL
     public struct Instance
     {
         /// <summary>Względem kamery, m.</summary>
@@ -51,17 +50,24 @@ sealed class ModelList
         public float Seed;
         /// <summary>1 = należy do statku gracza.</summary>
         public float Own;
-        /// <summary>Wysokość, poniżej której odchyla się dysza, m.</summary>
+        /// <summary>Wysokość, poniżej której odchyla się dysza albo lotka,
+        /// m.</summary>
         public float Pivot;
         /// <summary>O ile idzie w bok (X i Z) na metr w dół.</summary>
         public Vector2 Swivel;
-        Vector2 unused;
+        /// <summary>To samo w koło, na metr od osi.</summary>
+        public float Twist;
+        /// <summary>O ile wyżej jest zawias na metr od kadłuba.</summary>
+        public float Slope;
     }
-    #pragma warning restore CS0169
 
-    /// <summary>Model i to, które mapy ma oprócz obrazu.</summary>
+    /// <summary>
+    /// Model i to, które mapy ma oprócz obrazu. Pixel to wielkość punktu
+    /// ekranu na najbliższym brzegu modelu, m.
+    /// </summary>
     public readonly record struct Entry(
-        int Model, ShadowMap Shadow, bool Seen, bool Near, Instance Instance)
+        int Model, ShadowMap Shadow, bool Seen, bool Near, Instance Instance,
+        float Pixel)
     {
         /// <summary>Czy rzuca cień na tę mapę.</summary>
         public bool Shades(ShadowMap map) =>
@@ -124,7 +130,8 @@ sealed class ModelList
         if (radius < 0.5 * SmallestSeen * pixelAngle * distance) return;
         instance.Place = place.ToSingle();
         entries.Add(new(
-            number, shadow, Sees(center, radius), false, instance));
+            number, shadow, Sees(center, radius), false, instance,
+            (float)(Math.Max(distance - radius, 0) * pixelAngle)));
         if (shadow != ShadowMap.Near)
             Cover(
                 ref shadows[(int)shadow], center.ToSingle(), (float)radius);
@@ -143,8 +150,8 @@ sealed class ModelList
                         < NearRadius + NearReach,
             };
         entries.Sort((a, b) =>
-            (a.Model, a.Shadow, !a.Seen, !a.Near).CompareTo(
-                (b.Model, b.Shadow, !b.Seen, !b.Near)));
+            (a.Model, a.Shadow, !a.Seen, !a.Near, a.Pixel).CompareTo(
+                (b.Model, b.Shadow, !b.Seen, !b.Near, b.Pixel)));
     }
 
     bool Sees(Vector3D center, double radius)

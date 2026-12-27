@@ -1,6 +1,6 @@
 // Położenie i obrót na starcie, 1 lipca 2026 14:00, z JPL; robi je uklad.py.
 {
-  "name": "Jowisz",
+  "name": "Jupiter",
   "radius": 69911000.0,
   "surfaceGravity": 25.9202638927,
   "oblateness": 0.0153682,
@@ -50,9 +50,9 @@
     "wind": 0
   },
   "launchSites": [
-    { "name": "Nad chmurami Jowisza", "latitude": -15, "longitude": 0, "orbit": 700000 },
+    { "name": "Above the clouds of Jupiter", "latitude": -15, "longitude": 0, "orbit": 700000 },
     {
-      "name": "Wielka Czerwona Plama",
+      "name": "Great Red Spot",
       "latitude": -19, "longitude": -62, "orbit": 700000
     }
   ]

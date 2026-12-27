@@ -1,5 +1,5 @@
 {
-  "name": "Proteusz",
+  "name": "Proteus",
   "radius": 210000.0,
   "surfaceGravity": 0.0585810063293,
   "orbit": {
@@ -22,7 +22,7 @@
   "color": "#524E49",
   "launchSites": [
     {
-      "name": "Orbita: Proteusz",
+      "name": "Proteus orbit",
       "latitude": 0, "longitude": 0, "orbit": 110000
     }
   ]

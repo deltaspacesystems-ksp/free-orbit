@@ -1,0 +1,10 @@
+{
+  "name": "Long Ear Antenna",
+  "about": "A three-metre dish. You can hear it from Neptune.",
+  "kind": "Antenna",
+  "model": "antena-duza",
+  "length": 1.6,
+  "radius": 1.0,
+  "mass": 165,
+  "power": -320
+}

@@ -1,0 +1,11 @@
+{
+  "name": "Flight Computer 3.7 m",
+  "about": "Gyroscopes and an autopilot in a ring. Flies without a crew.",
+  "kind": "Probe",
+  "model": "komputer-37",
+  "length": 0.4,
+  "radius": 1.85,
+  "mass": 210,
+  "charge": 18900,
+  "power": -94
+}

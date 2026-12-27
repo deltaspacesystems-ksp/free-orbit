@@ -1,6 +1,6 @@
 {
-  "name": "Zbiornik 3,7 m krótki",
-  "about": "Drugi człon średniej rakiety.",
+  "name": "Tank 3.7 m, short",
+  "about": "Second stage of a medium rocket.",
   "kind": "Tank",
   "model": "zbiornik-orlik-krotki",
   "length": 9,

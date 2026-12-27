@@ -1,0 +1,15 @@
+{
+  "name": "Elevon",
+  "about": "Just the control surface, to mount behind a wing.",
+  "kind": "Wing",
+  "model": "lotka",
+  "mass": 26,
+  "wingArea": 0.95,
+  "finSpan": 1.9,
+  "liftAt": [
+    -0.12,
+    0.95
+  ],
+  "flap": 1,
+  "deflection": 25
+}

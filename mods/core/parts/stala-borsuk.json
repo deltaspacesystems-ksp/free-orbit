@@ -1,0 +1,15 @@
+{
+  "name": "Badger Solid Booster",
+  "about": "First stage of a small rocket, or a helper for a medium one.",
+  "kind": "Booster",
+  "model": "stala-borsuk",
+  "length": 9.0,
+  "radius": 1.0,
+  "mass": 4780,
+  "fuel": 31900,
+  "thrust": 1240000,
+  "isp": 258,
+  "exit": 0.62,
+  "gimbal": 4,
+  "flame": "Solid"
+}

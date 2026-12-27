@@ -1,0 +1,10 @@
+{
+  "name": "Hydrogen Tank 3.7 m, long",
+  "about": "Hydrogen weighs little and takes up a lot of room. Foam keeps it cold.",
+  "kind": "Tank",
+  "model": "zbiornik-wodor-37-dlugi",
+  "length": 16.0,
+  "radius": 1.85,
+  "mass": 4360,
+  "fuel": 56800
+}

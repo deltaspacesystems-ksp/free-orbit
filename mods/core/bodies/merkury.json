@@ -1,6 +1,6 @@
 // Położenie i obrót na starcie, 1 lipca 2026 14:00, z JPL; robi je uklad.py.
 {
-  "name": "Merkury",
+  "name": "Mercury",
   "radius": 2439400.0,
   "surfaceGravity": 3.70241667135,
   "orbit": {

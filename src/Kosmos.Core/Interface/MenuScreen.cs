@@ -31,22 +31,22 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
 
     static readonly (string Keys, string Meaning)[] Help =
     [
-        ("WSAD, QE", "obrót"),
-        ("Shift, Ctrl", "ciąg"),
-        ("Z, X", "pełny ciąg, stop"),
-        ("spacja", "odrzuca człon"),
-        ("1, 2, 3", "przód, tył, pion"),
-        (", .", "tempo czasu"),
-        ("M, Tab", "mapa, następne ciało"),
-        ("mysz, kółko", "kamera"),
-        ("prawy klik", "menu części"),
+        ("WSAD, QE", "rotate"),
+        ("Shift, Ctrl", "throttle"),
+        ("Z, X", "full throttle, cut"),
+        ("Space", "next stage"),
+        ("1, 2, 3", "prograde, retrograde, vertical"),
+        (", .", "time warp"),
+        ("M, Tab", "map, next body"),
+        ("mouse, wheel", "camera"),
+        ("right click", "part menu"),
     ];
 
     // W kolejności Forecast, od Clear.
     static readonly string[] Forecasts =
     [
-        "czyste niebo", "kłębiaste chmury", "baranki", "wysokie kłęby",
-        "niskie warstwy", "deszcz", "burza",
+        "clear sky", "cumulus", "altocumulus", "towering cumulus",
+        "stratus", "rain", "thunderstorm",
     ];
 
     const int VolumeStep = 20;      // procent na kliknięcie
@@ -88,27 +88,27 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
         float y = DrawSheet("Free Orbit");
         // Na małym ekranie lista rakiet oddaje miejsce miejscom startu.
         int rows = Math.Min(RocketRows, (int)((ui.Height - 440) / RowHeight));
-        y = List("Rakieta", rockets, ref rocket, y, rows);
+        y = List("Vessel", rockets, ref rocket, y, rows);
         int fitting = (int)((ui.Height - 262 - y) / RowHeight);
-        y = List("Start", sites, ref site, y + 22, fitting);
+        y = List("Launch site", sites, ref site, y + 22, fitting);
         var weather = new Area(Margin, y + 16, Inside, RowHeight);
-        if (ui.Button(weather, "Pogoda", Tone.List,
+        if (ui.Button(weather, "Weather", Tone.List,
             note: Forecasts[forecast - Forecast.Clear]))
             forecast = forecast == Forecast.Storm
                 ? Forecast.Clear
                 : forecast + 1;
 
         var start = new Area(Margin, ui.Height - 78, Inside, 36);
-        if (ui.Button(start, "Na platformę", Tone.Main, note: Key("Enter"),
+        if (ui.Button(start, "Launch", Tone.Main, note: Key("Enter"),
             size: 9.5f)) act(Command.Confirm);
         for (int i = 0; i < errors.Count; i++)
             ui.Text(
-                $"Mod pominięty: {errors[i]}", SheetWidth + 16,
+                $"Mod skipped: {errors[i]}", SheetWidth + 16,
                 16 + 16 * i, SmallText, Palette.Signal, shadow: 0.7f);
         Area row = start with { Y = start.Y - 61, Height = RowHeight };
-        if (ui.Button(row, "Gra w sieci", Tone.List, note: "")) network();
+        if (ui.Button(row, "Multiplayer", Tone.List, note: "")) network();
         row = row with { Y = row.Bottom };
-        if (ui.Button(row, "Ustawienia", Tone.List, note: "")) settings();
+        if (ui.Button(row, "Settings", Tone.List, note: "")) settings();
     }
 
     /// <summary>Rysuje ustawienia.</summary>
@@ -120,7 +120,7 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
         Settings settings, Music music, bool othersPlay)
     {
         const float headHeight = 34;
-        float top = DrawSheet("Ustawienia") - 14;
+        float top = DrawSheet("Settings") - 14;
         var back = new Area(Margin, ui.Height - 66, Inside, RowHeight);
         var area = new Area(Margin, top, Inside + 8, back.Y - top - 8);
         ui.Scroll("ustawienia", area, settingsHeight, null, start =>
@@ -146,49 +146,49 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
                     settings = settings.With(option, option.After(now));
             }
 
-            Head("Obraz");
+            Head("Graphics");
             int level = settings.Quality;
-            if (Row("Jakość", level < 0 ? "własna" : Option.Levels[level]))
+            if (Row("Quality", level < 0 ? "custom" : Option.Levels[level]))
                 settings = settings.WithQuality(
                     (level + 1) % Option.Levels.Length);
             foreach (Option option in Option.Picture) Choose(option);
-            if (Row("Kąt widzenia", $"{settings.ViewDegrees}°"))
+            if (Row("Field of view", $"{settings.ViewDegrees}°"))
                 settings = settings with
                 {
                     ViewAngle = Settings.ViewAngles[
                         (settings.ViewNumber + 1)
                             % Settings.ViewAngles.Length],
                 };
-            Head("Interfejs");
+            Head("Interface");
             Choose(Option.Size);
             if (ui.Inset > 0) Choose(Option.Island);
             Typeface face = Typeface.All[settings.FaceNumber];
-            if (Row("Pismo", face.Name))
+            if (Row("Font", face.Name))
                 settings = settings with
                 {
                     Font = Typeface.All[
                         (settings.FaceNumber + 1) % Typeface.All.Length]
                         .Name,
                 };
-            Head("Dźwięk");
+            Head("Sound");
             Choose(Option.Engines);
             int percent = (int)MathF.Round(settings.Loudness * 100);
-            if (Row("Muzyka", percent == 0 ? "cisza" : $"{percent}%"))
+            if (Row("Music", percent == 0 ? "off" : $"{percent}%"))
                 settings = settings with
                 {
                     MusicVolume =
                         (percent + VolumeStep) % (100 + VolumeStep),
                 };
-            if (othersPlay) Row("Cicho, bo gra", "inny program");
+            if (othersPlay) Row("Muted, playing now", "another app");
             else if (music.Trouble is { } trouble)
-                Row("Nie gra", trouble);
+                Row("Not playing", trouble);
             else if (music.Playing is { } track
-                && Row("Następny utwór", track.Title))
+                && Row("Next track", track.Title))
                 music.Skip();
             settingsHeight = y - start;
         });
         DrawCredits(music.Tracks);
-        if (ui.Button(back, "Wróć", Tone.List, note: Key("Esc")))
+        if (ui.Button(back, "Back", Tone.List, note: Key("Esc")))
             act(Command.Pause);
         return settings;
     }
@@ -209,13 +209,13 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
             ui.Text(text, left, y, SmallText, color, shadow: 0.7f);
             y += line;
         }
-        Line("Gwiazdy i Droga Mleczna: NASA/Goddard SVS, "
+        Line("Stars and Milky Way: NASA/Goddard SVS, "
             + "Deep Star Maps 2020", Palette.Muted);
-        Line("Orbity i obroty: NASA/JPL Horizons, SBDB i NAIF",
+        Line("Orbits and rotation: NASA/JPL Horizons, SBDB and NAIF",
             Palette.Muted);
         if (tracks.Count == 0) return;
         y += line;
-        Line("Muzyka", Palette.Light);
+        Line("Music", Palette.Light);
         foreach (Track track in tracks)
             Line($"{track.Title}, {track.Author}, {track.Licence}",
                 Palette.Muted);
@@ -235,23 +235,23 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
         Action host)
     {
         const float height = 32;
-        float y = DrawSheet("Gra w sieci");
+        float y = DrawSheet("Multiplayer");
         ui.Text(choice, TextStart, y, SmallText, Palette.Muted);
         var row = new Area(Margin, y + 42, Inside, height);
-        ui.Field(row, "Imię", ref name, 16);
+        ui.Field(row, "Name", ref name, 16);
         row = row with { Y = row.Bottom + 14 };
         if (ui.Button(
-            row, "Załóż grę", Tone.Toggle with { Plain = Palette.Fill }))
+            row, "Host a game", Tone.Toggle with { Plain = Palette.Fill }))
             host();
         row = row with { Y = row.Bottom + 52 };
-        ui.Field(row, "Adres gry, do której dołączasz", ref address, 60);
+        ui.Field(row, "Address of the game to join", ref address, 60);
         row = row with { Y = row.Bottom + 14 };
         if (ui.Button(
-            row, joining ? "Łączenie…" : "Dołącz", Tone.Main,
+            row, joining ? "Connecting…" : "Join", Tone.Main,
             note: Key("Enter"))
             && !joining) act(Command.Confirm);
         row = row with { Y = row.Bottom + 30, Height = RowHeight };
-        if (ui.Button(row, "Wróć", Tone.List, note: Key("Esc")))
+        if (ui.Button(row, "Back", Tone.List, note: Key("Esc")))
             act(Command.Pause);
     }
 
@@ -265,7 +265,8 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
             new(ShadeSolid, 0, 1, 1));
         ui.Text(title, TextStart, 34, 21, Palette.Light);
         ui.Text(
-            $"wersja {BuildNumber.Value}, obraz {renderer.Scale * 100:F0}%, "
+            $"version {BuildNumber.Value}, "
+                + $"render scale {renderer.Scale * 100:F0}%, "
                 + $"{renderer.GpuMilliseconds:F1} ms",
             TextStart, ui.Height - 24, 6.5f, Palette.Muted);
         return 92;
@@ -330,11 +331,11 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
         Action leave,
         Action quit)
     {
-        float y = DrawSheet(shared ? "Gra trwa" : "Pauza");
+        float y = DrawSheet(shared ? "The game goes on" : "Pause");
         if (invitation != null)
         {
             ui.Text(
-                "Adres dla innych graczy", TextStart, y, SmallText,
+                "Address for other players", TextStart, y, SmallText,
                 Palette.Muted);
             ui.Text(invitation, TextStart, y + 16, 9.5f, Palette.Light);
             y += 46;
@@ -345,14 +346,14 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
             y = row.Bottom;
             return ui.Button(row, label, Tone.List, note: Key(note));
         }
-        if (Next("Wróć do lotu", "Esc")) act(Command.Pause);
-        if (Next("Zapisz", "F5")) act(Command.QuickSave);
-        if (hasSave && Next("Wczytaj zapis", "F9")) act(Command.QuickLoad);
-        if (Next("Zacznij od nowa", "R")) act(Command.Restart);
-        if (Next("Ułóż przyrządy", "")) arrange();
-        if (Next("Ustawienia", "")) settings();
-        if (Next(shared ? "Wyjdź z gry" : "Zmień rakietę", "")) leave();
-        if (Next("Zamknij grę", "")) quit();
+        if (Next("Back to flight", "Esc")) act(Command.Pause);
+        if (Next("Save", "F5")) act(Command.QuickSave);
+        if (hasSave && Next("Load save", "F9")) act(Command.QuickLoad);
+        if (Next("Restart", "R")) act(Command.Restart);
+        if (Next("Arrange instruments", "")) arrange();
+        if (Next("Settings", "")) settings();
+        if (Next(shared ? "Leave game" : "Change vessel", "")) leave();
+        if (Next("Quit", "")) quit();
 
         if (ui.ByTouch) return;
         y += 18;
@@ -371,12 +372,12 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
         const float width = 116, gap = 5;
         float middle = ui.Width / 2, top = ui.Height * 0.4f;
         ui.Text(
-            "Przeciągnij przyrząd, a za prawy dolny róg go powiększ",
+            "Drag an instrument, or its lower right corner to resize it",
             middle, top, 9.5f, Palette.Light, Align.Center, shadow: 0.8f);
         var done = new Area(middle - width - gap, top + 28, width, 32);
-        if (ui.Button(done, "Gotowe", Tone.Main)) act(Command.Pause);
+        if (ui.Button(done, "Done", Tone.Main)) act(Command.Pause);
         if (ui.Button(
-            done with { X = middle + gap }, "Domyślny",
+            done with { X = middle + gap }, "Default",
             Tone.Toggle with { Plain = Palette.Shade })) reset();
     }
 
@@ -392,14 +393,15 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
             Palette.Shade with { W = 0.7f }, Vector4.One);
         (string what, string advice) = damage switch
         {
-            Damage.Heat   => ("Rakieta spłonęła",
-                "Wchodź w atmosferę bokiem i pod małym kątem"),
-            Damage.Stress => ("Rakieta złamana",
-                "W gęstym powietrzu trzymaj nos w stronę lotu"),
-            Damage.Pressure => ("Rakieta zgnieciona",
-                "Planeta gazowa nie ma gruntu, im głębiej, tym ciaśniej"),
-            _             => ("Rakieta rozbita",
-                $"Kadłub znosi uderzenia do {Craft.SafeTouchdown:F0} m/s"),
+            Damage.Heat   => ("The vessel burned up",
+                "Enter the atmosphere broadside and at a shallow angle"),
+            Damage.Stress => ("The vessel broke apart",
+                "In thick air keep the nose pointed along the flight"),
+            Damage.Pressure => ("The vessel was crushed",
+                "A gas giant has no ground, only more pressure below"),
+            _             => ("The vessel crashed",
+                "The hull survives impacts up to "
+                    + $"{Craft.SafeTouchdown:F0} m/s"),
         };
         ui.Text(what, middle, top, 21, Palette.Light, Align.Center);
         ui.Text(
@@ -408,7 +410,7 @@ sealed class MenuScreen(Ui ui, Renderer renderer, Action<Command> act)
 
         var again = new Area(
             middle - buttonWidth - 5, top + 76, buttonWidth, 32);
-        if (ui.Button(again, "Od nowa", Tone.Main)) act(Command.Restart);
+        if (ui.Button(again, "Restart", Tone.Main)) act(Command.Restart);
         if (ui.Button(
             again with { X = middle + 5 }, "Menu",
             Tone.Toggle with { Plain = Palette.Fill })) leave();

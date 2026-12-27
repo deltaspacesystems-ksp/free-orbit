@@ -1,0 +1,8 @@
+{
+  "name": "Mapping Radar",
+  "about": "Sees the ground through clouds and at night.",
+  "kind": "Science",
+  "model": "radar",
+  "mass": 140,
+  "power": -1200
+}

@@ -132,7 +132,7 @@ layout(set = 0, binding = 0) uniform Scene {
     float plasma;           // jasność rozżarzonego powietrza, 0 = brak
     vec3 airFlow;           // dokąd powietrze opływa rakietę, w jej układzie
     float thinAir;          // 0 = gęsta plazma, 1 = rzadka
-    float wakePhase;        // część kroku symulacji śladu, 0..1
+    float wakePhase;        // ślad: plastry na krok i ułamek kroku
     float builtHalf;        // połowa boku mapy zabudowy, m; 0 = nie ma jej
     float trees;            // 1 = rosną drzewa, 0 = wyłączone
     float plan;             // numer planu z siteplan.glsl od 1, 0 = nie ma

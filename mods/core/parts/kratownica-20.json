@@ -1,0 +1,9 @@
+{
+  "name": "Truss 2 m",
+  "about": "Aluminium tubes. Keeps things apart and weighs almost nothing.",
+  "kind": "Structure",
+  "model": "kratownica-20",
+  "length": 3.0,
+  "radius": 1.0,
+  "mass": 330
+}

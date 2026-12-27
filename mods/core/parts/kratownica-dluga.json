@@ -1,0 +1,9 @@
+{
+  "name": "Long Truss",
+  "about": "Aluminium tubes. Keeps things apart and weighs almost nothing.",
+  "kind": "Structure",
+  "model": "kratownica-dluga",
+  "length": 9.0,
+  "radius": 0.6,
+  "mass": 540
+}

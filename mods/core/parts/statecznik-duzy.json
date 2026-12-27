@@ -1,0 +1,18 @@
+{
+  "name": "Large Tail Fin",
+  "about": "Keeps a tall rocket straight and steers with its trailing edge.",
+  "kind": "Wing",
+  "model": "statecznik-duzy",
+  "mass": 120,
+  "wingArea": 4.27,
+  "finSpan": 1.9,
+  "liftAt": [
+    1.66,
+    0.82
+  ],
+  "flap": 0.25,
+  "hinge": [
+    0.8,
+    -0.4079
+  ]
+}

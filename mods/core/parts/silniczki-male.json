@@ -1,0 +1,10 @@
+{
+  "name": "Small RCS Block",
+  "about": "For probes and satellites.",
+  "kind": "Thruster",
+  "model": "silniczki-male",
+  "mass": 6,
+  "jet": 22,
+  "monopropellant": 3,
+  "jetIsp": 220
+}

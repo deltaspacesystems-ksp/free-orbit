@@ -1,0 +1,12 @@
+{
+  "name": "Reaction Wheels 2 m",
+  "about": "Turn the ship on electricity alone, slowly, until they saturate.",
+  "kind": "Thruster",
+  "model": "kola-reakcyjne-20",
+  "length": 0.45,
+  "radius": 1.0,
+  "mass": 310,
+  "power": -200,
+  "wheelTorque": 190,
+  "wheelMomentum": 900
+}

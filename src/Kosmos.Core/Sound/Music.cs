@@ -45,7 +45,7 @@ public sealed class Music : IDisposable
         if (openSpeaker == null) return;
         thread = new(() => Run(openSpeaker))
         {
-            IsBackground = true, Name = "Muzyka",
+            IsBackground = true, Name = "Music",
             Priority = ThreadPriority.AboveNormal,
         };
         thread.Start();

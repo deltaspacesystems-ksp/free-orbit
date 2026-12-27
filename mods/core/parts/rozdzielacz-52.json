@@ -1,0 +1,10 @@
+{
+  "name": "Decoupler 5.2 m",
+  "about": "Charges cut the ring and pushers move the stage away.",
+  "kind": "Coupler",
+  "model": "rozdzielacz-52",
+  "length": 0.6,
+  "radius": 2.6,
+  "mass": 438,
+  "decouples": true
+}

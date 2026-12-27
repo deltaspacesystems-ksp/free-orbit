@@ -1,0 +1,10 @@
+{
+  "name": "Payload Fairing 1.3 m",
+  "about": "Two halves that part above the atmosphere.",
+  "kind": "Nose",
+  "model": "oslona-13",
+  "length": 2.91,
+  "radius": 0.65,
+  "mass": 87.1,
+  "heatLimit": 1200
+}

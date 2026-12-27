@@ -22,7 +22,7 @@
   "color": "#928F8B",
   "launchSites": [
     {
-      "name": "Orbita: Miranda",
+      "name": "Miranda orbit",
       "latitude": 0, "longitude": 0, "orbit": 110000
     }
   ]

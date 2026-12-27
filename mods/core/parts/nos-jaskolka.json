@@ -1,11 +1,13 @@
 {
-  "name": "Kabina samolotu 1,7 m",
-  "about": "Dwa miejsca, wiatrochron i dziób, który znosi żar wejścia.",
+  "name": "Rocketplane Cockpit 1.7 m",
+  "about": "Two seats, a windscreen and a nose that takes reentry heat.",
   "kind": "Capsule",
   "model": "nos-jaskolka",
   "length": 3.2,
   "radius": 0.85,
   "mass": 780,
+  "jet": 250,
+  "monopropellant": 60,
   "charge": 7200,
   "power": -120,
   "heatLimit": 1800

@@ -1,0 +1,9 @@
+{
+  "name": "Adapter 2 m to 3.7 m",
+  "about": "A cone between two diameters.",
+  "kind": "Coupler",
+  "model": "adapter-20-37",
+  "length": 1.65,
+  "radius": 1.85,
+  "mass": 376
+}

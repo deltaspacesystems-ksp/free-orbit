@@ -38,10 +38,10 @@ static class Island
             new(0, 0, 0, 1), HalfWidth * point);
 
         float fuel = (float)FlightScreen.FuelLeft(craft);
-        Show(ui, center, -1, point, "Paliwo", fuel, fuel < 0.1f);
+        Show(ui, center, -1, point, "Fuel", fuel, fuel < 0.1f);
         if (electric)
             Show(
-                ui, center, 1, point, "Prąd", (float)craft.ChargeShare,
+                ui, center, 1, point, "Power", (float)craft.ChargeShare,
                 !craft.Powered || FlightScreen.LowCharge(craft));
     }
 

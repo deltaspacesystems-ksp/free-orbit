@@ -272,9 +272,9 @@ public sealed class TouchPad(PlayerInput input)
             $"{throttle * 100:F0}%", Slider.Center.X, Slider.Y - 18, 8.5f,
             Palette.Light, Align.Center, shadow: 0.5f);
 
-        Round(ui, StageCenter, Part.Stage, "Człon", 1.3f);
+        Round(ui, StageCenter, Part.Stage, "Stage", 1.3f);
         if (chutes)
-            Round(ui, ChutesCenter, Part.Chutes, "Spadochron", 1.3f);
+            Round(ui, ChutesCenter, Part.Chutes, "Chute", 1.3f);
 
         void Round(
             Ui on, Vector2 center, Part part, string label, float size = 1)

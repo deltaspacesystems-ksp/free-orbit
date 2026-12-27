@@ -1,6 +1,6 @@
 {
-  "name": "Zbiornik kulisty",
-  "about": "Hydrazyna pod ciśnieniem, pod srebrną folią. Wisi z boku.",
+  "name": "Spherical Tank",
+  "about": "Pressure-fed propellant under silver foil. Mounts on the side.",
   "kind": "Tank",
   "model": "zbiornik-kulisty",
   "mass": 45,

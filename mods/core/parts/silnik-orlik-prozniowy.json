@@ -1,6 +1,6 @@
 {
-  "name": "Silnik Orlik próżniowy",
-  "about": "Wielki dzwon z niobu, rozżarzony w próżni do czerwoności.",
+  "name": "Eaglet Vacuum Engine",
+  "about": "A huge niobium bell that glows red in vacuum.",
   "kind": "Engine",
   "model": "silnik-orlik-prozniowy",
   "length": 3.4,

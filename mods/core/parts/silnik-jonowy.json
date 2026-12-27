@@ -1,6 +1,6 @@
 {
-  "name": "Silnik jonowy Świetlik",
-  "about": "Ciąg jak ciężar kartki, za to przez lata. Pije ksenon i prąd.",
+  "name": "Firefly Ion Engine",
+  "about": "Pushes gently, but for years. Drinks xenon and electricity.",
   "kind": "Engine",
   "model": "silnik-jonowy",
   "length": 0.5,

@@ -97,7 +97,7 @@ sealed class PartMenu(Ui ui, Action<PlacedPart> toggle)
         if (!opens) return;
         bool open = craft.IsOn(part);
         var button = new Area(left, y + 8, Width - 2 * Margin, 26);
-        if (ui.Button(button, open ? "Złóż" : "Rozłóż", Tone.Toggle, open))
+        if (ui.Button(button, open ? "Retract" : "Deploy", Tone.Toggle, open))
             toggle(part);
     }
 
@@ -123,52 +123,58 @@ sealed class PartMenu(Ui ui, Action<PlacedPart> toggle)
     {
         PartType type = part.Type;
         double fuel = FuelIn(craft, part);
-        yield return ("Masa", $"{(type.Mass + fuel) / 1000:F2} t");
+        yield return ("Mass", $"{(type.Mass + fuel) / 1000:F2} t");
         if (type.Fuel > 0)
             yield return (
-                "Paliwo",
-                $"{fuel / 1000:F1} z {type.Fuel / 1000:F1} t");
+                "Fuel",
+                $"{fuel / 1000:F1} of {type.Fuel / 1000:F1} t");
         if (type.Thrust > 0)
         {
             yield return (
-                "Ciąg", type.Thrust < 10
+                "Thrust", type.Thrust < 10
                     ? $"{type.Thrust:F3} N"
                     : $"{type.Thrust / 1000:N0} kN");
-            yield return ("Impuls właściwy", $"{type.Isp:F0} s");
+            yield return ("Specific impulse", $"{type.Isp:F0} s");
         }
         if (type.Charge > 0)
             yield return (
-                "Akumulator",
+                "Battery",
                 $"{type.Charge / 3600 * craft.ChargeShare:F1} "
-                    + $"z {type.Charge / 3600:F1} kWh");
+                    + $"of {type.Charge / 3600:F1} kWh");
         if (type.Power != 0)
         {
             double power = craft.PowerOf(part), volts = craft.Grid.Volts;
             yield return (
-                type.Power > 0 ? "Daje teraz" : "Pobiera teraz",
-                $"{Math.Abs(power):N0} W z {Math.Abs(type.Power):N0} W");
+                type.Power > 0 ? "Supplying" : "Drawing",
+                $"{Math.Abs(power):N0} W of {Math.Abs(type.Power):N0} W");
             if (volts > 0)
                 yield return (
-                    "Prąd", $"{Math.Abs(power) / volts:F1} A "
-                        + $"przy {volts:F1} V");
+                    "Power", $"{Math.Abs(power) / volts:F1} A "
+                        + $"at {volts:F1} V");
         }
         if (type.WingArea > 0)
-            yield return ("Pole", $"{type.WingArea:F1} m²");
+            yield return ("Area", $"{type.WingArea:F1} m²");
+        if (type.WheelTorque > 0)
+            yield return ("Torque", $"{type.WheelTorque:F0} N·m");
+        if (type.Jet > 0)
+            yield return (
+                "Hydrazine", $"{craft.Monopropellant:F1} "
+                    + $"of {craft.Rocket.Monopropellant:F0} kg on board");
         if (type.OpenDrag > 0)
-            yield return ("Pole czaszy", $"{type.OpenDrag:F0} m²");
-        yield return ("Wytrzymuje", $"{type.HeatLimit:F0} K");
+            yield return ("Canopy area", $"{type.OpenDrag:F0} m²");
+        yield return ("Survives", $"{type.HeatLimit:F0} K");
         yield return (
-            "Odpada",
+            "Separates",
             craft.Rocket.Next == null || part.Stage == 0
-                ? "nigdy"
-                : $"z członem {part.Stage}");
+                ? "never"
+                : $"with stage {part.Stage}");
     }
 
     // Każdego rodzaju paliwa ubywa w pracującym członie po równo.
     static double FuelIn(Craft craft, PlacedPart part)
     {
         if (part.Type.Fuel == 0) return 0;
-        bool working = part.Stage <= craft.Dropped + 1;
+        bool working = part.Fire <= craft.Dropped + 1;
         if (!working) return part.Type.Fuel;
         var (full, left) = part.Type.Solid
             ? (craft.Rocket.Solid.Fuel, craft.Solid)

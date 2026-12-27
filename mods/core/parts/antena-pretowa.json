@@ -1,6 +1,6 @@
 {
-  "name": "Antena prętowa",
-  "about": "Lekka i dookólna, na krótkie odległości.",
+  "name": "Whip Antenna",
+  "about": "Light and omnidirectional, for short range.",
   "kind": "Antenna",
   "model": "antena-pretowa",
   "mass": 4,

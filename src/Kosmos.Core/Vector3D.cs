@@ -46,4 +46,8 @@ public readonly record struct Vector3D(double X, double Y, double Z)
     /// </summary>
     public Vector3D Unit =>
         Length is > 0 and var length ? this / length : default;
+
+    /// <summary>Same liczby; domyślny opis wołałby w kółko
+    /// <see cref="Unit"/>.</summary>
+    public override string ToString() => $"({X:G4}, {Y:G4}, {Z:G4})";
 }

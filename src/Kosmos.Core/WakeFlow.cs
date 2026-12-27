@@ -23,8 +23,16 @@ sealed class WakeFlow
     /// <summary>Rozmiar <see cref="Texels"/>, w bajtach.</summary>
     public const int Bytes = Slice * Deep * 4;
 
-    /// <summary>Ile plastrów rodzi się na sekundę.</summary>
-    public const double Rate = 24;
+    // Ile plastrów na sekundę widzą zaburzenia w chwili narodzin.
+    const double Pace = 24;
+
+    // Krok liczy się najwyżej tyle razy na sekundę, a szybszy ślad
+    // przesuwa się za to o więcej plastrów naraz.
+    const double MostSteps = 24;
+
+    /// <summary>O ile plastrów najdalej przesuwa się ślad w kroku.
+    /// </summary>
+    public const int LongestStride = 12;
 
     const int Slice = Wide * High;
     const int PressureSteps = 16;
@@ -69,6 +77,7 @@ sealed class WakeFlow
     Task? step;
     float cellX, cellY, straight;       // straight: pół długości cienia
     double age;
+    int stride = 1, nextStride = 1;     // plastry na krok
 
     /// <summary>Tworzy spokojne powietrze.</summary>
     public WakeFlow()
@@ -88,50 +97,70 @@ sealed class WakeFlow
     /// </summary>
     public ReadOnlySpan<byte> Texels => shown;
 
-    /// <summary>Część kroku, która już minęła, 0..1.</summary>
-    public float Phase { get; private set; }
+    /// <summary>
+    /// Do shadera: część całkowita to plastry na krok, a ułamek to ta część
+    /// kroku, która już minęła.
+    /// </summary>
+    public float Shift => stride + MathF.Min(phase, 0.999f);
+
+    float phase;
 
     /// <summary>Przesuwa ślad o czas klatki.</summary>
     /// <param name="seconds">Czas, który minął.</param>
+    /// <param name="speed">Prędkość śladu, plastry na sekundę.</param>
     /// <param name="aspect">Długość cienia kadłuba do szerokości.</param>
     /// <returns>True, gdy zmieniły się <see cref="Texels"/>.</returns>
-    public bool Advance(double seconds, double aspect)
+    public bool Advance(double seconds, double speed, double aspect)
     {
-        Phase += (float)Math.Clamp(seconds * Rate, 0, 1);
-        if (Phase < 1) return false;
+        phase += (float)Math.Clamp(seconds * speed / stride, 0, 1);
+        if (phase < 1) return false;
         // Gdy procesor nie nadąża, ślad chwilę stoi, a gra się nie zacina.
         if (step is { IsCompleted: false })
         {
-            Phase = 1;
+            phase = 1;
             return false;
         }
         bool ready = step != null;
         step?.GetAwaiter().GetResult();
-        if (ready) next.CopyTo(shown, 0);
-        Phase -= 1;
-        step = Task.Run(() => Step(aspect));
+        if (ready)
+        {
+            next.CopyTo(shown, 0);
+            stride = nextStride;
+        }
+        phase -= 1;
+        // Na wolnym telefonie klatka trwa dłużej niż krok.
+        nextStride = (int)Math.Clamp(
+            Math.Ceiling(speed * Math.Max(1 / MostSteps, seconds)),
+            1, LongestStride);
+        int along = nextStride;
+        step = Task.Run(() => Step(aspect, along));
         return ready;
     }
 
-    /// <summary>Jeden krok: plastry się starzeją i rodzi się nowy.</summary>
+    /// <summary>Jeden krok: plastry się starzeją i rodzą się nowe.</summary>
     /// <param name="aspect">Długość cienia kadłuba do szerokości.</param>
-    public void Step(double aspect)
+    /// <param name="along">O ile plastrów przesuwa się ślad.</param>
+    public void Step(double aspect, int along = 1)
     {
-        Remember(channel: 0);
+        Remember(channel: 0, along);
         Shape((float)aspect);
         // Każdy plaster zależy tylko od siebie sprzed kroku.
         Parallel.For(
-            1, Deep, fewCores, () => new Workspace(),
+            along, Deep, fewCores, () => new Workspace(),
             (slice, _, workspace) =>
             {
-                Evolve(slice, workspace);
+                Evolve(slice, slice - along, workspace);
                 return workspace;
             },
             _ => { });
-        Begin();
+        // Najstarszy z nowych leży najdalej.
+        for (int slice = along - 1; slice >= 0; slice--)
+        {
+            Begin(slice);
+            age += 1 / Pace;
+        }
         (now, later) = (later, now);
-        age += 1 / Rate;
-        Remember(channel: 1);
+        Remember(channel: 1, along);
     }
 
     /// <summary>Średnia rozbieżność prądu do jego prędkości.</summary>
@@ -161,22 +190,22 @@ sealed class WakeFlow
         cellY = 2 * (1 + Margin) / High;
     }
 
-    // Stan przed krokiem leży o plaster bliżej niż ten sam gaz po kroku.
-    void Remember(int channel)
+    // Stan przed krokiem leży bliżej o drogę kroku niż ten sam gaz po nim.
+    void Remember(int channel, int along)
     {
         for (int slice = 0; slice < Deep; slice++)
         {
-            int from = channel == 0 ? slice : Math.Min(slice + 1, Deep - 1);
+            int from = channel == 0 ? slice : Math.Min(slice + along, Deep - 1);
             for (int i = 0; i < Slice; i++)
                 next[4 * (Slice * slice + i) + channel] = (byte)Math.Clamp(
                     now.Heat[Slice * from + i] * (255 / Hottest), 0, 255);
         }
     }
 
-    // Plaster slice staje się o krok starszym plastrem slice - 1.
-    void Evolve(int slice, Workspace workspace)
+    // Plaster slice staje się o krok starszym plastrem source.
+    void Evolve(int slice, int source, Workspace workspace)
     {
-        int to = Slice * slice, from = to - Slice;
+        int to = Slice * slice, from = Slice * source;
         for (int y = 0; y < High; y++)
             for (int x = 0; x < Wide; x++)
             {
@@ -264,8 +293,9 @@ sealed class WakeFlow
 
     // Nowy plaster: gorąca warstwa wokół cienia kadłuba. Prąd bierze się
     // z funkcji prądu, więc od początku nie ma rozbieżności.
-    void Begin()
+    void Begin(int slice)
     {
+        int start = Slice * slice;
         for (int y = 0; y < High; y++)
             for (int x = 0; x < Wide; x++)
             {
@@ -280,7 +310,7 @@ sealed class WakeFlow
                 int at = Wide * y + x;
                 // Ostre końce kadłuba grzeją powietrze najmocniej.
                 float end = Math.Min(beyond, 1);
-                later.Heat[at] = near * (0.7f + 0.8f * end)
+                later.Heat[start + at] = near * (0.7f + 0.8f * end)
                     * Math.Clamp(0.8f + 0.5f * wave, 0, 1.3f);
                 stream[at] = wide * (Swirl * wave
                     + Closing * placeX * placeY / (straight + 1));
@@ -289,9 +319,9 @@ sealed class WakeFlow
             for (int x = 1; x < Wide - 1; x++)
             {
                 int at = Wide * y + x;
-                later.SpeedX[at] =
+                later.SpeedX[start + at] =
                     (stream[at + Wide] - stream[at - Wide]) / (2 * cellY);
-                later.SpeedY[at] =
+                later.SpeedY[start + at] =
                     (stream[at - 1] - stream[at + 1]) / (2 * cellX);
             }
     }

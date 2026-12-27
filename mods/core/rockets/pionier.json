@@ -1,5 +1,5 @@
 {
-  "name": "Pionier",
+  "name": "Pioneer",
   "dryMass": 4000,            // kg bez paliwa
   "fuelMass": 26000,          // kg
   "thrust": 450000,           // niutony
@@ -16,7 +16,8 @@
   "parts": [
     { "part": "silnik-jastrzab" },
     { "part": "zbiornik-pionier" },
-    { "part": "statecznik", "copies": 4, "ring": 0.99, "up": -0.4, "turn": 45 },
+    { "part": "statecznik-duzy", "copies": 4, "ring": 0.99, "up": -0.2, "turn": 45 },
+    { "part": "silniczki", "copies": 4, "ring": 1.0, "up": 7.0 },
     { "part": "nos-ostrolukowy" }
   ]
 }

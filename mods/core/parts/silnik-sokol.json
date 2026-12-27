@@ -1,0 +1,13 @@
+{
+  "name": "Peregrine Engine",
+  "about": "Methane and oxygen in a closed cycle that wastes nothing.",
+  "kind": "Engine",
+  "model": "silnik-sokol",
+  "length": 3.1,
+  "radius": 1.0,
+  "exit": 0.65,
+  "mass": 1600,
+  "thrust": 2300000,
+  "isp": 338,
+  "gimbal": 12
+}

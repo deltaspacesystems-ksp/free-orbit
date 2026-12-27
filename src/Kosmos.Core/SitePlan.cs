@@ -40,7 +40,7 @@ public sealed class SitePlan
             || header[4] != 1
             || BinaryPrimitives.ReadUInt16LittleEndian(header[5..]) != Side)
             throw new InvalidDataException(
-                $"sites/{Path.GetFileName(path)}: to nie jest plan");
+                $"sites/{Path.GetFileName(path)}: this is not a plan");
     }
 
     /// <summary>Czyta plan i dokłada kolejne pomniejszenia, każde o połowę
@@ -66,7 +66,7 @@ public sealed class SitePlan
         catch (EndOfStreamException)
         {
             throw new InvalidDataException(
-                $"sites/{Path.GetFileName(path)}: ucięty plik");
+                $"sites/{Path.GetFileName(path)}: truncated file");
         }
         return WithSmaller(level);
     }

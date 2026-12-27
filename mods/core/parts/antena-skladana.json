@@ -1,6 +1,6 @@
 {
-  "name": "Antena składana",
-  "about": "Parasol z pozłacanej siatki, 3 metry po rozłożeniu.",
+  "name": "Folding Antenna",
+  "about": "An umbrella of gold-plated mesh, 3 metres when open.",
   "kind": "Antenna",
   "model": "antena-skladana",
   "mass": 36,

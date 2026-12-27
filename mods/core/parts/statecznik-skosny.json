@@ -1,0 +1,18 @@
+{
+  "name": "Swept Tail Fin",
+  "about": "Thin and swept, for supersonic flight.",
+  "kind": "Wing",
+  "model": "statecznik-skosny",
+  "mass": 60,
+  "wingArea": 1.95,
+  "finSpan": 1.3,
+  "liftAt": [
+    0.83,
+    0.55
+  ],
+  "flap": 0.25,
+  "hinge": [
+    0.55,
+    -0.9615
+  ]
+}

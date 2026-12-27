@@ -1,0 +1,14 @@
+{
+  "name": "Medium Main Gear",
+  "about": "Brakes when you cut the throttle. Toggle to retract.",
+  "kind": "Leg",
+  "model": "podwozie-srednie",
+  "mass": 210,
+  "openModel": "podwozie-srednie-schowane",
+  "wheel": [
+    0,
+    1.35,
+    0.42
+  ],
+  "steers": false
+}

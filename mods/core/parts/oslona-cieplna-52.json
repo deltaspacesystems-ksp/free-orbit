@@ -1,0 +1,10 @@
+{
+  "name": "Heat Shield 5.2 m",
+  "about": "Resin in honeycomb. It chars and carries the heat away.",
+  "kind": "Shield",
+  "model": "oslona-cieplna-52",
+  "length": 0.5,
+  "radius": 2.7,
+  "mass": 2300,
+  "heatLimit": 3000
+}

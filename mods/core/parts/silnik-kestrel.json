@@ -1,6 +1,6 @@
 {
-  "name": "Silnik Pustułka",
-  "about": "Mały silnik na naftę, chłodzony odparowaniem.",
+  "name": "Kestrel Engine",
+  "about": "A small kerosene engine with an ablative chamber.",
   "kind": "Engine",
   "model": "silnik-kestrel",
   "length": 0.95,

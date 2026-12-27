@@ -66,7 +66,7 @@ sealed unsafe class PhoneWindow : IWindow
         return result == 0
             ? surface
             : throw new InvalidOperationException(
-                $"Vulkan: błąd {result} przy tworzeniu powierzchni");
+                $"Vulkan: error {result} while creating the surface");
     }
 
     public void Resize(int width, int height, int inset, int island) =>

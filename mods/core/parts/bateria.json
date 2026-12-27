@@ -1,6 +1,6 @@
 {
-  "name": "Bateria litowa",
-  "about": "Osiem ogniw w grzanej skrzynce.",
+  "name": "Lithium Battery",
+  "about": "Eight cells in a heated box.",
   "kind": "Battery",
   "model": "bateria",
   "mass": 52,

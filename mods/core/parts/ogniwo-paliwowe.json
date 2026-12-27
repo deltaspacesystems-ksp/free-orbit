@@ -1,10 +1,10 @@
 {
-  "name": "Ogniwo paliwowe",
-  "about": "Z wodoru i tlenu robi prąd i wodę do picia.",
+  "name": "Fuel Cell",
+  "about": "Turns propellant into power and drinking water.",
   "kind": "Battery",
   "model": "ogniwo-paliwowe",
   "mass": 95,
   "power": 1500,
-  "fuelRate": 0.39,
-  "charge": 1800
+  "charge": 1800,
+  "fuelRate": 0.39
 }

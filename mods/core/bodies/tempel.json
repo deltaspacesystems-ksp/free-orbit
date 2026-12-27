@@ -22,7 +22,7 @@
   "color": "#38342F",
   "launchSites": [
     {
-      "name": "Orbita: Tempel 1",
+      "name": "Tempel 1 orbit",
       "latitude": 0, "longitude": 0, "orbit": 2400
     }
   ]

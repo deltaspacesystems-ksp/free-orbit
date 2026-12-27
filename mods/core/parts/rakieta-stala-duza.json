@@ -1,6 +1,6 @@
 {
-  "name": "Silnik na paliwo stałe Dzik",
-  "about": "Pięć stalowych segmentów. Raz zapalony, gaśnie dopiero pusty.",
+  "name": "Boar Solid Booster",
+  "about": "Five steel segments. Once lit, it burns until empty.",
   "kind": "Booster",
   "model": "rakieta-stala-duza",
   "length": 38,
@@ -10,5 +10,6 @@
   "thrust": 11500000,
   "isp": 268,
   "exit": 1.85,
-  "flame": "Solid"
+  "flame": "Solid",
+  "gimbal": 6
 }

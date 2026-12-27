@@ -793,7 +793,7 @@ sealed class Compiler
         ModType target = program.Named($"System.{name}");
         Number from = Arithmetic.NumberOf(Pop().Kind);
         if (from == Number.Reference)
-            throw new UnsupportedException($"wskaźniki w {method}");
+            throw new UnsupportedException($"pointers in {method}");
         bool isPlain = flags == 0 && from == Number.Int
             && target.Kind == Kind.Double;
         Emit(
@@ -824,7 +824,7 @@ sealed class Compiler
         if (on != null)
         {
             if (called.IsStatic)
-                throw new UnsupportedException("statyczne metody interfejsów");
+                throw new UnsupportedException("static interface methods");
             called = Constrain(on, called, self, ref isVirtual);
         }
         if (called.Owner.IsDelegate && called.Name == "Invoke")

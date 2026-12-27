@@ -1,5 +1,5 @@
 {
-  "name": "Księżyc",
+  "name": "Moon",
   "radius": 1737400.0,
   "surfaceGravity": 1.62421887671,
   "oblateness": 0.0002033504,
@@ -23,9 +23,9 @@
   "color": "#646157",
   "launchSites": [
     {
-      "name": "Morze Spokoju", "latitude": 0.674, "longitude": 23.473,
+      "name": "Sea of Tranquility", "latitude": 0.674, "longitude": 23.473,
       "complex": "morze-spokoju", "clear": 170, "deck": 0.3, "deckRadius": 18
     },
-    { "name": "Orbita Księżyca", "latitude": 0, "longitude": 0, "orbit": 100000 }
+    { "name": "Moon orbit", "latitude": 0, "longitude": 0, "orbit": 100000 }
   ]
 }

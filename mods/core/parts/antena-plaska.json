@@ -1,0 +1,8 @@
+{
+  "name": "Phased Array Antenna",
+  "about": "Many small antennas in one plate. Aims without moving.",
+  "kind": "Antenna",
+  "model": "antena-plaska",
+  "mass": 28,
+  "power": -140
+}

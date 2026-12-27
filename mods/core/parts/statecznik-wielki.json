@@ -1,0 +1,18 @@
+{
+  "name": "Huge Tail Fin",
+  "about": "For the heaviest rockets. As tall as a two-storey house.",
+  "kind": "Wing",
+  "model": "statecznik-wielki",
+  "mass": 780,
+  "wingArea": 12.8,
+  "finSpan": 3.2,
+  "liftAt": [
+    2.81,
+    1.39
+  ],
+  "flap": 0.2,
+  "hinge": [
+    1.12,
+    -0.45
+  ]
+}

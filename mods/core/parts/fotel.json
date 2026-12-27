@@ -1,0 +1,11 @@
+{
+  "name": "Open Command Seat",
+  "about": "A spacesuit, straps and courage. The lightest cabin there is.",
+  "kind": "Capsule",
+  "model": "fotel",
+  "length": 0.9,
+  "radius": 0.5,
+  "mass": 130,
+  "charge": 900,
+  "power": -10
+}

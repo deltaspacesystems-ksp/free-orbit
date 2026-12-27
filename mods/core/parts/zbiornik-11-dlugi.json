@@ -1,0 +1,10 @@
+{
+  "name": "Tank 1.1 m, long",
+  "about": "Kerosene and liquid oxygen with a common bulkhead.",
+  "kind": "Tank",
+  "model": "zbiornik-11-dlugi",
+  "length": 7.0,
+  "radius": 0.55,
+  "mass": 405,
+  "fuel": 6390
+}

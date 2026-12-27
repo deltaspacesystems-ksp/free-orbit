@@ -1,6 +1,6 @@
 {
-  "name": "Teleskop Sokole Oko",
-  "about": "Lustro 60 cm i kamera, która liczy pojedyncze fotony.",
+  "name": "Hawkeye Telescope",
+  "about": "A 60 cm mirror and a camera that counts single photons.",
   "kind": "Science",
   "model": "teleskop",
   "length": 2.0,

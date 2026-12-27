@@ -1,0 +1,10 @@
+{
+  "name": "Conical Tank 2 m to 1.1 m",
+  "about": "Narrows the rocket without wasting space.",
+  "kind": "Tank",
+  "model": "zbiornik-stozek-20-11",
+  "length": 1.97,
+  "radius": 1.0,
+  "mass": 243,
+  "fuel": 3380
+}

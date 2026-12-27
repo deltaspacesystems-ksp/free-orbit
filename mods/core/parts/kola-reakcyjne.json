@@ -1,10 +1,12 @@
 {
-  "name": "Koła reakcyjne",
-  "about": "Trzy koła zamachowe obracają statek samym prądem.",
+  "name": "Reaction Wheels",
+  "about": "Three flywheels slowly turn the ship on electricity alone.",
   "kind": "Thruster",
   "model": "kola-reakcyjne",
   "length": 0.4,
   "radius": 0.62,
   "mass": 85,
-  "power": -45
+  "power": -45,
+  "wheelTorque": 45,
+  "wheelMomentum": 120
 }

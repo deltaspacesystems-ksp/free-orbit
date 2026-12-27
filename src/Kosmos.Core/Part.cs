@@ -143,11 +143,82 @@ public sealed record PartType
     /// </summary>
     public double HalfLife { get; init; }
 
-    /// <summary>Pole płata, m².</summary>
+    /// <summary>Pole jednego płata, m²; 0 = nie jest płatem.</summary>
     public double WingArea { get; init; }
 
-    /// <summary>Wysięg statecznika od kadłuba.</summary>
+    /// <summary>Wysięg płata od kadłuba, m.</summary>
     public double FinSpan { get; init; }
+
+    /// <summary>
+    /// Gdzie płat ciągnie przy małej prędkości: [wzdłuż kadłuba, od niego],
+    /// m; bez tego pola na wysokości podstawy, w połowie wysięgu.
+    /// </summary>
+    public double[] LiftAt
+    {
+        get => field is { Length: 2 } ? field : [0, FinSpan / 2];
+        init;
+    }
+
+    /// <summary>
+    /// Jaka część cięciwy się wychyla: 0 = nic, 0,25 = lotka na krawędzi
+    /// spływu, 1 = cały płat.
+    /// </summary>
+    public double Flap { get; init; }
+
+    /// <summary>O ile stopni się wychyla; bez tego pola 20.</summary>
+    public double Deflection { get => field == 0 ? 20 : field; init; }
+
+    /// <summary>
+    /// Zawias wychylanej krawędzi: [wysokość przy kadłubie, o ile wyżej na
+    /// metr od niego], m.
+    /// </summary>
+    public double[] Hinge
+    {
+        get => field is { Length: 2 } ? field : [0, 0];
+        init;
+    }
+
+    /// <summary>Czy to krata z wielu małych płatów.</summary>
+    public bool Grid { get; init; }
+
+    /// <summary>
+    /// Ciąg jednej dyszy sterującej, N. Część w osi ma cztery ich bloki
+    /// wokół siebie, a przyczepiona z boku sama jest jednym.
+    /// </summary>
+    public double Jet { get; init; }
+
+    /// <summary>Impuls właściwy tych dysz, s; bez tego pola 225, jak
+    /// hydrazyna.</summary>
+    public double JetIsp { get => field == 0 ? 225 : field; init; }
+
+    /// <summary>Zapas hydrazyny do nich, kg, wliczony w masę części.
+    /// </summary>
+    public double Monopropellant { get; init; }
+
+    /// <summary>Największy moment kół reakcyjnych, N·m.</summary>
+    public double WheelTorque { get; init; }
+
+    /// <summary>Ile obrotu koła przyjmą, zanim się nasycą, N·m·s.
+    /// </summary>
+    public double WheelMomentum { get; init; }
+
+    /// <summary>
+    /// Silnik odrzutowy: tyle machów, przy których gaśnie; 0 = rakietowy.
+    /// Bierze tlen z powietrza, więc działa tylko tam, gdzie jest.
+    /// </summary>
+    public double TopMach { get; init; }
+
+    /// <summary>Czy rozdziela rakietę na człony.</summary>
+    public bool Decouples { get; init; }
+
+    /// <summary>
+    /// Koło podwozia: [wzdłuż kadłuba, od niego, promień], m; brak = to nie
+    /// koło.
+    /// </summary>
+    public double[]? Wheel { get; init; }
+
+    /// <summary>Czy to koło skręca.</summary>
+    public bool Steers { get; init; }
 
     // Współczynnik oporu okrągłej czaszy względem pola tkaniny.
     const double CanopyDrag = 0.75;
@@ -204,6 +275,20 @@ public sealed record PartEntry
     /// sam co w poprzednim wierszu.
     /// </summary>
     public int? Stage { get; init; }
+
+    /// <summary>
+    /// Od którego członu pracuje, na przykład 1 u rdzenia, który pali się
+    /// razem z bocznymi rakietami; bez tego pola od swojego.
+    /// </summary>
+    public int? Fire { get; init; }
+
+    /// <summary>Zamiast kopii wokół osi: druga po przeciwnej stronie
+    /// kadłuba, jak skrzydła samolotu.</summary>
+    public bool Mirror { get; init; }
+
+    /// <summary>Dodatkowy obrót części wokół niej samej, stopnie.
+    /// </summary>
+    public double Spin { get; init; }
 }
 
 /// <summary>Część na swoim miejscu w rakiecie.</summary>
@@ -213,9 +298,10 @@ public sealed record PartEntry
 /// <param name="Place">Miejsce nad podstawą rakiety, m.</param>
 /// <param name="Angle">Obrót wokół osi rakiety, rad.</param>
 /// <param name="Stage">Człon, z którym odpada; 0 = nigdy.</param>
+/// <param name="Fire">Od którego członu pracuje.</param>
 public sealed record PlacedPart(
     int Number, string Id, PartType Type, Vector3 Place, float Angle,
-    int Stage)
+    int Stage, int Fire)
 {
     /// <summary>Czy to fragment kadłuba, a nie coś przyczepionego z boku.
     /// </summary>

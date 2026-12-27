@@ -1,0 +1,25 @@
+{
+  "name": "Osprey Engine",
+  "about": "One pump, two chambers.",
+  "kind": "Engine",
+  "model": "silnik-rybolow",
+  "length": 3.6,
+  "radius": 1.85,
+  "exit": 0.73,
+  "mass": 5480,
+  "thrust": 3830000,
+  "isp": 311,
+  "gimbal": 8,
+  "nozzles": [
+    [
+      0.88,
+      0,
+      0.0
+    ],
+    [
+      -0.88,
+      0,
+      -0.0
+    ]
+  ]
+}

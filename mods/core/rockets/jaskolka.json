@@ -1,5 +1,5 @@
 {
-  "name": "Jaskółka",         // samolot rakietowy: startuje pionowo, wraca lotem ślizgowym
+  "name": "Swallow",         // samolot rakietowy: startuje pionowo, wraca lotem ślizgowym
   "dryMass": 3000,
   "fuelMass": 15000,
   "thrust": 270000,
@@ -20,7 +20,7 @@
     { "part": "silnik-jaskolka" },
     { "part": "zbiornik-jaskolka" },
     { "part": "skrzydlo-delta", "copies": 2, "ring": 0.83, "up": 0.5, "turn": 90 },
-    { "part": "ster-kierunku", "ring": 0.83, "up": 0.4 },
+    { "part": "ster-kierunku", "ring": 0.83, "up": 0.4, "turn": 180 },
     { "part": "silniczki", "copies": 2, "ring": 0.84, "up": 6.4, "turn": 90 },
     { "part": "nos-jaskolka" }
   ]

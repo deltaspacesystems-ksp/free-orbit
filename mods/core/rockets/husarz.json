@@ -1,5 +1,5 @@
 {
-  "name": "Husarz",           // jednym członem na orbitę Ziemi; przed powrotem ustaw go bokiem
+  "name": "Hussar",           // jednym członem na orbitę Ziemi; przed powrotem ustaw go bokiem
   "dryMass": 38000,
   "fuelMass": 462000,         // wodór i tlen
   "thrust": 7400000,

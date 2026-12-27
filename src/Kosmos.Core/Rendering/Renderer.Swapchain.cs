@@ -120,6 +120,7 @@ public sealed unsafe partial class Renderer
     {
         ulong finished = CurrentFrame.Finished;
         Check(vkWaitForFences(device, 1, &finished, 1, ulong.MaxValue));
+        ReleaseCopied(CurrentFrame);
         uint acquired;
         Result result = vkAcquireNextImageKHR(
             device, swapchain, ulong.MaxValue,

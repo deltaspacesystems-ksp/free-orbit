@@ -1,5 +1,5 @@
 {
-  "name": "Tetyda",
+  "name": "Tethys",
   "radius": 531100.0,
   "surfaceGravity": 0.146112441978,
   "orbit": {
@@ -22,7 +22,7 @@
   "color": "#868581",
   "launchSites": [
     {
-      "name": "Orbita Tetydy",
+      "name": "Tethys orbit",
       "latitude": 0, "longitude": 0, "orbit": 210000
     }
   ]

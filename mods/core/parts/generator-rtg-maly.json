@@ -1,0 +1,10 @@
+{
+  "name": "Small Radioisotope Generator",
+  "about": "A little plutonium. Not much power, but for decades.",
+  "kind": "Battery",
+  "model": "generator-rtg-maly",
+  "mass": 24,
+  "power": 110,
+  "charge": 200,
+  "halfLife": 87.7
+}

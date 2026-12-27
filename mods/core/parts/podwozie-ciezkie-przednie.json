@@ -1,0 +1,14 @@
+{
+  "name": "Heavy Nose Gear",
+  "about": "Steers with the rudder. Toggle to retract.",
+  "kind": "Leg",
+  "model": "podwozie-ciezkie-przednie",
+  "mass": 480,
+  "openModel": "podwozie-ciezkie-przednie-schowane",
+  "wheel": [
+    0,
+    2.1,
+    0.45
+  ],
+  "steers": true
+}

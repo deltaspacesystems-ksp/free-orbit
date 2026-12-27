@@ -1,0 +1,11 @@
+{
+  "name": "Airlock",
+  "about": "This way to the spacewalk.",
+  "kind": "Structure",
+  "model": "sluza",
+  "length": 3.6,
+  "radius": 1.2,
+  "mass": 3600,
+  "charge": 9000,
+  "power": -150
+}

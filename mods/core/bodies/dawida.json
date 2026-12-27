@@ -1,5 +1,5 @@
 {
-  "name": "Dawida",
+  "name": "Davida",
   "radius": 135200.0,
   "surfaceGravity": 0.213057313085,
   "orbit": {
@@ -22,7 +22,7 @@
   "color": "#4C4A47",
   "launchSites": [
     {
-      "name": "Orbita: Dawida",
+      "name": "Davida orbit",
       "latitude": 0, "longitude": 0, "orbit": 120000
     }
   ]

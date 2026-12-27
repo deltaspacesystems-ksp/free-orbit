@@ -12,6 +12,7 @@ import numpy as np
 
 from bryla import *
 from detale import *
+from naped import *
 
 PARTS = FOLDER.parent / "parts"
 CZESCI = {}
@@ -24,6 +25,20 @@ def czesc(nazwa, name, kind, about, **dane):
             name=name, about=about, kind=kind, model=nazwa, **dane))
         return function
     return add
+
+
+def dane_platu(root, tip, span, sweep=0.0, flap=0.0, **dane):
+    """Pole, miejsce siły i zawias płata z tych samych liczb co plat()."""
+    u = (root + 2 * tip) / (root + tip) / 3
+    chord = root + (tip - root) * u
+    result = dict(
+        wingArea=round((root + tip) / 2 * span, 2), finSpan=span,
+        liftAt=[round(sweep * u + 0.75 * chord, 2), round(u * span, 2)])
+    if flap:
+        result |= dict(flap=flap, hinge=[
+            round(flap * root, 3),
+            round((sweep + flap * (tip - root)) / span, 4)])
+    return result | dane
 
 
 def kolo_dysz(promien, ile, obrot=0):
@@ -56,9 +71,10 @@ def okno(szer, wys, r_kadluba=None):
 
 # ---------------------------------------------------------------- kapsuły
 
-@czesc("kapsula-orzel", "Kapsuła Orzeł", "Capsule",
-       "Trzyosobowa kapsuła. Sama wraca tępym dnem do przodu.",
-       length=3.3, radius=1.95, mass=5600, charge=36000, power=-450,
+@czesc("kapsula-orzel", "Eagle Capsule", "Capsule",
+       "Seats three. Flies home blunt end first, all by itself.",
+       length=3.3, radius=1.95, mass=5600, jet=410, jetIsp=290,
+       monopropellant=120, charge=36000, power=-450,
        heatLimit=2400)
 def kapsula_orzel():
     r, slope = 1.95, np.radians(32.5)
@@ -129,9 +145,10 @@ def kapsula_orzel():
     return result
 
 
-@czesc("kapsula-iskierka", "Kapsuła Iskierka", "Capsule",
-       "Ciasna kapsuła dla jednej osoby, z karbowanej blachy.",
-       length=2.3, radius=1.0, mass=1350, charge=7200, power=-120,
+@czesc("kapsula-iskierka", "Ember Capsule", "Capsule",
+       "A tight fit for one, built from corrugated sheet metal.",
+       length=2.3, radius=1.0, mass=1350, jet=100, monopropellant=40,
+       charge=7200, power=-120,
        heatLimit=2300)
 def kapsula_iskierka():
     r = 1.0
@@ -172,9 +189,10 @@ def kapsula_iskierka():
     return result + pack
 
 
-@czesc("kabina-ladownika", "Kabina lądownika", "Capsule",
-       "Lekka kabina dwuosobowa. Tylko do próżni, bez osłony cieplnej.",
-       length=2.6, radius=1.6, mass=2200, charge=28000, power=-250,
+@czesc("kabina-ladownika", "Lander Cabin", "Capsule",
+       "Light cabin for two. Vacuum only, no heat shield.",
+       length=2.6, radius=1.6, mass=2200, jet=445, jetIsp=290,
+       monopropellant=290, charge=28000, power=-250,
        heatLimit=900)
 def kabina_ladownika():
     # Wielościenny kadłub: przednia ściana ze skośnymi oknami.
@@ -231,9 +249,10 @@ def kabina_ladownika():
     return result + base.przesun(0, 0.1, 0)
 
 
-@czesc("rdzen-sondy", "Rdzeń sondy Wróbel", "Probe",
-       "Komputer z autopilotem w ośmiokątnym pudle pod złotą folią.",
-       length=0.62, radius=0.62, mass=160, charge=3600, power=-35)
+@czesc("rdzen-sondy", "Sparrow Probe Core", "Probe",
+       "An autopilot in an octagonal box wrapped in gold foil.",
+       length=0.62, radius=0.62, mass=160, jet=5, monopropellant=20,
+       charge=3600, power=-35)
 def rdzen_sondy():
     a = np.linspace(0, 2 * np.pi, 8, endpoint=False) + np.pi / 8
     ring = [(np.cos(t) * 0.62, np.sin(t) * 0.62) for t in a]
@@ -265,9 +284,10 @@ def rdzen_sondy():
 
 # --------------------------------------------------------------- moduły
 
-@czesc("modul-serwisowy", "Moduł serwisowy", "Tank",
-       "Paliwo, tlen i chłodnice dla kapsuły, razem z silnikiem.",
-       length=4.0, radius=1.85, mass=6200, fuel=18400, thrust=91000,
+@czesc("modul-serwisowy", "Service Module", "Tank",
+       "Fuel, oxygen and radiators for a capsule, engine included.",
+       length=4.0, radius=1.85, mass=6200, jet=445, jetIsp=290,
+       monopropellant=600, fuel=18400, thrust=91000,
        isp=314, exit=0.75, charge=80000, power=900, flame="Hypergolic",
        nozzles=[[0, -0.32, 0]])
 def modul_serwisowy():
@@ -298,8 +318,8 @@ def modul_serwisowy():
     return result + pierscien(0.3, 0.8, 0.12, 0.05, STAL)
 
 
-@czesc("modul-mieszkalny", "Moduł mieszkalny", "Structure",
-       "Ciśnieniowy dom na orbicie: koje, stół i osłona od okruchów.",
+@czesc("modul-mieszkalny", "Habitation Module", "Structure",
+       "A pressurised home in orbit: bunks, a table and debris shields.",
        length=6.4, radius=2.1, mass=11500, charge=20000, power=-600)
 def modul_mieszkalny():
     r = 2.1
@@ -335,8 +355,8 @@ def modul_mieszkalny():
     return result + flag.przesun(0, 5.0, r + 0.02).obroc("y", 180)
 
 
-@czesc("wezel", "Węzeł łączący", "Structure",
-       "Sześć włazów. Z takich rosną stacje.",
+@czesc("wezel", "Station Node", "Structure",
+       "Six hatches. Stations grow from these.",
        length=3.2, radius=1.7, mass=4100, power=-80)
 def wezel():
     r = 1.5
@@ -357,8 +377,8 @@ def wezel():
     return ball + sruby(0.8, 3.1, 24, 0.02) + sruby(0.8, 0.1, 24, 0.02)
 
 
-@czesc("port-cumowniczy", "Port cumowniczy", "Coupler",
-       "Trzy płatki prowadzą drugi statek, a zatrzaski go trzymają.",
+@czesc("port-cumowniczy", "Docking Port", "Coupler",
+       "Three petals guide the other ship in and latches hold it.",
        length=0.5, radius=0.65, mass=240)
 def port_cumowniczy():
     result = tocz([(0.6, 0), (0.65, 0.03), (0.65, 0.12), (0.58, 0.18),
@@ -380,17 +400,34 @@ def port_cumowniczy():
 # --------------------------------------------------------------- zbiorniki
 
 def zbiornik(r, h, color=BIALY, material=FARBA, pasy=(), spoiny=1.2,
-             wzor=None, kanal=True):
+             wzor=None, kanal=True, paliwo="RP-1"):
     """Zbiornik z wręgami, spoinami i osłoną przewodów."""
     e = min(0.03 * r + 0.01, 0.05)
-    result = tocz([(0, 0), (r - e, 0), (r, e), (r, h - e), (r - e, h),
-                   (0, h)], material, color, 96,
+    result = tocz([(0, 0), (r - e, 0), (r, e), (r, h - e), (r - e, h)],
+                  material, color, 96,
                   panels=(2 * np.pi * r / max(round(2 * np.pi * r / 1.9), 3),
                           h / max(round(h / spoiny), 1)))
     for y in (0.0, h - 0.07):
         result += pierscien(r, y + 0.005, 0.06, 0.012, ALUMINIUM, "#B4B6B8",
                             96)
         result += sruby(r + 0.01, y + 0.035, int(28 * r + 14), 0.009)
+    result += dno(r, h)
+    if h > 1.5 * r:
+        result += osprzet(r, 0.15, 0.4 * h, int(100 * (r + h)),
+                          "#D9D8D1" if material == FARBA else SREBRNY,
+                          omijaj=(180, 90, 270, 120))
+        # Pas między zbiornikami paliwa i tlenu, a nad i pod nim przyłącza.
+        middle = 0.44 * h
+        result += zebrowanie(r, middle, min(0.45 * r, 1.1), color)
+        result += zlacze(r, middle - 0.85, 120, paliwo)
+        result += zlacze(r, min(middle + 0.45 * r + 0.3, h - 0.8), 120,
+                         "LOX")
+        size = min(0.3 * r, 0.055 * h)
+        for turn in (90, 270):
+            result += napis("FREE ORBIT", r, 0.73 * h, size, turn,
+                            pion=True)
+    result += napis(f"FO-{r * 20:.0f}-{h * 10:.0f}", r, h - 0.2,
+                    0.05, 20)
     for y, height, kolor in pasy:
         result += obwod(r, y, height, FARBA, kolor)
     if kanal:
@@ -421,8 +458,8 @@ def flaga(r, y, szer):
         + pole(y - 0.02, y + h + 0.02, "#6B6D70", 0.003)
 
 
-@czesc("zbiornik-iskra", "Zbiornik 1,1 m", "Tank",
-       "Mały zbiornik na naftę i ciekły tlen.",
+@czesc("zbiornik-iskra", "Tank 1.1 m", "Tank",
+       "A small tank of kerosene and liquid oxygen.",
        length=4.4, radius=0.55, mass=380, fuel=4300)
 def zbiornik_iskra():
     return zbiornik(0.55, 4.4, "#C9D3DB", pasy=[(4.1, 0.16, "#2E7DD1"),
@@ -430,8 +467,8 @@ def zbiornik_iskra():
         + szachownica(0.55, 2.2, 0.9, 2) + flaga(0.55, 3.3, 0.55)
 
 
-@czesc("zbiornik-pionier", "Zbiornik 2 m", "Tank",
-       "Zbiornik na naftę i ciekły tlen, spawany z pięciu pierścieni.",
+@czesc("zbiornik-pionier", "Tank 2 m", "Tank",
+       "Kerosene and liquid oxygen in five welded rings.",
        length=7.6, radius=1.0, mass=2100, fuel=26000)
 def zbiornik_pionier():
     return zbiornik(1.0, 7.6, "#E4E2DB", pasy=[
@@ -439,8 +476,8 @@ def zbiornik_pionier():
         + szachownica(1.0, 0.4, 1.7, 2) + flaga(1.0, 5.6, 0.95)
 
 
-@czesc("zbiornik-jaskolka", "Kadłub samolotu 1,7 m", "Tank",
-       "Kadłub z paliwem i mocowaniem skrzydeł.",
+@czesc("zbiornik-jaskolka", "Rocketplane Fuselage 1.7 m", "Tank",
+       "Fuselage full of propellant, with wing mounts.",
        length=7.2, radius=0.85, mass=900, fuel=15000)
 def zbiornik_jaskolka():
     return zbiornik(0.85, 7.2, "#EBEAE4", pasy=[
@@ -448,8 +485,8 @@ def zbiornik_jaskolka():
         + flaga(0.85, 5.6, 0.8)
 
 
-@czesc("zbiornik-orlik-dlugi", "Zbiornik 3,7 m długi", "Tank",
-       "Pierwszy człon średniej rakiety: 270 ton nafty i tlenu.",
+@czesc("zbiornik-orlik-dlugi", "Tank 3.7 m, long", "Tank",
+       "First stage of a medium rocket: 270 tonnes of propellant.",
        length=24, radius=1.85, mass=13500, fuel=270000)
 def zbiornik_orlik_dlugi():
     result = zbiornik(1.85, 24, "#E9E8E3", spoiny=2.0,
@@ -463,15 +500,15 @@ def zbiornik_orlik_dlugi():
     return result
 
 
-@czesc("zbiornik-orlik-krotki", "Zbiornik 3,7 m krótki", "Tank",
-       "Drugi człon średniej rakiety.",
+@czesc("zbiornik-orlik-krotki", "Tank 3.7 m, short", "Tank",
+       "Second stage of a medium rocket.",
        length=9, radius=1.85, mass=3300, fuel=92000)
 def zbiornik_orlik_krotki():
     return zbiornik(1.85, 9, "#E9E8E3", spoiny=1.8) + flaga(1.85, 5.4, 1.7)
 
 
-@czesc("zbiornik-husarz", "Zbiornik 7 m", "Tank",
-       "Ogromny zbiornik wodoru i tlenu pod pomarańczową pianką.",
+@czesc("zbiornik-husarz", "Tank 7 m", "Tank",
+       "A huge hydrogen and oxygen tank under orange foam.",
        length=35, radius=3.5, mass=26000, fuel=462000)
 def zbiornik_husarz():
     r, h = 3.5, 35
@@ -500,15 +537,15 @@ def zbiornik_husarz():
     return result + flaga(r, 29.5, 3.0)
 
 
-@czesc("zbiornik-prosty", "Zbiornik 2 m krótki", "Tank",
-       "Najprostszy zbiornik, do dowolnej rakiety.",
+@czesc("zbiornik-prosty", "Tank 2 m, short", "Tank",
+       "The simplest tank there is. Fits any rocket.",
        length=3, radius=1.0, mass=700, fuel=9800)
 def zbiornik_prosty():
     return zbiornik(1.0, 3.0, "#DDDCD6", spoiny=1.0)
 
 
-@czesc("zbiornik-kulisty", "Zbiornik kulisty", "Tank",
-       "Hydrazyna pod ciśnieniem, pod srebrną folią. Wisi z boku.",
+@czesc("zbiornik-kulisty", "Spherical Tank", "Tank",
+       "Pressure-fed propellant under silver foil. Mounts on the side.",
        mass=45, fuel=640)
 def zbiornik_kulisty():
     result = kula(0.5, SREBRNA_FOLIA, SREBRNY, 40).przesun(0, 0, 0.5)
@@ -521,8 +558,8 @@ def zbiornik_kulisty():
                              (0, -0.6, 0.12), (0, -0.5, 0.0)], 0.022)
 
 
-@czesc("butla-ksenonu", "Butla ksenonu", "Tank",
-       "Ksenon dla silnika jonowego, w butli z włókna węglowego.",
+@czesc("butla-ksenonu", "Xenon Bottle", "Tank",
+       "Xenon for ion engines, in a carbon-fibre bottle.",
        length=0.9, radius=0.45, mass=60, fuel=420)
 def butla_ksenonu():
     body = tocz(luk((0, 0.4), 0.38, -90, 0, 10) + luk((0, 0.5), 0.38, 0, 90,
@@ -537,16 +574,16 @@ def butla_ksenonu():
 
 # --------------------------------------------------------------- silniki
 
-@czesc("silnik-kestrel", "Silnik Pustułka", "Engine",
-       "Mały silnik na naftę, chłodzony odparowaniem.",
+@czesc("silnik-kestrel", "Kestrel Engine", "Engine",
+       "A small kerosene engine with an ablative chamber.",
        length=0.95, radius=0.55, mass=140, thrust=90000, isp=300, exit=0.32)
 def silnik_kestrel():
     result = silnik(0.34, 0.95, seed=2)
     return result + pierscien(0.42, 0.88, 0.07, 0.12, ALUMINIUM)
 
 
-@czesc("silnik-jastrzab", "Silnik Jastrząb", "Engine",
-       "Silnik z turbopompą na naftę i ciekły tlen.",
+@czesc("silnik-jastrzab", "Goshawk Engine", "Engine",
+       "Turbopump-fed, burns kerosene and liquid oxygen.",
        length=1.9, radius=1.0, mass=650, thrust=450000, isp=320, exit=0.62)
 def silnik_jastrzab():
     result = silnik(0.66, 1.9, seed=3)
@@ -556,8 +593,8 @@ def silnik_jastrzab():
     return result + skirt + sruby(1.0, 1.84, 40, 0.012)
 
 
-@czesc("silnik-jaskolka", "Silnik Jerzyk", "Engine",
-       "Silnik samolotu rakietowego, z regulacją ciągu.",
+@czesc("silnik-jaskolka", "Swift Engine", "Engine",
+       "A throttleable rocketplane engine.",
        length=1.4, radius=0.85, mass=420, thrust=270000, isp=315, exit=0.5)
 def silnik_jaskolka():
     result = silnik(0.52, 1.4, seed=4)
@@ -567,8 +604,8 @@ def silnik_jaskolka():
                                  "#505255", 64)
 
 
-@czesc("wiazka-orlik", "Wiązka dziewięciu Orlików", "Engine",
-       "Osiem silników w kręgu i jeden na środku, w stalowej ramie.",
+@czesc("wiazka-orlik", "Eaglet Nine-Engine Cluster", "Engine",
+       "Eight engines in a ring and one in the middle, in a steel frame.",
        length=2.6, radius=1.85, mass=6800, thrust=7600000, isp=300, exit=0.46,
        nozzles=kolo_dysz(1.28, 8))
 def wiazka_orlik():
@@ -588,11 +625,11 @@ def wiazka_orlik():
     return result + sruby(r, 2.5, 72, 0.014)
 
 
-@czesc("silnik-orlik-prozniowy", "Silnik Orlik próżniowy", "Engine",
-       "Wielki dzwon z niobu, rozżarzony w próżni do czerwoności.",
+@czesc("silnik-orlik-prozniowy", "Eaglet Vacuum Engine", "Engine",
+       "A huge niobium bell that glows red in vacuum.",
        length=3.4, radius=1.85, mass=1250, thrust=981000, isp=348, exit=1.45)
 def silnik_orlik_prozniowy():
-    engine = silnik(1.45, 3.3, gardlo_udzial=0.1, dzwon=0.7,
+    engine = silnik(1.45, 3.3, gardlo_udzial=0.1, dzwon=0.62,
                     kolor_dyszy="#6B6763", seed=6)
     result = engine + tocz([(0, 3.18), (1.5, 3.1), (1.72, 3.22), (1.85, 3.34),
                             (1.85, 3.4), (0, 3.4)], ALUMINIUM, "#B0B2B4", 96)
@@ -602,34 +639,27 @@ def silnik_orlik_prozniowy():
     return result
 
 
-@czesc("silnik-wodorowy", "Silnik Bielik", "Engine",
-       "Wodór i tlen, spalanie w dwóch stopniach. Gazy są prawie "
-       "niewidoczne.",
+@czesc("silnik-wodorowy", "Sea Eagle Engine", "Engine",
+       "Staged-combustion hydrogen and oxygen. The exhaust is almost "
+       "invisible.",
        length=4.6, radius=1.3, mass=3500, thrust=2180000, isp=445, exit=1.2,
        flame="Hydrogen")
 def silnik_wodorowy():
-    result = silnik(1.2, 4.4, dzwon=0.66, kolor_dyszy="#8C8781", seed=7)
-    for y in np.linspace(0.35, 2.5, 8):
-        t = 1 - y / (4.4 * 0.66)
-        rr = 0.204 + (1.2 - 0.204) * (1 - (1 - t) ** 1.75 * 0.72
-                                      - 0.28 * (1 - t)) + 0.05
-        result += pierscien(rr, y, 0.07, 0.035, STAL, "#A09B94", 72)
-    pump = turbopompa(0.34, 1.5).przesun(-0.75, 2.75, -0.35)
-    result += pump + przewod(
-        [(-0.75, 4.2, -0.35), (-0.7, 4.5, -0.3), (-0.3, 4.4, -0.1),
-         (0, 4.1, 0)], 0.13, TKANINA, "#C9A26B")
-    return result + walec(0.75, 0.2, ALUMINIUM, STALOWY, 0.03).przesun(
-        0, 4.4, 0)
+    result = silnik(1.2, 4.42, dzwon=0.55, kolor_dyszy="#8C8781", seed=7,
+                    cykl="zamkniety")
+    return result + plyta(1.3, 4.6, 0.2) + tocz(
+        [(1.22, 4.38), (1.3, 4.46), (1.3, 4.6)], ALUMINIUM, "#AEB0B3", 88)
 
 
-@czesc("wiazka-husarz", "Rama pięciu Bielików", "Engine",
-       "Pięć silników wodorowych pod ciężką rakietą.",
+@czesc("wiazka-husarz", "Sea Eagle Five-Engine Frame", "Engine",
+       "Five hydrogen engines for a heavy rocket.",
        length=4.6, radius=3.5, mass=9000, thrust=7400000, isp=445, exit=1.0,
        flame="Hydrogen",
        nozzles=kolo_dysz(2.2, 4, 45))
 def wiazka_husarz():
     with uproszczone(0.6):
-        one = silnik(1.0, 3.7, dzwon=0.66, kolor_dyszy="#8C8781", seed=8)
+        one = silnik(1.0, 3.7, dzwon=0.52, kolor_dyszy="#8C8781", seed=8,
+                     cykl="zamkniety")
     result = one + one.przesun(0, 0, 2.2).wokol(4, 45)
     r = 3.5
     result += tocz([(r - 0.1, 2.35), (r, 2.5), (r, 4.55), (r - 0.05, 4.6),
@@ -645,19 +675,19 @@ def wiazka_husarz():
     return result
 
 
-@czesc("silnik-ladownika", "Silnik Kos", "Engine",
-       "Zapala się sam po zetknięciu paliw i dławi do dziesiątej części.",
+@czesc("silnik-ladownika", "Blackbird Engine", "Engine",
+       "Lights on contact and throttles down to a tenth.",
        length=1.1, radius=0.7, mass=180, thrust=45000, isp=311, exit=0.7,
        flame="Hypergolic")
 def silnik_ladownika():
     return silnik(0.7, 1.1, gardlo_udzial=0.13, dzwon=0.66,
-                  kolor_dyszy="#57514B", seed=9) \
+                  kolor_dyszy="#57514B", seed=9, cykl="cisnieniowy") \
         + tocz([(0, 1.02), (0.62, 1.02), (0.7, 1.06), (0.7, 1.1), (0, 1.1)],
                ALUMINIUM, STALOWY, 48)
 
 
-@czesc("silnik-jonowy", "Silnik jonowy Świetlik", "Engine",
-       "Ciąg jak ciężar kartki, za to przez lata. Pije ksenon i prąd.",
+@czesc("silnik-jonowy", "Firefly Ion Engine", "Engine",
+       "Pushes gently, but for years. Drinks xenon and electricity.",
        length=0.5, radius=0.45, mass=33, thrust=236, isp=4100, exit=0.2,
        power=-6900, flame="Ion")
 def silnik_jonowy():
@@ -677,17 +707,17 @@ def silnik_jonowy():
                          ALUMINIUM, STALOWY, 48)
 
 
-@czesc("silniczki", "Silniczki sterujące", "Thruster",
-       "Cztery dysze na hydrazynę: obracają statek w próżni.",
-       mass=38, thrust=0)
+@czesc("silniczki", "RCS Block", "Thruster",
+       "Four hydrazine thrusters that turn the ship in vacuum.",
+       mass=52, jet=440, monopropellant=30)
 def silniczki():
     return rcs(0.13) + skrzynka((0.34, 0.34, 0.03), ALUMINIUM, STALOWY, 0.008)
 
 
 # ----------------------------------------------------------- na paliwo stałe
 
-@czesc("rakieta-stala-duza", "Silnik na paliwo stałe Dzik", "Booster",
-       "Pięć stalowych segmentów. Raz zapalony, gaśnie dopiero pusty.",
+@czesc("rakieta-stala-duza", "Boar Solid Booster", "Booster",
+       "Five steel segments. Once lit, it burns until empty.",
        length=38, radius=1.85, mass=68000, fuel=420000, thrust=11500000,
        isp=268, exit=1.85, flame="Solid")
 def rakieta_stala_duza():
@@ -712,8 +742,8 @@ def rakieta_stala_duza():
     return result
 
 
-@czesc("rakieta-stala-mala", "Silnik pomocniczy Szpak", "Booster",
-       "Smukły silnik z włókna węglowego do przyczepienia z boku.",
+@czesc("rakieta-stala-mala", "Starling Solid Booster", "Booster",
+       "A slim carbon-fibre booster to strap on the side.",
        length=13, radius=0.55, mass=1700, fuel=12000, thrust=560000,
        isp=275, exit=0.43, flame="Solid")
 def rakieta_stala_mala():
@@ -735,8 +765,8 @@ def rakieta_stala_mala():
 
 # ------------------------------------------------------ łączniki i osłony
 
-@czesc("miedzyczlon-orlik", "Międzyczłon 3,7 m", "Coupler",
-       "Z włókna węglowego. Popychacze rozdzielają człony.",
+@czesc("miedzyczlon-orlik", "Interstage 3.7 m", "Coupler",
+       "Carbon fibre. Pushers separate the stages.",
        length=4.2, radius=1.85, mass=1500)
 def miedzyczlon_orlik():
     r = 1.85
@@ -755,8 +785,8 @@ def miedzyczlon_orlik():
     return result
 
 
-@czesc("oslona-silnika", "Osłona silnika 3,7 m", "Coupler",
-       "Cienki kołnierz wokół dyszy następnego członu.",
+@czesc("oslona-silnika", "Engine Shroud 3.7 m", "Coupler",
+       "A thin collar around the next stage's nozzle.",
        length=0.95, radius=1.85, mass=180)
 def oslona_silnika():
     r = 1.85
@@ -771,8 +801,8 @@ def oslona_silnika():
     return result
 
 
-@czesc("rozdzielacz-20", "Rozdzielacz 2 m", "Coupler",
-       "Pierścień z ładunkami, które przecinają go na pół.",
+@czesc("rozdzielacz-20", "Decoupler 2 m", "Coupler",
+       "A ring with charges that cut it in half.",
        length=0.35, radius=1.0, mass=90)
 def rozdzielacz_20():
     result = tocz([(0, 0), (0.98, 0), (1.0, 0.03), (1.0, 0.32), (0.98, 0.35),
@@ -784,8 +814,9 @@ def rozdzielacz_20():
     return result + sruby(1.0, 0.06, 36, 0.01) + sruby(1.0, 0.29, 36, 0.01)
 
 
-@czesc("rozdzielacz-11", "Rozdzielacz 1,1 m", "Coupler",
-       "Mały pierścień z ładunkami.", length=0.25, radius=0.55, mass=28)
+@czesc("rozdzielacz-11", "Decoupler 1.1 m", "Coupler",
+       "A small ring with separation charges.", length=0.25, radius=0.55,
+       mass=28)
 def rozdzielacz_11():
     result = tocz([(0, 0), (0.55, 0), (0.55, 0.25), (0, 0.25)], ALUMINIUM,
                   "#8E9093", 64, panels=(0.35, 0))
@@ -794,8 +825,8 @@ def rozdzielacz_11():
                                                          0.009)
 
 
-@czesc("adapter-37-20", "Adapter 3,7 na 2 m", "Coupler",
-       "Stożek między szerokim a wąskim członem.",
+@czesc("adapter-37-20", "Adapter 3.7 to 2 m", "Coupler",
+       "A cone between a wide stage and a narrow one.",
        length=1.6, radius=1.85, mass=420)
 def adapter_37_20():
     result = tocz([(0, 0), (1.85, 0), (1.85, 0.12), (1.0, 1.5), (1.0, 1.6),
@@ -804,8 +835,8 @@ def adapter_37_20():
         + pierscien(1.0, 1.51, 0.08, 0.014) + sruby(1.86, 0.06, 60, 0.011)
 
 
-@czesc("adapter-70-37", "Adapter 7 na 3,7 m", "Coupler",
-       "Przejście z ciężkiej rakiety na kapsułę.",
+@czesc("adapter-70-37", "Adapter 7 to 3.7 m", "Coupler",
+       "From a heavy rocket down to a capsule.",
        length=3.6, radius=3.5, mass=2400)
 def adapter_70_37():
     result = tocz([(0, 0), (3.5, 0), (3.5, 0.15), (1.95, 3.4), (1.95, 3.6),
@@ -825,18 +856,15 @@ def ostrolukowy(r, h, tepy=0.16):
     turns = np.linspace(0, end, 24)
     profil = [(r - bend + bend * np.cos(t) , bend * np.sin(t))
               for t in turns]
-    tip = np.pi / 2 - end
     center = (0, h - blunt)
-    first = np.arctan2(profil[-1][1] - center[1], max(profil[-1][0], 1e-3))
     profil = [(max(x, 0), y) for x, y in profil if x > blunt * np.cos(end)]
     profil += [(center[0] + blunt * np.cos(t), center[1] + blunt * np.sin(t))
-               for t in np.linspace(np.pi / 2 - (np.pi / 2 - (np.pi / 2 - end)
-                                                 ) * 1.0, np.pi / 2, 8)]
+               for t in np.linspace(end, np.pi / 2, 12)]
     return profil
 
 
-@czesc("nos-ostrolukowy", "Nos 2 m", "Nose",
-       "Aluminiowy stożek z rurką do pomiaru prędkości.",
+@czesc("nos-ostrolukowy", "Nose Cone 2 m", "Nose",
+       "An aluminium cone with an airspeed probe.",
        length=3, radius=1.0, mass=260, heatLimit=1700)
 def nos_ostrolukowy():
     result = tocz([(0, 0), (1.0, 0)] + ostrolukowy(1.0, 2.7)[1:], FARBA,
@@ -846,8 +874,9 @@ def nos_ostrolukowy():
     return result + obwod(1.0, 0.12, 0.16, FARBA, "#E16F30", 0.006)
 
 
-@czesc("nos-iskra", "Nos 1,1 m", "Nose",
-       "Mała owiewka z przyrządami.", length=1.6, radius=0.55, mass=60,
+@czesc("nos-iskra", "Nose Cone 1.1 m", "Nose",
+       "A small fairing with instruments inside.", length=1.6, radius=0.55,
+       mass=60,
        heatLimit=1700)
 def nos_iskra():
     result = tocz([(0, 0), (0.55, 0)] + ostrolukowy(0.55, 1.45)[1:], FARBA,
@@ -856,8 +885,8 @@ def nos_iskra():
                          STALOWY) + pierscien(0.55, 0.0, 0.06, 0.01)
 
 
-@czesc("oslona-ladunku", "Osłona ładunku 5,2 m", "Nose",
-       "Dwie połówki z włókna węglowego chronią ładunek do 110 km.",
+@czesc("oslona-ladunku", "Payload Fairing 5.2 m", "Nose",
+       "Two carbon-fibre halves protect the payload up to 110 km.",
        length=13.1, radius=2.6, mass=1900, heatLimit=1200)
 def oslona_ladunku():
     r = 2.6
@@ -882,9 +911,10 @@ def oslona_ladunku():
     return result
 
 
-@czesc("nos-jaskolka", "Kabina samolotu 1,7 m", "Capsule",
-       "Dwa miejsca, wiatrochron i dziób, który znosi żar wejścia.",
-       length=3.2, radius=0.85, mass=780, charge=7200, power=-120,
+@czesc("nos-jaskolka", "Rocketplane Cockpit 1.7 m", "Capsule",
+       "Two seats, a windscreen and a nose that takes reentry heat.",
+       length=3.2, radius=0.85, mass=780, jet=250, monopropellant=60,
+       charge=7200, power=-120,
        heatLimit=1800)
 def nos_jaskolka():
     r = 0.85
@@ -903,8 +933,9 @@ def nos_jaskolka():
     return result + obwod(r, 0.12, 0.1, FARBA, "#B3202A", 0.006)
 
 
-@czesc("ster-kierunku", "Ster kierunku", "Wing",
-       "Pionowy płat na grzbiecie samolotu.", mass=85, finSpan=0.9)
+@czesc("ster-kierunku", "Rudder Fin", "Wing",
+       "A vertical fin for the back of a plane.", mass=85,
+       **dane_platu(2.6, 1.1, 1.9, -0.55, flap=0.3))
 def ster_kierunku():
     fin = plat(2.6, 1.1, 1.9, -0.55, 0.16, "#E9E8E2", "#26282B")
     return fin + flaga_plaska(0.62).przesun(0.085, 0.75, 0.85)
@@ -918,9 +949,10 @@ def flaga_plaska(szer):
                                 ).przesun(0, -h / 4, 0)
 
 
-@czesc("nos-husarz", "Nos z osłoną cieplną", "Nose",
-       "Ceramiczne płytki: czarne od brzucha, białe od góry.",
-       length=8.4, radius=3.5, mass=3000, heatLimit=1750)
+@czesc("nos-husarz", "Heat-Shielded Nose", "Nose",
+       "Ceramic tiles: black on the belly, white on top.",
+       length=8.4, radius=3.5, mass=3000, jet=3870, jetIsp=280,
+       monopropellant=900, heatLimit=1750)
 def nos_husarz():
     r = 3.5
     result = tocz([(0, 0), (r, 0)] + ostrolukowy(r, 8.4, 0.3)[1:], FARBA,
@@ -935,8 +967,8 @@ def nos_husarz():
     return result + flaga(r, 1.6, 2.4).obroc("y", 90)
 
 
-@czesc("wieza-ratunkowa", "Wieża ratunkowa", "Booster",
-       "W razie wybuchu porywa kapsułę w pół sekundy.",
+@czesc("wieza-ratunkowa", "Launch Escape Tower", "Booster",
+       "Snatches the capsule from an explosion in half a second.",
        length=7.4, radius=0.36, mass=4000)
 def wieza_ratunkowa():
     result = 0
@@ -969,53 +1001,91 @@ def wieza_ratunkowa():
 
 def plat(root, tip, span, sweep, thick, color, krawedz="#3A3C3F"):
     """Trapezowe skrzydło o profilu soczewki; wzdłuż +Z, natarcie w górę."""
-    points, faces = [], []
-    sections = 9
-    shape = [(0.0, 0.0), (0.25, 0.42), (0.6, 0.5), (0.85, 0.3), (1.0, 0.0),
-             (0.85, -0.3), (0.6, -0.5), (0.25, -0.42)]
-    n = len(shape)
-    for s in range(sections):
-        u = s / (sections - 1)
-        chord = root + (tip - root) * u
-        low = sweep * u
-        for c, t in shape:
-            points.append((t * thick * chord / root, low + c * chord,
-                           u * span))
-    for s in range(sections - 1):
-        for i in range(n):
-            a, b = s * n + i, s * n + (i + 1) % n
-            faces.append((a, a + n, b + n, b))
-    faces += [tuple(range(n)), tuple(range((sections - 1) * n,
-                                           sections * n))[::-1]]
-    skin = wielokat(points, faces, FARBA, color, (0.9, 0.9))
-    a, b, c = np.moveaxis(skin.points[skin.faces], 1, 0)
-    if np.einsum("ij,ij->i", a, np.cross(b, c)).sum() < 0:
-        skin.faces = skin.faces[:, ::-1]
-        skin.normals = -skin.normals
+    # Grubość profilu NACA od krawędzi spływu; rowek na 1/4 cięciwy to
+    # szczelina wychylanej lotki.
+    chords = np.array([0, 0.05, 0.12, 0.19, 0.237, 0.243, 0.25, 0.257, 0.263,
+                       0.33, 0.42, 0.52, 0.62, 0.72, 0.8, 0.87, 0.925, 0.965,
+                       0.99, 1.0])
+    x = 1 - chords
+    half = 5 * (0.2969 * np.sqrt(x) - 0.126 * x - 0.3516 * x ** 2
+                + 0.2843 * x ** 3 - 0.1036 * x ** 4)
+    half[5:8] *= 0.72
+    slope = np.gradient(half, chords)
+    slope[4:9] = (half[9] - half[3]) / (chords[9] - chords[3])
+    n, result = len(chords), 0
+    # Zaokrąglony koniec: ostatnie przekroje chudną.
+    spans = [(u, 1.0) for u in np.linspace(0, 1, 11)] + [
+        (1 + 0.25 * thick * tip / root / span * s, np.sqrt(1 - s * s))
+        for s in (0.5, 0.85, 0.999)]
+    for side in (1, -1):
+        points, normals, places = [], [], []
+        for u, slim in spans:
+            chord = root + (tip - root) * min(u, 1)
+            deep = thick * chord / root
+            for c, t, k in zip(chords, half, slope):
+                points.append((side * t * deep * slim,
+                               sweep * u + c * chord, u * span))
+                normal = np.array((side * 1.0, -k * deep / chord,
+                                   0.0 if slim == 1 else 1.5 - slim))
+                normals.append(normal / np.linalg.norm(normal))
+                places.append((u * span, sweep * u + c * chord))
+        a = (np.arange(len(spans) - 1)[:, None] * n
+             + np.arange(n - 1)[None]).ravel()
+        faces = np.concatenate([
+            np.stack([a, a + n, a + n + 1], 1),
+            np.stack([a, a + n + 1, a + 1], 1)])
+        cross = np.cross(np.array(points)[faces[:, 1]]
+                         - np.array(points)[faces[:, 0]],
+                         np.array(points)[faces[:, 2]]
+                         - np.array(points)[faces[:, 0]])
+        if cross[:, 0].sum() * side < 0:
+            faces = faces[:, ::-1]
+        result += Bryla(points, normals, places, faces, FARBA, color,
+                        (0.9, 0.9 if root > 1.5 else 0.45))
+    skin = result + wytlocz(
+        [(c * root, t * thick) for c, t in zip(chords, half)]
+        + [(c * root, -t * thick) for c, t in
+           list(zip(chords, half))[-2:0:-1]][::1], 0.01, ALUMINIUM,
+        "#7E8185").przeksztalc([[0, 1, 0], [1, 0, 0], [0, 0, 1]])
+    # Odgromniki na krawędzi spływu.
+    for u in (0.55, 0.7, 0.85, 0.97) if span > 1.5 else ():
+        skin += pret((0, sweep * u + 0.01, u * span),
+                     (0, sweep * u - 0.09, u * span), 0.007, STAL, "#3A3C3F")
     edge = rura([(0, root * 0.995, 0), (0, sweep + tip * 0.995, span)],
                 [thick * 0.12, thick * 0.12 * tip / root], STAL, krawedz, 10)
     return skin + edge
 
 
-@czesc("statecznik", "Statecznik", "Wing",
-       "Ustawia rakietę nosem w stronę lotu.",
-       mass=45, finSpan=1.1)
+@czesc("statecznik", "Tail Fin", "Wing",
+       "Keeps the nose forward and steers with its trailing edge.",
+       mass=45, **dane_platu(2.0, 0.9, 1.1, flap=0.25))
 def statecznik():
     fin = plat(2.0, 0.9, 1.1, 0.0, 0.09, "#E16F30")
     return fin + skrzynka((0.16, 2.0, 0.1), ALUMINIUM, STALOWY, 0.02
                           ).przesun(0, 1.0, 0.0)
 
 
-@czesc("statecznik-maly", "Statecznik mały", "Wing",
-       "Do rakiet badawczych.", mass=12, finSpan=0.8)
+@czesc("statecznik-duzy", "Large Tail Fin", "Wing",
+       "Keeps a tall rocket straight and steers with its trailing edge.",
+       mass=120, **dane_platu(3.2, 1.3, 1.9, -0.3, flap=0.25))
+def statecznik_duzy():
+    fin = plat(3.2, 1.3, 1.9, -0.3, 0.13, "#E16F30")
+    return fin + skrzynka((0.2, 3.2, 0.12), ALUMINIUM, STALOWY, 0.02
+                          ).przesun(0, 1.6, 0.0)
+
+
+@czesc("statecznik-maly", "Small Tail Fin", "Wing",
+       "For sounding rockets.", mass=12,
+       **dane_platu(1.35, 0.55, 0.8, flap=0.25))
 def statecznik_maly():
     return plat(1.35, 0.55, 0.8, 0.0, 0.055, "#2E7DD1") + skrzynka(
         (0.09, 1.35, 0.06), ALUMINIUM, STALOWY, 0.012).przesun(0, 0.675, 0)
 
 
-@czesc("skrzydlo-delta", "Skrzydło delta", "Wing",
-       "Skrzydło z klapą na krawędzi spływu.",
-       mass=310, wingArea=14)
+@czesc("skrzydlo-delta", "Delta Wing", "Wing",
+       "A wing with an elevon on its trailing edge.",
+       mass=310, **dane_platu(
+           3.4, 1.5, 3.65, wingArea=10.2, flap=0.2, hinge=[0.03, 0]))
 def skrzydlo_delta():
     span, root, tip = 3.65, 3.4, 1.5
     wing = plat(root, tip, span, 0.0, 0.24, "#E9E8E2", "#26282B")
@@ -1028,10 +1098,11 @@ def skrzydlo_delta():
     return wing + lamp
 
 
-@czesc("lotka-kratowa", "Lotka kratowa", "Wing",
-       "Tytanowa krata steruje spadającym członem.",
-       mass=180, finSpan=0.3)
-def lotka_kratowa():
+@czesc("lotka-kratowa", "Grid Fin", "Wing",
+       "A titanium grid that steers a falling stage. Deploy it first.",
+       mass=180, openModel="lotka-kratowa-otwarta", wingArea=3, finSpan=1.4,
+       liftAt=[0, 0.98], flap=1, grid=True)
+def lotka_kratowa(otwarta=False):
     w, h, d = 1.2, 1.4, 0.22
     result = 0
     for x in (-w / 2, w / 2):
@@ -1053,8 +1124,10 @@ def lotka_kratowa():
             result += slat.obroc("z", np.degrees(np.arctan2(
                 b[1] - a[1], b[0] - a[0]))).przesun(
                 (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0)
-    # Krata rozłożona: leży płasko, odchylona od kadłuba.
-    result = result.obroc("x", 90).przesun(0, 0, h / 2 + 0.28)
+    # Krata rozłożona leży płasko, odchylona od kadłuba, a złożona stoi
+    # przy nim.
+    result = (result.obroc("x", 90).przesun(0, 0, h / 2 + 0.28) if otwarta
+              else result.przesun(0, h / 2 + 0.1, 0.19))
     result += tocz([(0.16, 0), (0.16, 0.24), (0.1, 0.3), (0, 0.3)], STAL,
                    "#6D6A66", 28).obroc("x", 90)
     return result
@@ -1062,8 +1135,8 @@ def lotka_kratowa():
 
 # --------------------------------------------------------------- nogi
 
-@czesc("noga-ladownika", "Noga lądownika", "Leg",
-       "Zgniatany plaster miodu w goleni łagodzi lądowanie.",
+@czesc("noga-ladownika", "Lander Leg", "Leg",
+       "Crushable honeycomb in the strut softens the landing.",
        mass=110)
 def noga_ladownika():
     foot = np.array((0, -2.3, 2.1))
@@ -1084,8 +1157,8 @@ def noga_ladownika():
                          0.012, STAL, STALOWY, 6)
 
 
-@czesc("noga-czlonu", "Noga członu", "Leg",
-       "Z włókna węglowego, rozkłada się tuż przed lądowaniem.",
+@czesc("noga-czlonu", "Booster Leg", "Leg",
+       "Carbon fibre. Unfolds just before touchdown.",
        mass=520, openModel="noga-czlonu-otwarta")
 def noga_czlonu():
     outline = [(-0.72, 0), (0.72, 0), (0.5, 3.6), (0.24, 6.4), (-0.24, 6.4),
@@ -1096,8 +1169,8 @@ def noga_czlonu():
     return leg.przesun(0, 0, 0.12)
 
 
-@czesc("antena-skladana", "Antena składana", "Antenna",
-       "Parasol z pozłacanej siatki, 3 metry po rozłożeniu.",
+@czesc("antena-skladana", "Folding Antenna", "Antenna",
+       "An umbrella of gold-plated mesh, 3 metres when open.",
        mass=36, power=-60, openModel="antena-skladana-otwarta")
 def antena_skladana():
     result = walec(0.09, 0.3, ALUMINIUM, STALOWY, 0.01, 24)
@@ -1126,8 +1199,8 @@ def talerz(r, glebokosc, material, color, zeber=0):
     return result
 
 
-@czesc("antena-paraboliczna", "Antena paraboliczna", "Antenna",
-       "Łączność z drugiego końca układu.", mass=75, power=-110)
+@czesc("antena-paraboliczna", "Dish Antenna", "Antenna",
+       "Reaches home from across the system.", mass=75, power=-110)
 def antena_paraboliczna():
     dish = talerz(0.95, 0.3, FARBA, "#EDECE6", 12)
     for a in (0, 120, 240):
@@ -1142,8 +1215,8 @@ def antena_paraboliczna():
     return mount + dish.obroc("x", 62).przesun(0, 0.1, 0.62)
 
 
-@czesc("antena-pretowa", "Antena prętowa", "Antenna",
-       "Lekka i dookólna, na krótkie odległości.", mass=4, power=-8)
+@czesc("antena-pretowa", "Whip Antenna", "Antenna",
+       "Light and omnidirectional, for short range.", mass=4, power=-8)
 def antena_pretowa():
     base = tocz([(0.05, 0), (0.05, 0.05), (0.02, 0.09), (0, 0.09)], FARBA,
                 "#E2E1DB", 20).obroc("x", 90)
@@ -1168,15 +1241,15 @@ def panel(szer, wys, rama="#C9CBCD"):
     return cells + back + frame
 
 
-@czesc("panel-kadlubowy", "Panel na kadłubie", "Solar",
-       "Niczego nie rozkłada, więc nic się nie zatnie.", mass=9, power=190)
+@czesc("panel-kadlubowy", "Body-Mounted Solar Panel", "Solar",
+       "Nothing unfolds, so nothing can jam.", mass=9, power=190)
 def panel_kadlubowy():
     return panel(0.75, 1.0).przesun(0, 0, 0.05) + skrzynka(
         (0.5, 0.7, 0.04), ALUMINIUM, STALOWY, 0.01).przesun(0, 0, 0.01)
 
 
-@czesc("panel-skladany", "Panel składany Ważka", "Solar",
-       "Harmonijka z pięciu płyt. Rozłóż dopiero w próżni.",
+@czesc("panel-skladany", "Dragonfly Solar Array", "Solar",
+       "Five panels that unfold like an accordion. Open only in vacuum.",
        mass=58, power=2400, openModel="panel-skladany-otwarty")
 def panel_skladany():
     result = skrzynka((0.3, 0.3, 0.1), ALUMINIUM, STALOWY, 0.02)
@@ -1188,8 +1261,8 @@ def panel_skladany():
     return result
 
 
-@czesc("panel-duzy", "Skrzydło słoneczne Żuraw", "Solar",
-       "Dwa koce ogniw na wysuwanym maszcie, 12 metrów.",
+@czesc("panel-duzy", "Crane Solar Wing", "Solar",
+       "Two cell blankets on a 12-metre extending mast.",
        mass=310, power=11500, openModel="panel-duzy-otwarty")
 def panel_duzy():
     result = skrzynka((0.5, 0.5, 0.3), ALUMINIUM, STALOWY, 0.03).przesun(
@@ -1201,8 +1274,8 @@ def panel_duzy():
         "x", 90).przesun(0, 0, 0.1)
 
 
-@czesc("bateria", "Bateria litowa", "Battery",
-       "Osiem ogniw w grzanej skrzynce.", mass=52, charge=36000)
+@czesc("bateria", "Lithium Battery", "Battery",
+       "Eight cells in a heated box.", mass=52, charge=36000)
 def bateria():
     result = skrzynka((0.62, 0.44, 0.26), FARBA, "#33363B", 0.025).przesun(
         0, 0, 0.14)
@@ -1219,8 +1292,8 @@ def bateria():
     return result + skrzynka((0.7, 0.5, 0.02), ALUMINIUM, STALOWY, 0.004)
 
 
-@czesc("bateria-pierscien", "Bateria pierścieniowa 2 m", "Battery",
-       "Cienki człon wypełniony ogniwami.",
+@czesc("bateria-pierscien", "Battery Ring 2 m", "Battery",
+       "A thin section packed with cells.",
        length=0.3, radius=1.0, mass=240, charge=190000)
 def bateria_pierscien():
     result = tocz([(0, 0), (0.97, 0), (0.97, 0.3), (0, 0.3)], FARBA,
@@ -1233,8 +1306,9 @@ def bateria_pierscien():
         0.97, 0.265, 0.035, 0.035)
 
 
-@czesc("generator-rtg", "Generator izotopowy", "Battery",
-       "Pluton grzeje, termopary dają prąd. Działa w ciemności 14 lat.",
+@czesc("generator-rtg", "Radioisotope Generator", "Battery",
+       "Plutonium heats, thermocouples make power. Works for years in the "
+       "dark.",
        mass=57, power=300, charge=600)
 def generator_rtg():
     body = walec(0.17, 1.05, FARBA, "#26282B", 0.03, 40)
@@ -1249,8 +1323,8 @@ def generator_rtg():
     return result
 
 
-@czesc("ogniwo-paliwowe", "Ogniwo paliwowe", "Battery",
-       "Z wodoru i tlenu robi prąd i wodę do picia.",
+@czesc("ogniwo-paliwowe", "Fuel Cell", "Battery",
+       "Turns propellant into power and drinking water.",
        mass=95, power=1500, charge=1800)
 def ogniwo_paliwowe():
     result = walec(0.24, 0.8, STAL, "#9FA2A5", 0.03, 40).przesun(0, -0.4, 0.3)
@@ -1266,8 +1340,8 @@ def ogniwo_paliwowe():
 
 # --------------------------------------------------------------- reszta
 
-@czesc("oslona-cieplna", "Osłona cieplna 3,9 m", "Shield",
-       "Żywica w plastrze miodu. Zwęgla się i unosi ciepło.",
+@czesc("oslona-cieplna", "Heat Shield 3.9 m", "Shield",
+       "Resin in honeycomb. It chars and carries the heat away.",
        length=0.35, radius=1.95, mass=1100, heatLimit=3000)
 def oslona_cieplna():
     r = 1.95
@@ -1280,8 +1354,8 @@ def oslona_cieplna():
     return result
 
 
-@czesc("spadochron", "Spadochron", "Parachute",
-       "Trzy czasze z nylonu. Otwórz poniżej 250 m/s.",
+@czesc("spadochron", "Parachute", "Parachute",
+       "Three nylon canopies. Open below 250 m/s.",
        length=0.6, radius=0.5, mass=290, openDrag=1600,
        canopies=3,
        openModel="spadochron-otwarty")
@@ -1295,8 +1369,8 @@ def spadochron():
     return result
 
 
-@czesc("kratownica", "Kratownica", "Structure",
-       "Aluminiowe rury. Odsuwa jedno od drugiego.",
+@czesc("kratownica", "Truss", "Structure",
+       "Aluminium tubes. Keeps things apart.",
        length=3.0, radius=0.6, mass=190)
 def kratownica():
     corners = [(np.sin(a) * 0.6, np.cos(a) * 0.6)
@@ -1319,9 +1393,10 @@ def kratownica():
     return result
 
 
-@czesc("kola-reakcyjne", "Koła reakcyjne", "Thruster",
-       "Trzy koła zamachowe obracają statek samym prądem.",
-       length=0.4, radius=0.62, mass=85, power=-45)
+@czesc("kola-reakcyjne", "Reaction Wheels", "Thruster",
+       "Three flywheels slowly turn the ship on electricity alone.",
+       length=0.4, radius=0.62, mass=85, power=-45, wheelTorque=45,
+       wheelMomentum=120)
 def kola_reakcyjne():
     result = walec(0.6, 0.06, ALUMINIUM, STALOWY, 0.01)
     result += walec(0.6, 0.06, ALUMINIUM, STALOWY, 0.01).przesun(0, 0.34, 0)
@@ -1338,8 +1413,8 @@ def kola_reakcyjne():
         0, 0.08, 0)
 
 
-@czesc("teleskop", "Teleskop Sokole Oko", "Science",
-       "Lustro 60 cm i kamera, która liczy pojedyncze fotony.",
+@czesc("teleskop", "Hawkeye Telescope", "Science",
+       "A 60 cm mirror and a camera that counts single photons.",
        length=2.0, radius=0.42, mass=210, power=-90)
 def teleskop():
     result = tocz([(0, 0), (0.36, 0), (0.4, 0.05), (0.4, 1.9), (0.38, 1.98),
@@ -1359,8 +1434,8 @@ def teleskop():
                              ).przesun(0, 0.65, 0.45)
 
 
-@czesc("magnetometr", "Magnetometr", "Science",
-       "Czujnik na długim wysięgniku, z dala od stali statku.",
+@czesc("magnetometr", "Magnetometer", "Science",
+       "A sensor on a long boom, far from the ship's steel.",
        mass=14, power=-5)
 def magnetometr():
     result = skrzynka((0.16, 0.16, 0.14), ALUMINIUM, STALOWY, 0.02).przesun(
@@ -1380,8 +1455,8 @@ def magnetometr():
                              ).przesun(0, 0, 3.2)
 
 
-@czesc("spektrometr", "Spektrometr", "Science",
-       "Rozkłada światło planety i mówi, z czego jest jej powietrze.",
+@czesc("spektrometr", "Spectrometer", "Science",
+       "Splits a planet's light and tells what its air is made of.",
        mass=22, power=-28)
 def spektrometr():
     result = skrzynka((0.5, 0.36, 0.28), TKANINA, "#ECEAE0", 0.03).przesun(
@@ -1396,8 +1471,8 @@ def spektrometr():
     return result
 
 
-@czesc("reflektor", "Reflektor", "Structure",
-       "Szperacz do lądowania po ciemku.", mass=6, power=-90)
+@czesc("reflektor", "Spotlight", "Structure",
+       "A searchlight for landing in the dark.", mass=6, power=-90)
 def reflektor():
     lamp = tocz([(0.05, 0), (0.09, 0.02), (0.13, 0.14), (0.14, 0.17),
                  (0.125, 0.17), (0.1, 0.14), (0, 0.14)], FARBA, "#33363A", 36)
@@ -1511,6 +1586,7 @@ def spadochron_otwarty():
 
 
 OTWARTE = {
+    "lotka-kratowa-otwarta": lambda: lotka_kratowa(True),
     "panel-skladany-otwarty": panel_skladany_otwarty,
     "panel-duzy-otwarty": panel_duzy_otwarty,
     "antena-skladana-otwarta": antena_skladana_otwarta,
@@ -1521,15 +1597,24 @@ OTWARTE = {
 
 def main(names):
     PARTS.mkdir(exist_ok=True)
+    # Same dane, bez liczenia modeli od nowa.
+    only_data = "--dane" in names
+    names = [name for name in names if name != "--dane"]
     for nazwa, (function, data) in CZESCI.items():
         if names and nazwa not in names:
             continue
-        zapisz(nazwa, function())
-        (PARTS / f"{nazwa}.json").write_text(
+        if not only_data:
+            zapisz(nazwa, function())
+        # Liczby stroi się w pliku części, więc to, co już w nim jest,
+        # zostaje; stąd dochodzą tylko nowe pola.
+        path = PARTS / f"{nazwa}.json"
+        if path.exists():
+            data = data | json.loads(path.read_text(encoding="utf-8"))
+        path.write_text(
             json.dumps(data, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8", newline="\n")
     for nazwa, function in OTWARTE.items():
-        if not names or nazwa in names:
+        if not only_data and (not names or nazwa in names):
             zapisz(nazwa, function(), ao="spadochron" not in nazwa)
 
 

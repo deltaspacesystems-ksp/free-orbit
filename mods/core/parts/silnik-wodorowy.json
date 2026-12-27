@@ -1,6 +1,6 @@
 {
-  "name": "Silnik Bielik",
-  "about": "Wodór i tlen, spalanie w dwóch stopniach. Gazy są prawie niewidoczne.",
+  "name": "Sea Eagle Engine",
+  "about": "Staged-combustion hydrogen and oxygen. The exhaust is almost invisible.",
   "kind": "Engine",
   "model": "silnik-wodorowy",
   "length": 4.6,

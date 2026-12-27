@@ -1,0 +1,12 @@
+{
+  "name": "Fixed Wheel",
+  "about": "Does not retract and does not break.",
+  "kind": "Leg",
+  "model": "kolo-stale",
+  "mass": 24,
+  "wheel": [
+    0,
+    0.72,
+    0.22
+  ]
+}

@@ -120,7 +120,7 @@ public static partial class SelfCheck
         string[] ids = StarSystem.ParentsFirst(core.Bodies);
         var system = new StarSystem(core.Bodies);
         NBody state = system.State;
-        int nova = IndexOf(system, "Nova"), rock = IndexOf(system, "Skała");
+        int nova = IndexOf(system, "Nova"), rock = IndexOf(system, "Rock");
         double energyBefore = state.Energy();
         double nearest = double.MaxValue, farthest = 0;
         foreach (int epoch in (int[])[0, 1])
@@ -188,7 +188,7 @@ public static partial class SelfCheck
         const double moonPeriod = 145_000;
         var world = new World(core) { Warp = 5000 };
         int nova = IndexOf(world.System, "Nova");
-        int moon = IndexOf(world.System, "Skała");
+        int moon = IndexOf(world.System, "Rock");
         Craft craft = world.Spawn("pionier", nova);
         NBody state = world.System.State;
 

@@ -1,0 +1,15 @@
+{
+  "name": "Pelican Capsule",
+  "about": "Seven seats in two rows. A bus to orbit.",
+  "kind": "Capsule",
+  "model": "kapsula-pelikan",
+  "length": 4.6,
+  "radius": 2.6,
+  "mass": 9800,
+  "jet": 890,
+  "jetIsp": 290,
+  "monopropellant": 350,
+  "charge": 90000,
+  "power": -900,
+  "heatLimit": 2500
+}

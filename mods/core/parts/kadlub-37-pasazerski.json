@@ -1,0 +1,11 @@
+{
+  "name": "Passenger Cabin 3.7 m",
+  "about": "Windows, seats and room for 42 people.",
+  "kind": "Structure",
+  "model": "kadlub-37-pasazerski",
+  "length": 6.0,
+  "radius": 1.85,
+  "mass": 5031,
+  "power": -630,
+  "charge": 18000
+}

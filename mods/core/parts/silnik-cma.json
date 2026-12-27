@@ -1,0 +1,31 @@
+{
+  "name": "Moth Ion Engine",
+  "about": "Three big xenon thrusters. Useless without a serious power source.",
+  "kind": "Engine",
+  "model": "silnik-cma",
+  "length": 0.8,
+  "radius": 1.0,
+  "mass": 130,
+  "thrust": 900,
+  "isp": 2900,
+  "exit": 0.3,
+  "power": -26000,
+  "flame": "Ion",
+  "nozzles": [
+    [
+      0.0,
+      0,
+      0.5
+    ],
+    [
+      0.433,
+      0,
+      -0.25
+    ],
+    [
+      -0.433,
+      0,
+      -0.25
+    ]
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Wasp Turbojet",
+  "about": "Small and simple, for a trainer.",
+  "kind": "Engine",
+  "model": "silnik-osa",
+  "length": 2.0,
+  "radius": 0.55,
+  "exit": 0.26,
+  "mass": 240,
+  "thrust": 16000,
+  "isp": 3100,
+  "topMach": 1.1,
+  "flame": "Hydrogen",
+  "gimbal": 0
+}

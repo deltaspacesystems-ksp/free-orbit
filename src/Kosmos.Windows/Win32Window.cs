@@ -85,7 +85,7 @@ sealed unsafe class Win32Window : IWindow
         return result == 0
             ? surface
             : throw new InvalidOperationException(
-                $"Vulkan: błąd {result} przy tworzeniu powierzchni okna");
+                $"Vulkan: error {result} while creating the window surface");
     }
 
     public bool ProcessEvents()

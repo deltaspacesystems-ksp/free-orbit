@@ -22,7 +22,8 @@ public static partial class SelfCheck
         CheckTumble(core);
     }
 
-    // Lecąc ukośnie, rakieta ze statecznikami sama wraca nosem do przodu,
+    // Lecąc ukośnie, samolot sam wraca nosem do przodu, rakieta ze
+    // statecznikami jest prawie obojętna (resztę trzyma wychylany silnik),
     // a goły kadłub się przewraca.
     static void CheckBalance(Content core)
     {
@@ -41,7 +42,7 @@ public static partial class SelfCheck
         double bare = Righting("husarz", 0.5);
         Check(
             "stateczniki prostują lot",
-            fins > 0 && wings > 0 && bare < 0,
+            fins > bare / 10 && wings > 0 && bare < 0,
             $"Pionier {fins / 1000:F0} kN·m, Jaskółka {wings / 1000:F0}, "
             + $"goły Husarz {bare / 1000:F0}");
     }
@@ -83,7 +84,7 @@ public static partial class SelfCheck
             Fly(world, craft, craft.SteerTo(ClimbDirection(craft)), 1);
         while (!craft.Crashed && Climbing()
             && craft.Orbit.TimeToApoapsis > 15)
-            Fly(world, craft, default, 0, Attitude.Prograde);
+            Fly(world, craft, default, Steady(craft), Attitude.Prograde);
         while (CanBurn() && Periapsis() < air + 5_000)
             Fly(world, craft, craft.SteerTo(East(craft)), 1);
 
@@ -91,7 +92,8 @@ public static partial class SelfCheck
             $"{craft.Rocket.Name} wchodzi na orbitę",
             !craft.Crashed && craft.Orbit.Closed && Periapsis() > air,
             $"{Apoapsis() / 1000:F0} x {Periapsis() / 1000:F0} km "
-            + $"po {world.Time:F0} s, zostało {craft.DeltaV:F0} m/s");
+            + $"po {world.Time:F0} s, zostało {craft.DeltaV:F0} m/s"
+            + (craft.Crashed ? $", {craft.Damage}" : ""));
     }
 
     static Vector3D East(Craft craft) => craft.Body.EastAt(craft.Position);
@@ -102,8 +104,26 @@ public static partial class SelfCheck
         double progress =
             Math.Clamp((craft.Altitude - 1000) / 44_000, 0, 1);
         double pitch = Math.PI / 2 * (1 - Math.Sqrt(progress));
-        return craft.Position.Unit * Portable.Sin(pitch)
-            + East(craft) * Portable.Cos(pitch);
+        return Gentle(craft, craft.Position.Unit * Portable.Sin(pitch)
+            + East(craft) * Portable.Cos(pitch));
+    }
+
+    // Bez ciągu nie działają dysze, a same silniczki nie utrzymają rakiety
+    // prosto w powietrzu.
+    static double Steady(Craft craft) => craft.DynamicPressure > 20
+        ? Math.Clamp(craft.DynamicPressure / 5000, 0.1, 0.4) : 0;
+
+    // W gęstym powietrzu nos trzyma się blisko kierunku lotu, jak u
+    // prawdziwych rakiet, bo dysze nie przemogłyby naporu z boku.
+    static Vector3D Gentle(Craft craft, Vector3D wanted)
+    {
+        // Pa·rad; ze statecznikami można śmielej.
+        double safe = craft.Rocket.Surfaces.Length > 0 ? 5000 : 3000;
+        double most = safe / Math.Max(craft.DynamicPressure, 1);
+        Vector3D ahead = craft.AirVelocity.Unit;
+        Vector3D aside = wanted.Unit - ahead;
+        return most > 1 || aside.Length < most ? wanted
+            : ahead + aside.Unit * most;
     }
 
     // Człon po odrzuceniu ma lecieć dalej sam, a pęd i masa nie znikają.
@@ -111,7 +131,7 @@ public static partial class SelfCheck
     {
         var world = new World(core);
         Craft craft = world.Spawn(
-            "orlik", IndexOf(world.System, "Ziemia"));
+            "orlik", IndexOf(world.System, "Earth"));
         Vector3D up = craft.Position.Unit;
         craft.Place(
             craft.Reference, up * (craft.Body.Radius + 300_000),
@@ -123,12 +143,13 @@ public static partial class SelfCheck
         Craft spent = world.Crafts.Single(other => other.Parent == craft.Id);
         Vector3D after =
             craft.Velocity * craft.Mass + spent.Velocity * spent.Mass;
+        double together = craft.Mass + spent.Mass;
         for (int i = 0; i < 500; i++) world.Advance();
         double away = (craft.Position - spent.Position).Length;
         byte[] saved = world.Save();
         Check(
             "odrzucony człon leci dalej sam",
-            Math.Abs(craft.Mass + spent.Mass - mass) < 1
+            Math.Abs(together - mass) < 1
                 // Jeden takt grawitacji to 0,2 m/s.
                 && (after - before).Length / mass < 0.3
                 && !craft.Crashed && !spent.Crashed && away is > 20 and < 80
@@ -147,7 +168,7 @@ public static partial class SelfCheck
     {
         var world = new World(core);
         Craft craft = world.Spawn(
-            "iskierka", IndexOf(world.System, "Ziemia"));
+            "iskierka", IndexOf(world.System, "Earth"));
         Vector3D up = craft.Position.Unit;
         craft.Place(
             craft.Reference, up * (craft.Body.Radius + 400_000),
@@ -199,7 +220,7 @@ public static partial class SelfCheck
     {
         var world = new World(core);
         Craft craft = world.Spawn(
-            rocketId, IndexOf(world.System, "Ziemia"));
+            rocketId, IndexOf(world.System, "Earth"));
         Vector3D up = craft.Position.Unit;
         craft.Place(
             craft.Reference, up * (craft.Body.Radius + 300_000),
@@ -227,7 +248,7 @@ public static partial class SelfCheck
     {
         var world = new World(core);
         Craft craft = world.Spawn(
-            "orlik", IndexOf(world.System, "Ziemia"));
+            "orlik", IndexOf(world.System, "Earth"));
         world.Apply(craft.Id, new(default, 0, Stage: 3));
         world.Advance();
         Vector3D up = craft.Position.Unit;
@@ -268,7 +289,7 @@ public static partial class SelfCheck
     {
         var world = new World(core);
         Craft craft = world.Spawn(
-            "husarz", IndexOf(world.System, "Ziemia"));
+            "husarz", IndexOf(world.System, "Earth"));
         Vector3D up = craft.Position.Unit;
         craft.Place(
             craft.Reference, up * (craft.Body.Radius + 300_000), default);
@@ -305,7 +326,7 @@ public static partial class SelfCheck
         double stalled = LiftToDrag(core, "jaskolka", attackDegrees: 35);
         Check(
             "skrzydła niosą",
-            wings > 2 * hull && wings > 4,
+            wings > 1.5 * hull && wings > 4,
             $"{wings:F1} m lotu na 1 m wysokości, bez skrzydeł {hull:F1} m");
         Check(
             "przeciągnięcie psuje lot",

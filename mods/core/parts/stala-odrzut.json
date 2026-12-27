@@ -1,0 +1,19 @@
+{
+  "name": "Separation Motor",
+  "about": "Burns for under a second and pushes a spent stage away.",
+  "kind": "Booster",
+  "model": "stala-odrzut",
+  "mass": 22,
+  "fuel": 30,
+  "thrust": 95000,
+  "isp": 230,
+  "exit": 0.09,
+  "flame": "Solid",
+  "nozzles": [
+    [
+      0,
+      -0.5,
+      0.14
+    ]
+  ]
+}

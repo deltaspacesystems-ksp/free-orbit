@@ -40,7 +40,8 @@ public sealed class StarSystem
         Parent = [.. Bodies.Select(b => Array.IndexOf(order, b.Orbit?.Around))];
         if (Parent.Count(parent => parent < 0) != 1)
             throw new InvalidDataException(
-                "dokładnie jedno ciało musi być bez \"orbit\" (środek układu)");
+                "exactly one body must have no \"orbit\" "
+                + "(the centre of the system)");
 
         State = new NBody(
             [.. Bodies.Select(b => b.Mu)], crafts: 0,
@@ -74,9 +75,9 @@ public sealed class StarSystem
             }
             if (order.Count == before)
                 throw new InvalidDataException(
-                    "orbity nie mają sensu: "
+                    "the orbits make no sense: "
                     + string.Join(", ", content.Keys.Except(order))
-                    + " krąży wokół nieistniejącego ciała albo w kółko");
+                    + " circles a missing body or itself");
         }
         return [.. order];
     }

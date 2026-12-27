@@ -1,6 +1,6 @@
 {
-  "name": "Rozdzielacz 2 m",
-  "about": "Pierścień z ładunkami, które przecinają go na pół.",
+  "name": "Decoupler 2 m",
+  "about": "A ring with charges that cut it in half.",
   "kind": "Coupler",
   "model": "rozdzielacz-20",
   "length": 0.35,

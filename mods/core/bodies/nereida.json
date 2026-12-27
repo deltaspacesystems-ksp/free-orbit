@@ -1,5 +1,5 @@
 {
-  "name": "Nereida",
+  "name": "Nereid",
   "radius": 170000.0,
   "surfaceGravity": 0.0712909682827,
   "orbit": {
@@ -22,7 +22,7 @@
   "color": "#67645F",
   "launchSites": [
     {
-      "name": "Orbita: Nereida",
+      "name": "Nereid orbit",
       "latitude": 0, "longitude": 0, "orbit": 76000
     }
   ]

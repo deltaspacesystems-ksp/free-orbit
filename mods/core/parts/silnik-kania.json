@@ -1,0 +1,14 @@
+{
+  "name": "Kite Engine",
+  "about": "Hydrogen, a big bell and a little thrust. For upper stages.",
+  "kind": "Engine",
+  "model": "silnik-kania",
+  "length": 2.7,
+  "radius": 1.0,
+  "exit": 0.92,
+  "mass": 195,
+  "thrust": 110000,
+  "isp": 460,
+  "gimbal": 4,
+  "flame": "Hydrogen"
+}

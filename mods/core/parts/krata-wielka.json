@@ -1,0 +1,16 @@
+{
+  "name": "Large Grid Fin",
+  "about": "A grid that steers a falling stage. Deploy it first.",
+  "kind": "Wing",
+  "model": "krata-wielka",
+  "mass": 900,
+  "openModel": "krata-wielka-otwarta",
+  "wingArea": 9.19,
+  "finSpan": 2.45,
+  "liftAt": [
+    0,
+    1.71
+  ],
+  "flap": 1,
+  "grid": true
+}

@@ -158,7 +158,9 @@ Medium marchClouds(
         float stride = cloudStep(at, to - from);
         float pixel = finePixel(at);
         vec3 p = center + ray * at;
-        while (at > weatherTo) {
+        // Raz, a nie w pętli: ta kończyłaby się dopiero po dogonieniu
+        // promienia, a na iPhonie nieskończoność zawiesza kartę.
+        if (at > weatherTo) {
             weatherFrom = weatherTo;
             weatherTo += max(
                 max(SAME_WEATHER, SAME_FARTHER * at),

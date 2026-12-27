@@ -1,5 +1,5 @@
 {
-  "name": "Amaltea",
+  "name": "Amalthea",
   "radius": 83500.0,
   "surfaceGravity": 0.0236026323611,
   "orbit": {
@@ -22,7 +22,7 @@
   "color": "#6B3A28",
   "launchSites": [
     {
-      "name": "Orbita: Amaltea",
+      "name": "Amalthea orbit",
       "latitude": 0, "longitude": 0, "orbit": 98000
     }
   ]

@@ -1,0 +1,16 @@
+{
+  "name": "Small Grid Fin",
+  "about": "A grid that steers a falling stage. Deploy it first.",
+  "kind": "Wing",
+  "model": "krata-mala",
+  "mass": 48,
+  "openModel": "krata-mala-otwarta",
+  "wingArea": 0.91,
+  "finSpan": 0.77,
+  "liftAt": [
+    0,
+    0.54
+  ],
+  "flap": 1,
+  "grid": true
+}

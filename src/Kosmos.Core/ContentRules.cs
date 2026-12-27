@@ -17,18 +17,19 @@ static class ContentRules
                 Require(
                     spot.Complex is not { } name
                         || sites.ContainsKey(name.ToLowerInvariant()),
-                    $"bodies/{id}.json: nie ma pliku "
+                    $"bodies/{id}.json: there is no file "
                     + $"sites/{spot.Complex}.json");
         Require(
             bodies.Count <= Content.MaxBodies,
-            $"za dużo ciał: {bodies.Count}, limit to {Content.MaxBodies}");
+            $"too many bodies: {bodies.Count}, "
+                + $"the limit is {Content.MaxBodies}");
         Require(
             bodies.Values.Any(b => b.Light != null),
-            "żadne ciało nie świeci (brak \"light\")");
+            "no body shines (\"light\" is missing)");
         Require(
             bodies.Values.Any(b => b.LaunchSites.Length > 0),
-            "nie ma skąd startować (brak \"launchSites\")");
-        Require(rockets.Count > 0, "nie ma żadnej rakiety");
+            "there is nowhere to launch from (\"launchSites\" is missing)");
+        Require(rockets.Count > 0, "there is no rocket");
         _ = new StarSystem(bodies);     // rzuca, gdy orbity są sprzeczne
     }
 
@@ -40,7 +41,7 @@ static class ContentRules
         Require(
             site.Buildings.Sum(building => building.Count)
                 <= Content.MaxBuildings,
-            $"{file}: za dużo budynków, limit to {Content.MaxBuildings}");
+            $"{file}: too many buildings, the limit is {Content.MaxBuildings}");
         foreach (Building building in site.Buildings)
         {
             range.Check("east", building.East, -far, far);
@@ -60,17 +61,17 @@ static class ContentRules
             .Count(look => look != null);
         Require(
             looks == 1,
-            $"{file}: potrzebne jest dokładnie jedno z pól "
-            + "\"light\", \"look\" i \"maps\"");
+            $"{file}: exactly one of these fields is needed: "
+            + "\"light\", \"look\" or \"maps\"");
         Require(
             body.Color == null || body.Maps != null,
-            $"{file}: \"color\" działa tylko razem z \"maps\"");
+            $"{file}: \"color\" only works together with \"maps\"");
         Require(
             body.LaunchSites.Length == 0 || body.Light == null,
-            $"{file}: nie da się startować z gwiazdy");
+            $"{file}: a star cannot have launch sites");
         Require(
             body.Clouds == null || body.Atmosphere != null,
-            $"{file}: chmury wymagają \"atmosphere\"");
+            $"{file}: clouds need an \"atmosphere\"");
 
         var range = new Ranges(file);
         range.Check("radius", body.Radius, 100, 1e10);
@@ -83,16 +84,16 @@ static class ContentRules
         if (body.Spin is { } spin) Check(range, spin);
         Require(
             body.LaunchSites.All(site => site != null),
-            $"{file}: puste miejsce startu");
+            $"{file}: empty launch site");
         foreach (LaunchSite site in body.LaunchSites) Check(range, site);
         if (body.Relief is { } relief) Check(range, relief);
         Require(
             (body.Ground == GroundKind.Gas) == (body.Gas != null),
-            $"{file}: \"gas\" musi być razem z \"ground\": \"gas\"");
+            $"{file}: \"gas\" must come with \"ground\": \"gas\"");
         if (body.Gas is { } gas) Check(range, gas, body);
         Require(
             body.Deck == null || body.Gas == null && body.Clouds == null,
-            $"{file}: \"deck\" nie łączy się z \"gas\" ani \"clouds\"");
+            $"{file}: \"deck\" does not mix with \"gas\" or \"clouds\"");
         if (body.Deck is { } deck)
         {
             range.Check("deck.top", deck.Top, 200, body.AtmosphereTop);
@@ -153,7 +154,7 @@ static class ContentRules
 
     static void Check(Ranges range, Spin spin)
     {
-        range.Check("długość spin.day", Math.Abs(spin.Day), 100, 1e10);
+        range.Check("length of spin.day", Math.Abs(spin.Day), 100, 1e10);
         range.Check("spin.phase", spin.Phase, -360, 360);
         range.Check("spin.tilt", spin.Tilt, 0, 180);
         range.Check("spin.winterAt", spin.WinterAt, -360, 360);
@@ -171,6 +172,7 @@ static class ContentRules
         range.Check("launchSites.latitude", site.Latitude, -90, 90);
         range.Check("launchSites.longitude", site.Longitude, -180, 360);
         range.Check("launchSites.clear", site.Clear, 20, 20_000);
+        range.Check("launchSites.runway", site.Runway ?? 0, 0, 360);
         range.Check("launchSites.deck", site.Deck, 0, 200);
         range.Check("launchSites.deckRadius", site.DeckRadius, 0.1, 200);
     }
@@ -186,7 +188,7 @@ static class ContentRules
         range.Check("atmosphere.ozone", air.Ozone, 0, 100);
         range.Check("atmosphere.wind", air.Wind, -500, 500);
         range.Check(
-            "liczba wartości atmosphere.scatter", air.Scatter.Length, 3, 3);
+            "number of atmosphere.scatter values", air.Scatter.Length, 3, 3);
         foreach (float value in air.Scatter)
             range.Check("atmosphere.scatter", value, 0, 1000);
         if (air.Mist is { } mist)
@@ -206,11 +208,11 @@ static class ContentRules
 
     static void Check(Ranges range, AirLayer[] layers, double top)
     {
-        range.Check("liczba atmosphere.layers", layers.Length, 0, 32);
+        range.Check("number of atmosphere.layers", layers.Length, 0, 32);
         double least = 0, most = 0;     // pierwsza zaczyna się przy gruncie
         foreach (AirLayer? layer in layers)
         {
-            Require(layer != null, $"{range.File}: pusta warstwa powietrza");
+            Require(layer != null, $"{range.File}: empty air layer");
             range.Check(
                 "atmosphere.layers.from", layer!.From, least, most);
             range.Check(
@@ -242,12 +244,12 @@ static class ContentRules
         range.Check("thrust", part.Thrust, 0, 1e10);
         range.Check("isp", part.Isp, part.Thrust > 0 ? 1 : 0, 1e7);
         range.Check("exit", part.Exit, 0, 20);
-        range.Check("gimbal", part.Gimbal ?? 0, 0, 30);
+        range.Check("gimbal", part.Gimbal ?? 0, 0, 45);
         if (part.Nozzles.Length > Flames.MostNozzles
             || part.Nozzles.Any(place => place is not { Length: 3 }
                 || place.Any(n => !(Math.Abs(n) <= 50))))
             throw new InvalidDataException(
-                "nozzles to najwyżej 10 miejsc [x, y, z] do 50 m od osi");
+                "nozzles is at most 10 places [x, y, z] within 50 m");
         range.Check("openDrag", part.OpenDrag, 0, 1e5);
         range.Check(
             "canopies", part.Canopies, 1, Chutes.MostCanopies);
@@ -256,8 +258,26 @@ static class ContentRules
         range.Check("volts", part.Volts, 1, 1e5);
         range.Check("fuelRate", part.FuelRate, 0, 100);
         range.Check("halfLife", part.HalfLife, 0, 1e10);
-        range.Check("wingArea", part.WingArea, 0, 1e5);
+        range.Check("wingArea", part.WingArea, 0, 1e4);
         range.Check("finSpan", part.FinSpan, 0, 50);
+        range.Check("flap", part.Flap, 0, 1);
+        range.Check("deflection", part.Deflection, 0.1, 45);
+        range.Check("jet", part.Jet, 0, 1e6);
+        range.Check("jetIsp", part.JetIsp, 10, 1e4);
+        range.Check("monopropellant", part.Monopropellant, 0, part.Mass);
+        range.Check("wheelTorque", part.WheelTorque, 0, 1e6);
+        range.Check("wheelMomentum", part.WheelMomentum, 0, 1e8);
+        range.Check("topMach", part.TopMach, 0, 25);
+        foreach (double place in part.LiftAt.Concat(part.Hinge))
+            range.Check("liftAt and hinge", place, -50, 50);
+        if (part.Wheel is { } wheel)
+        {
+            Require(
+                wheel.Length == 3, $"{file}: wheel is three numbers");
+            range.Check("wheel", wheel[0], -50, 50);
+            range.Check("wheel", wheel[1], -50, 50);
+            range.Check("wheel radius", wheel[2], 0.02, 5);
+        }
         range.Check("heatLimit", part.HeatLimit, 300, 1e5);
     }
 
@@ -266,13 +286,13 @@ static class ContentRules
     {
         Require(
             Array.TrueForAll(rocket.Parts, part => part?.Part != null),
-            $"{file}: pusta część");
+            $"{file}: empty part");
         // Reszta wychodzi z części, które mają własne granice.
         if (rocket.Look == null)
         {
             Require(
                 rocket.Parts.Length > 0,
-                $"{file}: brak \"parts\" albo \"look\"");
+                $"{file}: \"parts\" or \"look\" is missing");
             return;
         }
         var range = new Ranges(file);
@@ -306,6 +326,6 @@ static class ContentRules
         public void Check(string field, double value, double min, double max) =>
             Require(
                 value >= min && value <= max,
-                $"{File}: {field} = {value}, dozwolone {min} do {max}");
+                $"{File}: {field} = {value}, allowed {min} to {max}");
     }
 }

@@ -1,0 +1,10 @@
+{
+  "name": "Steel Tank 5.2 m",
+  "about": "Liquid methane and oxygen in bare stainless steel.",
+  "kind": "Tank",
+  "model": "zbiornik-stalowy-52",
+  "length": 9.0,
+  "radius": 2.6,
+  "mass": 8180,
+  "fuel": 145000
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Nose Cone 5.2 m",
+  "about": "An ogive: the least drag below the speed of sound.",
+  "kind": "Nose",
+  "model": "nos-52",
+  "length": 6.24,
+  "radius": 2.6,
+  "mass": 1010,
+  "heatLimit": 1700
+}

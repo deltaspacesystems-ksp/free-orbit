@@ -1,0 +1,15 @@
+{
+  "name": "Hornet Afterburning Turbofan",
+  "about": "Afterburner and a vectoring nozzle. Good for Mach 2.5.",
+  "kind": "Engine",
+  "model": "silnik-szerszen",
+  "length": 4.2,
+  "radius": 0.85,
+  "exit": 0.46,
+  "mass": 1700,
+  "thrust": 135000,
+  "isp": 2300,
+  "topMach": 2.6,
+  "flame": "Kerosene",
+  "gimbal": 12
+}

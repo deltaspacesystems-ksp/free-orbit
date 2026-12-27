@@ -1,0 +1,15 @@
+{
+  "name": "Bullfinch Solid Booster",
+  "about": "A short strap-on booster.",
+  "kind": "Booster",
+  "model": "stala-gil",
+  "length": 5.5,
+  "radius": 0.55,
+  "mass": 1000,
+  "fuel": 5900,
+  "thrust": 360000,
+  "isp": 249,
+  "exit": 0.341,
+  "gimbal": 0,
+  "flame": "Solid"
+}

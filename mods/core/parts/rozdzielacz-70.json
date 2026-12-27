@@ -1,0 +1,10 @@
+{
+  "name": "Decoupler 7 m",
+  "about": "Charges cut the ring and pushers move the stage away.",
+  "kind": "Coupler",
+  "model": "rozdzielacz-70",
+  "length": 0.7,
+  "radius": 3.5,
+  "mass": 705,
+  "decouples": true
+}

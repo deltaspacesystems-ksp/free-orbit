@@ -138,7 +138,7 @@ sealed class ModProgram
         return entries.Length > 0
             ? entries
             : throw new InvalidDataException(
-                "w code/ nie ma klasy dziedziczącej z FreeOrbit.Mod");
+                "code/ has no class derived from FreeOrbit.Mod");
     }
 
     IEnumerable<ModType> TypesOf(ModModule module) => module.Reader
@@ -183,7 +183,7 @@ sealed class ModProgram
 
     ModType Remember(string key, ModType type) => types.Count < MostTypes
         ? types[key] = type
-        : throw new ModStoppedException("mod ma za dużo typów");
+        : throw new ModStoppedException("the mod has too many types");
 
     /// <summary>Typ z pliku z podstawionymi parametrami.</summary>
     public ModType Type(
@@ -387,13 +387,13 @@ sealed class ModProgram
     {
         if (module < 0 || module >= modules.Count || row < 1
             || row > modules[module].Reader.TypeDefinitions.Count)
-            throw new InvalidDataException("zapis ma nieznany typ moda");
+            throw new InvalidDataException("the save has an unknown mod type");
         TypeDefinitionHandle handle =
             System.Reflection.Metadata.Ecma335.MetadataTokens
                 .TypeDefinitionHandle(row);
         return modules[module].Reader.GetTypeDefinition(handle)
             .GetGenericParameters().Count == arguments.Length
             ? Type(modules[module], handle, arguments)
-            : throw new InvalidDataException("zapis ma zły typ moda");
+            : throw new InvalidDataException("the save has a bad mod type");
     }
 }

@@ -31,6 +31,13 @@ sealed class Hull
             Place + Turning.Rotate(Rotation, spot);
     }
 
+    /// <summary>Wypuszczone koło podwozia.</summary>
+    /// <param name="Axle">Oś w układzie statku, m.</param>
+    /// <param name="Radius">Promień, m.</param>
+    /// <param name="Steers">Czy skręca.</param>
+    public readonly record struct Wheel(
+        Vector3D Axle, double Radius, bool Steers);
+
     // Na każdym skrajnym punkcie siedzi mała kula, m.
     const double TipRadius = 0.1;
 
@@ -49,6 +56,7 @@ sealed class Hull
         var balls = new List<Ball>();
         var tips = new List<Ball>();
         var shells = new List<Shell>();
+        var wheels = new List<Wheel>();
         foreach (PlacedPart part in rocket.Placed)
         {
             // Czasza spadochronu jest miękka, nie da się na niej stanąć.
@@ -60,6 +68,14 @@ sealed class Hull
                 model, Vector3D.From(part.Place), part.Rotation);
             Vector3D Placed(Vector3D p) => shell.ToShip(p);
             shells.Add(shell);
+            // Podwozie po przełączeniu jest schowane.
+            if (part.Type.Wheel is { } wheel && !open(part))
+            {
+                wheels.Add(new(
+                    Placed(new(0, wheel[0], wheel[1])), wheel[2],
+                    part.Type.Steers));
+                continue;
+            }
             corners.AddRange(model.Extremes.Select(Placed));
             double half = (model.Low.Y + model.High.Y) / 2.0;
             tips.AddRange(model.Extremes.Select(p => Tip(p, half))
@@ -75,9 +91,13 @@ sealed class Hull
             (Points.Max(p => p.Y) + Points.Min(p => p.Y)) / 2;
         Balls = [.. balls, .. Points.Select(p => Tip(p, middle))];
         Shells = [.. shells];
+        Wheels = [.. wheels];
         Feelers = [.. balls, .. tips];
         if (shells.Count == 0) Feelers = Balls;
-        Reach = Points.Max(point => point.Length);
+        Reach = Math.Max(
+            Points.Max(point => point.Length),
+            wheels.Select(wheel => wheel.Axle.Length + wheel.Radius)
+                .DefaultIfEmpty(0).Max());
         Lowest = Points.Min(point => point.Y);
     }
 
@@ -89,6 +109,9 @@ sealed class Hull
 
     /// <summary>Siatki wszystkich części.</summary>
     public Shell[] Shells { get; }
+
+    /// <summary>Koła, na których stoi i jedzie.</summary>
+    public Wheel[] Wheels { get; }
 
     /// <summary>Kule, którymi statek dotyka siatek innego: wypełnienie
     /// części i ich skraje.</summary>

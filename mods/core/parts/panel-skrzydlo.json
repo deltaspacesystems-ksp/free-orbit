@@ -1,0 +1,9 @@
+{
+  "name": "Seagull Solar Array",
+  "about": "Three rigid panels on one arm, for probes.",
+  "kind": "Solar",
+  "model": "panel-skrzydlo",
+  "mass": 24,
+  "power": 1050,
+  "openModel": "panel-skrzydlo-otwarte"
+}

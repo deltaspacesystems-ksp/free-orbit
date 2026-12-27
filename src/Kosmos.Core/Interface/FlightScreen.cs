@@ -35,8 +35,8 @@ sealed class FlightScreen(
         string Label, string Value, string Note = "", bool Alarm = false);
 
     string StartHint => ui.ByTouch
-        ? "Suwak po prawej odpala silnik, drążek steruje"
-        : "Z odpala silnik, W A S D steruje";
+        ? "The slider on the right fires the engine, the stick steers"
+        : "Z fires the engine, W A S D steers";
 
     readonly NavigationBall ball = new(ui);
 
@@ -57,21 +57,21 @@ sealed class FlightScreen(
 
         const float edge = 12;
         arranger.Enter(
-            "Czas", new(Margin - edge, Margin - edge, 212, 34));
+            "Time", new(Margin - edge, Margin - edge, 212, 34));
         DrawTime(flight);
         DrawModRows(flight, DrawPlayers(flight));
 
         var row = new Area(
             Margin - edge, ui.Height - Margin - 48, RowWidth, RowHeight);
-        arranger.Enter("Orbita", row);
+        arranger.Enter("Orbit", row);
         DrawRow(DescribeOrbit(flight), Margin, Column, Align.Left);
 
         arranger.Enter(
-            "Stan rakiety", row with { X = ui.Width - row.Right });
+            "Vessel", row with { X = ui.Width - row.Right });
         DrawRow(
             DescribeState(craft), ui.Width - Margin, -Column, Align.Right);
 
-        arranger.Enter("Kula", new(
+        arranger.Enter("Navball", new(
             (ui.Width - BallWidth) / 2, BallCenter.Y - DialRadius - 4,
             BallWidth, 2 * DialRadius + 8));
         throttle = DrawBall(flight, throttle);
@@ -140,23 +140,23 @@ sealed class FlightScreen(
         var pause = new Area(
             ui.Width - Margin - width + 12, Margin - 6, width, 24);
         Area map = pause with { X = pause.X - width - 4 };
-        if (ui.Button(map, "Mapa", Tone.Toggle, flight.MapOpen))
+        if (ui.Button(map, "Map", Tone.Toggle, flight.MapOpen))
             act(Command.Map);
-        if (ui.Button(pause, "Pauza", Tone.Toggle)) act(Command.Pause);
+        if (ui.Button(pause, "Pause", Tone.Toggle)) act(Command.Pause);
     }
 
     void DrawMessage(Craft craft)
     {
         if (craft.Crashed) return;
         (string text, Vector4 color) = Overheating(craft)
-            ? ("Poszycie się przegrzewa, ustaw się bokiem", Palette.Signal)
+            ? ("The hull is overheating, turn broadside", Palette.Signal)
             : !craft.Powered
-                ? ("Nie ma prądu: stery i silnik nie działają",
+                ? ("No power: controls and engine are dead",
                     Palette.Signal)
             : LowCharge(craft)
                 ? (craft.Rocket.HasPanels
-                    ? "Kończy się prąd, rozłóż panele i ustaw je do słońca"
-                    : "Kończy się prąd", Palette.Signal)
+                    ? "Power is low, deploy the panels and face the sun"
+                    : "Power is low", Palette.Signal)
             : craft.Landed && !craft.Burning
                 ? (StartHint, Palette.Light)
                 : ("", default);
@@ -199,19 +199,19 @@ sealed class FlightScreen(
         double radius = craft.Body.Radius;
         if (orbit.Closed)
             yield return new(
-                "Apocentrum", Readout.Distance(orbit.Apoapsis - radius),
-                $"za {Readout.Duration(orbit.TimeToApoapsis)}");
+                "Apoapsis", Readout.Distance(orbit.Apoapsis - radius),
+                $"in {Readout.Duration(orbit.TimeToApoapsis)}");
         // Perycentrum głęboko pod ziemią to po prostu lot, który spadnie.
         if (orbit.Periapsis > 0.95 * radius)
             yield return new(
-                "Perycentrum", Readout.Distance(orbit.Periapsis - radius));
+                "Periapsis", Readout.Distance(orbit.Periapsis - radius));
         if (flight.Path.Closest is { } passing)
             yield return new(
                 flight.World.System.Bodies[passing.Body].Name,
                 passing.Altitude > 0
                     ? Readout.Distance(passing.Altitude)
-                    : "uderzenie",
-                $"za {Readout.Duration(passing.SecondsAhead)}");
+                    : "impact",
+                $"in {Readout.Duration(passing.SecondsAhead)}");
     }
 
     // Od prawej krawędzi do środka.
@@ -219,24 +219,24 @@ sealed class FlightScreen(
     {
         if (craft.Rocket.FuelMass > 0)
             yield return new(
-                "Paliwo", $"{FuelLeft(craft) * 100:F0}%",
+                "Fuel", $"{FuelLeft(craft) * 100:F0}%",
                 $"{craft.DeltaV:F0} m/s", FuelLeft(craft) < 0.1);
         if (craft.Rocket.Battery.Capacity > 0 && craft.Grid is var grid)
             yield return new(
-                "Prąd", $"{craft.ChargeShare * 100:F0}%",
+                "Power", $"{craft.ChargeShare * 100:F0}%",
                 $"{grid.Volts:F1} V, {-grid.Amps:+0.0;−0.0;0} A",
                 !craft.Powered || LowCharge(craft));
         if (craft.Flying)
             yield return new(
-                "Przeciążenie", $"{craft.Load:F1} g", "",
+                "G-force", $"{craft.Load:F1} g", "",
                 craft.Load > HeavyLoad);
         if (craft.SkinTemperature > Warm)
             yield return new(
-                "Poszycie", $"{craft.SkinTemperature:F0} K", "",
+                "Hull", $"{craft.SkinTemperature:F0} K", "",
                 Overheating(craft));
         else if (craft.DynamicPressure > 100)
             yield return new(
-                "Opór", $"{craft.DynamicPressure / 1000:F1} kPa",
+                "Drag", $"{craft.DynamicPressure / 1000:F1} kPa",
                 $"Mach {craft.Mach:F1}");
     }
 
@@ -257,7 +257,7 @@ sealed class FlightScreen(
             center, DialRadius, 1, fuel,
             fuel < 0.1 ? Palette.Signal : Palette.Light);
         DrawHolds(craft, center);
-        DrawSpeed(craft, center, $"kurs {course}   nos {pitch}");
+        DrawSpeed(craft, center, $"hdg {course}   pitch {pitch}");
         DrawHeight(craft, center);
         return throttle;
     }
@@ -266,9 +266,9 @@ sealed class FlightScreen(
     {
         float right = center.X - DialRadius - 52, top = center.Y - 32;
         ui.Text(
-            !craft.NearGround ? "Prędkość"
-                : craft.Body.Gas != null ? "Względem chmur"
-                : "Względem gruntu", right, top,
+            !craft.NearGround ? "Speed"
+                : craft.Body.Gas != null ? "Relative to clouds"
+                : "Relative to ground", right, top,
             SmallText, Palette.Muted, Align.Right);
         ui.Text(
             Readout.Speed(craft.Heading.Length), right, top + 15, BigText,
@@ -283,8 +283,8 @@ sealed class FlightScreen(
     {
         float left = center.X + DialRadius + 24, top = center.Y - 32;
         ui.Text(
-            craft.Body.Gas != null ? "Nad poziomem 1 bara"
-                : craft.NearGround ? "Nad gruntem" : "Nad poziomem morza",
+            craft.Body.Gas != null ? "Above the 1 bar level"
+                : craft.NearGround ? "Above ground" : "Above sea level",
             left, top, SmallText, Palette.Muted);
         ui.Text(
             Readout.Distance(
@@ -303,12 +303,12 @@ sealed class FlightScreen(
         var top = new Area(
             center.X - DialRadius - 14 - size, center.Y - step - size / 2,
             size, size);
-        Hold(craft, top, Icons.Prograde, "przód, 1",
+        Hold(craft, top, Icons.Prograde, "prograde, 1",
             Attitude.Prograde, Command.Prograde);
         Hold(craft, top with { Y = top.Y + step }, Icons.Retrograde,
-            "tył, 2", Attitude.Retrograde, Command.Retrograde);
+            "retrograde, 2", Attitude.Retrograde, Command.Retrograde);
         Hold(craft, top with { Y = top.Y + 2 * step }, Icons.Vertical,
-            "pion, 3", Attitude.Vertical, Command.Vertical);
+            "vertical, 3", Attitude.Vertical, Command.Vertical);
     }
 
     // Sam znak; jego nazwa i klawisz pokazują się pod wskaźnikiem.

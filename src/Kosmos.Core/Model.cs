@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.IO.Compression;
 using System.Numerics;
 using System.Runtime.InteropServices;
 
@@ -14,17 +15,25 @@ public sealed class Model
     internal const int VertexSize = 32;
 
     const uint Magic = 0x4C444D4B;      // "KMDL"
-    const uint Version = 1;
+    const uint Version = 2;
     const int HeaderSize = 16;
+
+    // Punkty są w pliku co 1/8192 m, a miejsca na powierzchni co 1/4096 m.
+    const float PointStep = 1f / 8192, PlaceStep = 1f / 4096;
     const int MaxVertices = 2_000_000, MaxIndices = 6_000_000;
+    const int MaxFile = 64 << 20;
     const float Farthest = 5000;        // m od początku układu
 
     readonly Lazy<MeshTree> tree;
     readonly Lazy<Vector3D[]> extremes;
+    readonly byte[]? packed;            // null = siatka powstała w grze
+    (byte[] Vertices, uint[] Indices)? mesh;
 
-    Model(byte[] vertices, uint[] indices)
+    Model(byte[] vertices, uint[] indices, byte[]? packed = null)
     {
-        (Vertices, Indices) = (vertices, indices);
+        this.packed = packed;
+        mesh = (vertices, indices);
+        (VertexBytes, IndexCount) = (vertices.Length, indices.Length);
         Low = new(float.MaxValue);
         High = new(float.MinValue);
         for (int i = 0; i < Count; i++)
@@ -53,10 +62,79 @@ public sealed class Model
         };
 
     /// <summary>Wierzchołki gotowe dla karty.</summary>
-    internal byte[] Vertices { get; }
+    internal byte[] Vertices => Mesh.Vertices;
 
     /// <summary>Trójkąty, po trzy numery wierzchołków.</summary>
-    internal uint[] Indices { get; }
+    internal uint[] Indices => Mesh.Indices;
+
+    /// <summary>Długość <see cref="Vertices"/>, bez rozpakowania.</summary>
+    internal int VertexBytes { get; }
+
+    /// <summary>Długość <see cref="Indices"/>, bez rozpakowania.</summary>
+    internal int IndexCount { get; }
+
+    // Setki modeli rozpakowanych naraz nie zmieszczą się w telefonie.
+    (byte[] Vertices, uint[] Indices) Mesh =>
+        mesh ??= Unpack(packed!, VertexBytes / VertexSize, IndexCount);
+
+    /// <summary>Zwalnia siatkę; wróci z postaci spakowanej, gdy znów
+    /// będzie potrzebna.</summary>
+    internal void Forget()
+    {
+        if (packed != null) mesh = null;
+    }
+
+    /// <summary>
+    /// Trójkąty dla oglądających z daleka: drobiazgi mniejsze niż oczko
+    /// siatki zlewają się w jeden punkt albo znikają.
+    /// </summary>
+    /// <param name="cell">Oczko, m.</param>
+    internal uint[] Coarser(float cell)
+    {
+        ReadOnlySpan<uint> words =
+            MemoryMarshal.Cast<byte, uint>(Vertices.AsSpan());
+        uint[] indices = Indices;
+        var points = new Vector3[Count];
+        for (int i = 0; i < points.Length; i++)
+            points[i] = MemoryMarshal.Read<Vector3>(
+                Vertices.AsSpan(i * VertexSize));
+
+        // Cienkie pręty kratownic mają długie krawędzie; zlane w poprzek
+        // zniknęłyby całe, więc zostają, jakie są.
+        float longest = 4 * cell * (4 * cell);
+        var kept = new bool[points.Length];
+        for (int i = 0; i < indices.Length; i++)
+        {
+            uint one = indices[i];
+            uint two = indices[i % 3 == 2 ? i - 2 : i + 1];
+            if (Vector3.DistanceSquared(points[one], points[two]) > longest)
+                kept[one] = kept[two] = true;
+        }
+
+        var merged = new uint[points.Length];
+        var found = new Dictionary<(int, int, int, uint), uint>();
+        for (int i = 0; i < points.Length; i++)
+        {
+            merged[i] = (uint)i;
+            if (kept[i]) continue;
+            Vector3 at = points[i] / cell;
+            // Najstarsze bity normalnej osobno trzymają obie strony blachy.
+            uint side = words[i * (VertexSize / 4) + 3] & 0xC000C000;
+            var key = (
+                (int)MathF.Floor(at.X), (int)MathF.Floor(at.Y),
+                (int)MathF.Floor(at.Z), side);
+            if (!found.TryAdd(key, (uint)i)) merged[i] = found[key];
+        }
+
+        var result = new List<uint>(indices.Length / 4);
+        for (int i = 0; i < indices.Length; i += 3)
+        {
+            uint a = merged[indices[i]], b = merged[indices[i + 1]],
+                c = merged[indices[i + 2]];
+            if (a != b && b != c && c != a) result.AddRange([a, b, c]);
+        }
+        return [.. result];
+    }
 
     /// <summary>Drzewo trójkątów do zderzeń, liczone za pierwszym razem.
     /// </summary>
@@ -101,7 +179,7 @@ public sealed class Model
     /// <summary>Promień kuli wokół środka, która go obejmuje, m.</summary>
     public float Radius => Vector3.Distance(Low, High) / 2;
 
-    int Count => Vertices.Length / VertexSize;
+    int Count => VertexBytes / VertexSize;
 
     Vector3 Point(int number) => MemoryMarshal.Read<Vector3>(
         Vertices.AsSpan(number * VertexSize));
@@ -112,9 +190,7 @@ public sealed class Model
     public static Model Load(string path)
     {
         long length = new FileInfo(path).Length;
-        long limit =
-            HeaderSize + (long)MaxVertices * VertexSize + MaxIndices * 4L;
-        Require(length >= HeaderSize && length <= limit, path);
+        Require(length is >= HeaderSize and <= MaxFile, path);
         byte[] file = File.ReadAllBytes(path);
         uint Header(int number) => BinaryPrimitives.ReadUInt32LittleEndian(
             file.AsSpan(4 * number));
@@ -122,27 +198,69 @@ public sealed class Model
         Require(
             Header(0) == Magic && Header(1) == Version
             && vertices is > 0 and <= MaxVertices
-            && indices is > 0 and <= MaxIndices && indices % 3 == 0
-            && file.Length == HeaderSize + vertices * VertexSize
-                + indices * 4L,
+            && indices is > 0 and <= MaxIndices && indices % 3 == 0,
             path);
 
-        int end = HeaderSize + (int)vertices * VertexSize;
-        var model = new Model(
-            file[HeaderSize..end],
-            MemoryMarshal.Cast<byte, uint>(file.AsSpan(end)).ToArray());
-        // Karta nie sprawdza numerów, więc zły czytałby cudzą pamięć.
-        Require(Array.TrueForAll(model.Indices, i => i < vertices), path);
-        for (int i = 0; i < vertices; i++)
+        byte[] packed = file[HeaderSize..];
+        (byte[] Vertices, uint[] Indices) mesh;
+        try
         {
-            Vector3 reach = Vector3.Abs(model.Point(i));
-            // Warunek jest pozytywny, żeby NaN też odpadał.
-            Require(
-                reach.X <= Farthest && reach.Y <= Farthest
-                    && reach.Z <= Farthest,
-                path);
+            mesh = Unpack(packed, (int)vertices, (int)indices);
         }
+        catch (Exception e) when (e is IOException or InvalidDataException)
+        {
+            throw Broken(path);
+        }
+        // Karta nie sprawdza numerów, więc zły czytałby cudzą pamięć.
+        Require(Array.TrueForAll(mesh.Indices, i => i < vertices), path);
+        var model = new Model(mesh.Vertices, mesh.Indices, packed);
+        Vector3 reach = Vector3.Max(
+            Vector3.Abs(model.Low), Vector3.Abs(model.High));
+        Require(
+            reach.X <= Farthest && reach.Y <= Farthest
+                && reach.Z <= Farthest,
+            path);
+        model.Forget();
         return model;
+    }
+
+    // Każda kolumna liczb to różnice od poprzedniego wiersza, a jej bajty
+    // leżą osobno: najpierw wszystkie najmłodsze. Tak pakują się 12 razy
+    // lepiej niż wprost.
+    static (byte[] Vertices, uint[] Indices) Unpack(
+        byte[] packed, int vertices, int indices)
+    {
+        using var stream = new ZLibStream(
+            new MemoryStream(packed), CompressionMode.Decompress);
+        var plain = new byte[vertices * VertexSize + indices * 4];
+        stream.ReadExactly(plain);
+        int at = 0;
+        int[] Column(int count)
+        {
+            var result = new int[count];
+            for (int i = 0, value = 0; i < count; i++)
+                result[i] = value += plain[at + i]
+                    | plain[at + count + i] << 8
+                    | plain[at + 2 * count + i] << 16
+                    | plain[at + 3 * count + i] << 24;
+            at += 4 * count;
+            return result;
+        }
+
+        var points = new byte[vertices * VertexSize];
+        Span<uint> words = MemoryMarshal.Cast<byte, uint>(points.AsSpan());
+        for (int word = 0; word < VertexSize / 4; word++)
+        {
+            // 0-2 punkt, 3 normalna, 4-5 miejsce, 6 barwa, 7 materiał.
+            float step = word < 3 ? PointStep : word is 4 or 5 ? PlaceStep
+                : 0;
+            int[] column = Column(vertices);
+            for (int i = 0; i < vertices; i++)
+                words[i * (VertexSize / 4) + word] = step > 0
+                    ? BitConverter.SingleToUInt32Bits(column[i] * step)
+                    : (uint)column[i];
+        }
+        return (points, Array.ConvertAll(Column(indices), i => (uint)i));
     }
 
     /// <summary>Gdzie promień pierwszy raz trafia w model.</summary>
@@ -179,8 +297,9 @@ public sealed class Model
 
     static void Require(bool condition, string path)
     {
-        if (!condition)
-            throw new InvalidDataException(
-                $"models/{Path.GetFileName(path)}: zepsuty plik modelu");
+        if (!condition) throw Broken(path);
     }
+
+    static InvalidDataException Broken(string path) => new(
+        $"models/{Path.GetFileName(path)}: broken model file");
 }

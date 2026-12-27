@@ -386,7 +386,7 @@ public sealed unsafe partial class Renderer : IDisposable
     {
         if (sizeof(T) > limit)
             throw new ArgumentException(
-                $"{typeof(T).Name} ma {sizeof(T)} B, limit to {limit}");
+                $"{typeof(T).Name} has {sizeof(T)} B, the limit is {limit}");
     }
 
     /// <summary>Kończy klatkę i pokazuje ją na ekranie.</summary>
@@ -464,6 +464,6 @@ public sealed unsafe partial class Renderer : IDisposable
     {
         if (result != Result.Success)
             throw new InvalidOperationException(
-                $"Vulkan: błąd {result} w {call}");
+                $"Vulkan: error {result} in {call}");
     }
 }

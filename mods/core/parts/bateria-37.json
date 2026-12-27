@@ -1,0 +1,10 @@
+{
+  "name": "Battery Ring 3.7 m",
+  "about": "A thin section packed with lithium cells.",
+  "kind": "Battery",
+  "model": "bateria-37",
+  "length": 0.4,
+  "radius": 1.85,
+  "mass": 900,
+  "charge": 711000
+}

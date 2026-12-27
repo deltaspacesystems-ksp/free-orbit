@@ -1,0 +1,12 @@
+{
+  "name": "Nightingale Reactor",
+  "about": "Splits uranium and glows through its radiators. Power for years.",
+  "kind": "Battery",
+  "model": "reaktor",
+  "length": 2.4,
+  "radius": 1.0,
+  "mass": 2900,
+  "power": 40000,
+  "charge": 20000,
+  "heatLimit": 1900
+}

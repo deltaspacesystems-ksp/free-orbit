@@ -50,7 +50,7 @@ sealed unsafe class WaveSpeaker : ISpeaker
             &opened, DefaultDevice, &format,
             finished.SafeWaitHandle.DangerousGetHandle(), 0,
             SignalsEvent) != 0)
-            throw new IOException("Nie ma głośnika.");
+            throw new IOException("No speaker.");
         device = opened;
         const uint bytes = Track.Hop * 4;
         headers = (Header*)NativeMemory.AllocZeroed(
@@ -70,12 +70,12 @@ sealed unsafe class WaveSpeaker : ISpeaker
         turn = (turn + 1) % Buffers;
         while ((Volatile.Read(ref header->flags) & Done) == 0)
             if (!finished.WaitOne(Wait))
-                throw new IOException("Głośnik przestał grać.");
+                throw new IOException("The speaker stopped playing.");
         samples.CopyTo(new(header->data, Track.Hop * 2));
         header->length = (uint)samples.Length * sizeof(short);
         header->flags &= ~Done;
         if (waveOutWrite(device, header, sizeof(Header)) != 0)
-            throw new IOException("Głośnik zniknął.");
+            throw new IOException("The speaker is gone.");
     }
 
     public void Dispose()

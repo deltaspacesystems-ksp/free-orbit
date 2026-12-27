@@ -1,6 +1,6 @@
 {
-  "name": "Kadłub samolotu 1,7 m",
-  "about": "Kadłub z paliwem i mocowaniem skrzydeł.",
+  "name": "Rocketplane Fuselage 1.7 m",
+  "about": "Fuselage full of propellant, with wing mounts.",
   "kind": "Tank",
   "model": "zbiornik-jaskolka",
   "length": 7.2,

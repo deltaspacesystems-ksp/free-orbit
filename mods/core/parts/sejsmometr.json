@@ -1,0 +1,8 @@
+{
+  "name": "Seismometer",
+  "about": "Feels footsteps a kilometre away and quakes from the far side.",
+  "kind": "Science",
+  "model": "sejsmometr",
+  "mass": 18,
+  "power": -6
+}

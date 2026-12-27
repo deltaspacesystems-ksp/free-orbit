@@ -1,8 +1,18 @@
 {
-  "name": "Statecznik",
-  "about": "Ustawia rakietę nosem w stronę lotu.",
+  "name": "Tail Fin",
+  "about": "Keeps the nose forward and steers with its trailing edge.",
   "kind": "Wing",
   "model": "statecznik",
   "mass": 45,
-  "finSpan": 1.1
+  "wingArea": 1.59,
+  "finSpan": 1.1,
+  "liftAt": [
+    1.14,
+    0.48
+  ],
+  "flap": 0.25,
+  "hinge": [
+    0.5,
+    -0.25
+  ]
 }

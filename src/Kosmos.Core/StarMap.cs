@@ -44,7 +44,7 @@ public sealed class StarMap
             || BinaryPrimitives.ReadUInt16LittleEndian(header[8..])
                 != ImageSize)
             throw new InvalidDataException(
-                $"sky/{Path.GetFileName(path)}: to nie jest mapa nieba");
+                $"sky/{Path.GetFileName(path)}: this is not a sky map");
     }
 
     /// <summary>Czyta gwiazdy i obraz, gotowe dla karty.</summary>
@@ -67,7 +67,7 @@ public sealed class StarMap
         catch (EndOfStreamException)
         {
             throw new InvalidDataException(
-                $"sky/{Path.GetFileName(path)}: ucięty plik");
+                $"sky/{Path.GetFileName(path)}: truncated file");
         }
         return (stars, image);
     }

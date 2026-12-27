@@ -1,0 +1,14 @@
+{
+  "name": "Canard",
+  "about": "A small foreplane. Lifts the nose instead of pushing down the tail.",
+  "kind": "Wing",
+  "model": "kaczka",
+  "mass": 42,
+  "wingArea": 1.07,
+  "finSpan": 1.3,
+  "flap": 1,
+  "liftAt": [
+    -0.32,
+    0.53
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Harpy Afterburning Turbojet",
+  "about": "An afterburner the size of a bus, for the heavy and the fast.",
+  "kind": "Engine",
+  "model": "silnik-harpia",
+  "length": 6.5,
+  "radius": 1.85,
+  "exit": 0.95,
+  "mass": 7200,
+  "thrust": 560000,
+  "isp": 2500,
+  "topMach": 3.0,
+  "flame": "Kerosene",
+  "gimbal": 6
+}

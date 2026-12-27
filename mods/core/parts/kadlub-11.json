@@ -1,0 +1,10 @@
+{
+  "name": "Fuel Fuselage 1.1 m",
+  "about": "Kerosene in the fuselage. Wings go on the sides.",
+  "kind": "Tank",
+  "model": "kadlub-11",
+  "length": 2.4,
+  "radius": 0.55,
+  "mass": 265,
+  "fuel": 1280
+}

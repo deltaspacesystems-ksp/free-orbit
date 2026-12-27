@@ -1,0 +1,8 @@
+{
+  "name": "Mapping Camera",
+  "about": "A lens that can spot a car from orbit.",
+  "kind": "Science",
+  "model": "kamera",
+  "mass": 65,
+  "power": -60
+}

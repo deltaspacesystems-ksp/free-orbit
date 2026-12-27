@@ -1,5 +1,5 @@
 {
-  "name": "Lutecja",
+  "name": "Lutetia",
   "radius": 49000.0,
   "surfaceGravity": 0.0472303206997,
   "orbit": {
@@ -22,7 +22,7 @@
   "color": "#7B7267",
   "launchSites": [
     {
-      "name": "Orbita: Lutecja",
+      "name": "Lutetia orbit",
       "latitude": 0, "longitude": 0, "orbit": 39000
     }
   ]

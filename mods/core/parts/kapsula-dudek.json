@@ -1,0 +1,14 @@
+{
+  "name": "Hoopoe Capsule",
+  "about": "For two, heat shield included.",
+  "kind": "Capsule",
+  "model": "kapsula-dudek",
+  "length": 2.5,
+  "radius": 1.3,
+  "mass": 2900,
+  "jet": 200,
+  "monopropellant": 70,
+  "charge": 20000,
+  "power": -220,
+  "heatLimit": 2400
+}

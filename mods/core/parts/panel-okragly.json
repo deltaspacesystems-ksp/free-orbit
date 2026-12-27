@@ -1,0 +1,9 @@
+{
+  "name": "Peacock Solar Array",
+  "about": "Opens into a circle like a fan.",
+  "kind": "Solar",
+  "model": "panel-okragly",
+  "mass": 48,
+  "power": 3300,
+  "openModel": "panel-okragly-otwarty"
+}

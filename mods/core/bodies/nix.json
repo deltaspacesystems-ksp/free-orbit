@@ -22,7 +22,7 @@
   "color": "#B3AFAA",
   "launchSites": [
     {
-      "name": "Orbita: Nix",
+      "name": "Nix orbit",
       "latitude": 0, "longitude": 0, "orbit": 17000
     }
   ]

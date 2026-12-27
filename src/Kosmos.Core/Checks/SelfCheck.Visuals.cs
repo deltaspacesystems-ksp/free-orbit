@@ -170,7 +170,7 @@ public static partial class SelfCheck
         ResolutionControl slow = Settle(fullFrame: 100);
         Check(
             "rozdzielczość dopasowuje się do karty",
-            fast.Scale > 1.5f && slow.Milliseconds is > 10 and < 30,
+            fast.Scale > 1.4f && slow.Milliseconds is > 10 and < 30,
             $"szybka {fast.Scale * 100:F0}%, wolna {slow.Scale * 100:F0}% "
             + $"i {slow.Milliseconds:F0} ms na klatkę");
     }

@@ -1,0 +1,18 @@
+{
+  "name": "Swept Wing",
+  "about": "The sweep delays the drag near the speed of sound.",
+  "kind": "Wing",
+  "model": "skrzydlo-skosne",
+  "mass": 420,
+  "wingArea": 11.44,
+  "finSpan": 5.2,
+  "liftAt": [
+    0.92,
+    2.21
+  ],
+  "flap": 0.25,
+  "hinge": [
+    0.8,
+    -0.4808
+  ]
+}

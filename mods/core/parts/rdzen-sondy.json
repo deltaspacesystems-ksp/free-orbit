@@ -1,11 +1,13 @@
 {
-  "name": "Rdzeń sondy Wróbel",
-  "about": "Komputer z autopilotem w ośmiokątnym pudle pod złotą folią.",
+  "name": "Sparrow Probe Core",
+  "about": "An autopilot in an octagonal box wrapped in gold foil.",
   "kind": "Probe",
   "model": "rdzen-sondy",
   "length": 0.62,
   "radius": 0.62,
   "mass": 160,
+  "jet": 5,
+  "monopropellant": 20,
   "charge": 3600,
   "power": -35
 }

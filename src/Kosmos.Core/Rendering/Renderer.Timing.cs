@@ -11,7 +11,7 @@ public sealed unsafe partial class Renderer
 
     // Etapy klatki w kolejności rysowania; po każdym stoi znacznik czasu.
     static readonly string[] Stages =
-        ["cień", "chmury", "wygładz.", "modele", "scena", "reszta"];
+        ["shadow", "clouds", "smooth", "models", "scene", "rest"];
 
     readonly float[] stageTimes = new float[Stages.Length];
     uint timersUsed;

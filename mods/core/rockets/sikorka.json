@@ -1,0 +1,14 @@
+{
+  "name": "Titmouse",
+  "about": "A small jet trainer. Take off from the runway at about 70 m/s.",
+  "parts": [
+    { "part": "silnik-osa" },
+    { "part": "kadlub-11" },
+    { "part": "skrzydlo-male", "mirror": true, "ring": 0.5, "up": 0.35, "turn": 90 },
+    { "part": "ster-wysokosci-maly", "mirror": true, "ring": 0.5, "up": -1.5, "turn": 90 },
+    { "part": "statecznik-pionowy-maly", "ring": 0.5, "up": -1.8, "turn": 180 },
+    { "part": "podwozie-lekkie", "mirror": true, "ring": 0.5, "up": 0.9, "turn": 40, "spin": -25 },
+    { "part": "podwozie-lekkie-przednie", "ring": 0.5, "up": 3.4 },
+    { "part": "kabina-11" }
+  ]
+}

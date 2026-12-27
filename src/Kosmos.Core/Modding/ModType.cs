@@ -275,7 +275,7 @@ sealed class ModType(
             if (found != null) return found;
         }
         return Program.OnBuiltIn(this, called) ?? (called.IsAbstract
-            ? throw new UnsupportedException($"{this}: brak {called}")
+            ? throw new UnsupportedException($"{this}: missing {called}")
             : called);
     }
 
@@ -322,4 +322,4 @@ readonly record struct Generics(ModType[] Type, ModType[] Method);
 
 /// <summary>Mod używa czegoś, czego interpreter nie ma.</summary>
 sealed class UnsupportedException(string what)
-    : Exception($"tego mod nie może użyć: {what}");
+    : Exception($"a mod cannot use this: {what}");

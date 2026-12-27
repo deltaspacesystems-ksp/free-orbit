@@ -16,6 +16,9 @@ static class Assembly
 
     const double StandardGravity = 9.80665;     // m/s²
 
+    // Rakieta z samym wyglądem ma dyszę wychylaną o 5 stopni.
+    const double PlainGimbal = 0.087;
+
     // Opór smukłej rakiety w stosunku do jej przekroju.
     const double DragCoefficient = 0.3;
 
@@ -35,27 +38,32 @@ static class Assembly
         rocket = rocket.Source ?? rocket;
         if (rocket.Parts.Length == 0)
         {
-            Require(rocket.Look != null, rocket, "brak \"parts\" i \"look\"");
-            return rocket;
+            Require(rocket.Look != null, rocket,
+            "\"parts\" and \"look\" are both missing");
+            return rocket with
+            {
+                Nozzles = [new(default, rocket.Thrust, PlainGimbal)],
+            };
         }
         PlacedPart[] parts = [.. Place(rocket, types)];
         Require(
             parts.Length <= MostParts, rocket,
-            $"za dużo części, limit to {MostParts}");
+            $"too many parts, the limit is {MostParts}");
         int stages = Math.Max(parts.Max(part => part.Stage), 1);
         Require(
             stages <= MostStages, rocket,
-            $"za dużo członów, limit to {MostStages}");
+            $"too many stages, the limit is {MostStages}");
         bool own = rocket.Look != null;
         Require(
             !own || stages == 1, rocket,
-            "\"look\" nie łączy się z członami, wystarczą \"parts\"");
+            "\"look\" does not mix with stages, \"parts\" are enough");
         if (own)
             return Finished(rocket with
             {
-                Placed  = parts,
-                Engines = EnginesAmong(parts),
-                Source  = rocket,
+                Placed         = parts,
+                Engines        = EnginesAmong(parts),
+                Monopropellant = parts.Sum(p => p.Type.Monopropellant),
+                Source         = rocket,
             });
 
         // Od ostatniego, bo każdy człon wskazuje ten po nim.
@@ -66,7 +74,7 @@ static class Assembly
             next = Stage(
                 rocket,
                 [.. parts.Where(p => p.Stage == 0 || p.Stage >= stage)],
-                part => part.Stage == stage || last && part.Stage == 0,
+                part => part.Fire <= stage,
                 next,
                 last ? [] : [.. Spent(rocket, parts, stage)]);
         }
@@ -78,36 +86,43 @@ static class Assembly
     {
         double top = 0, bottom = 0;
         int stage = 1, number = 0;
+        int stages = Math.Max(rocket.Parts.Max(p => p.Stage ?? 0), 1);
         foreach (PartEntry entry in rocket.Parts)
         {
             Require(
                 types.TryGetValue(
                     entry.Part.ToLowerInvariant(), out PartType? type),
-                rocket, $"nie ma części parts/{entry.Part}.json");
+                rocket, $"there is no part parts/{entry.Part}.json");
             Require(
                 entry.Copies is >= 0 and <= 32
                     && entry.Ring is >= 0 and <= 100
                     && Math.Abs(entry.Turn) <= 360
+                    && Math.Abs(entry.Spin) <= 360
                     && Math.Abs(entry.Up ?? 0) <= 500
                     && (entry.Limit ?? 1) is >= 0.05 and <= 1
-                    && (entry.Stage ?? 0) is >= 0 and <= MostStages,
-                rocket, $"zła wartość przy części {entry.Part}");
+                    && (entry.Stage ?? 0) is >= 0 and <= MostStages
+                    && (entry.Fire ?? 1) is >= 1 and <= MostStages,
+                rocket, $"bad value at part {entry.Part}");
             if (entry.Limit is { } limit)
                 type = type! with { Thrust = type.Thrust * limit };
             stage = entry.Stage ?? stage;
             double height = entry.Up is { } up ? bottom + up : top;
-            int copies = Math.Max(entry.Copies, 1);
+            int copies = entry.Mirror ? 2 : Math.Max(entry.Copies, 1);
             for (int i = 0; i < copies; i++)
             {
-                double angle = double.DegreesToRadians(entry.Turn)
-                    + Math.Tau * i / copies;
+                int side = entry.Mirror && i == 1 ? -1 : 1;
+                double angle = double.DegreesToRadians(entry.Turn) * side
+                    + (entry.Mirror ? 0 : Math.Tau * i / copies);
                 yield return new(
                     number++, entry.Part.ToLowerInvariant(), type!,
                     new(
                         (float)(Portable.Sin(angle) * entry.Ring),
                         (float)height,
                         (float)(Portable.Cos(angle) * entry.Ring)),
-                    (float)angle, stage);
+                    (float)(angle
+                        + double.DegreesToRadians(entry.Spin) * side),
+                    stage,
+                    entry.Fire ?? (stage == 0 ? stages : stage));
             }
             if (entry.Up == null)
                 (bottom, top) = (height, height + type!.Length);
@@ -159,7 +174,7 @@ static class Assembly
         PlacedPart[] body = [.. parts.Where(part => part.OnAxis)];
         if (body.Length == 0)
             body = [.. parts.Where(part => part.Type.Radius > 0)];
-        Require(body.Length > 0, rocket, "jeden z członów jest pusty");
+        Require(body.Length > 0, rocket, "one of the stages is empty");
         float floor = body.Min(part => part.Place.Y);
         parts =
         [
@@ -180,7 +195,7 @@ static class Assembly
         double length = body.Max(part => part.Top) - floor;
         double radius = parts.Max(part => part.Type.Radius);
         Require(
-            length > 0 && radius > 0, rocket, "brak części z kadłubem");
+            length > 0 && radius > 0, rocket, "there is no part with a hull");
         PlacedPart top = body.MaxBy(part => part.Top)!;
         PlacedPart[] tanks = [.. working.Where(part => part.Type.Fuel > 0)];
         double fuelBottom = tanks
@@ -189,6 +204,9 @@ static class Assembly
             .Select(part => part.Top)
             .DefaultIfEmpty(1).Max();
         double nose = Math.Clamp(top.Type.Length, 0.1, 0.5 * length);
+        // Reszta została obcięta przy następnym członie.
+        bool Stays(PlacedPart part) => Array.Exists(
+            next!.Placed, other => other.Number == part.Number);
         return Finished(new()
         {
             Name       = rocket.Name,
@@ -201,17 +219,23 @@ static class Assembly
             Source     = rocket,
             Floor      = floor,
             DryMass    = dry,
+            Monopropellant = parts.Sum(p => p.Type.Monopropellant),
             FuelMass   = fuel,
             Thrust     = thrust,
             Isp        = thrust > 0 ? thrust / flow : 1,
             DragArea   = DragCoefficient * Math.PI * radius * radius,
-            WingArea   = parts.Sum(part => part.Type.WingArea),
             HeatLimit  = parts.MinBy(part => part.Place.Y)!.Type.HeatLimit,
             DryCenter  = Math.Clamp(
                 parts.Sum(part => Weight(part)
                     * (part.Place.Y + part.Type.Length / 2)) / dry / length,
                 0.05, 0.95),
             Solid      = SolidAmong(working),
+            Air        = Together(working, type => type.TopMach > 0),
+            Kept       = next == null ? default : (
+                working.Where(part => Stays(part) && !part.Type.Solid)
+                    .Sum(part => part.Type.Fuel),
+                working.Where(part => Stays(part) && part.Type.Solid)
+                    .Sum(part => part.Type.Fuel)),
             FuelBottom = fuelBottom,
             FuelLength = fuelTop - fuelBottom,
             Look       = new()
@@ -228,35 +252,50 @@ static class Assembly
         });
     }
 
-    static Motor SolidAmong(PlacedPart[] working)
+    static Motor SolidAmong(PlacedPart[] working) =>
+        Together(working, type => type.Solid);
+
+    // Silniki jednego rodzaju jako jeden.
+    static Motor Together(PlacedPart[] working, Predicate<PartType> which)
     {
-        PartType[] solid =
+        PartType[] engines =
         [
-            .. working.Select(part => part.Type).Where(type => type.Solid),
+            .. working.Select(part => part.Type)
+                .Where(type => type.Thrust > 0 && which(type)),
         ];
-        double thrust = solid.Sum(type => type.Thrust);
-        return solid.Length == 0 ? default : new(
-            solid.Sum(type => type.Fuel), thrust,
+        double thrust = engines.Sum(type => type.Thrust);
+        return engines.Length == 0 ? default : new(
+            engines.Where(type => type.Solid).Sum(type => type.Fuel), thrust,
             StandardGravity * thrust
-                / solid.Sum(type => type.Thrust / type.Isp),
-            solid.Sum(type => type.Thrust * type.GimbalSine));
+                / engines.Sum(type => type.Thrust / type.Isp));
     }
 
-    static Rocket Finished(Rocket rocket) => Wired(Swivelled(rocket));
-
-    // Zbiera wychylenia wszystkich dysz w jedno.
-    static Rocket Swivelled(Rocket rocket)
+    static Rocket Finished(Rocket rocket)
     {
-        double Aside(PlacedPart engine) =>
-            engine.Type.Thrust * engine.Type.GimbalSine;
+        // Rakieta z podanym wyglądem ma swój ciąg, a silniki się nim dzielą.
         double all = rocket.Engines.Sum(engine => engine.Type.Thrust);
-        double aside = rocket.Engines.Sum(Aside);
-        return rocket with
+        double share = all > 0 ? rocket.Thrust / all : 0;
+        return Wired(rocket with
         {
-            GimbalShare  = all > 0 ? aside / all : 0,
-            GimbalHeight = aside > 0
-                ? rocket.Engines.Sum(e => Aside(e) * e.Place.Y) / aside : 0,
-        };
+            Nozzles  =
+            [
+                .. rocket.Engines.SelectMany(engine =>
+                    Nozzle.Of(engine, share)),
+            ],
+            Surfaces =
+            [
+                .. rocket.Placed.Where(part => part.Type.WingArea > 0)
+                    .Select(AirSurface.Of),
+            ],
+            Jets     =
+            [
+                .. rocket.Placed.Where(part => part.Type.Jet > 0)
+                    .SelectMany(JetBlock.Of),
+            ],
+            Wheels   = (
+                rocket.Placed.Sum(part => part.Type.WheelTorque),
+                rocket.Placed.Sum(part => part.Type.WheelMomentum)),
+        });
     }
 
     // Łączy części w jedną instalację elektryczną.

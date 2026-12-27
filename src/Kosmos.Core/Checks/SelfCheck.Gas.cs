@@ -13,7 +13,7 @@ public static partial class SelfCheck
     static void CheckOrbitStart(Content core)
     {
         var world = new World(core);
-        int jupiter = IndexOf(world.System, "Jowisz");
+        int jupiter = IndexOf(world.System, "Jupiter");
         Craft craft = world.Spawn("iskra", jupiter);
         double wanted = craft.Body.LaunchSites[0].Orbit;
         for (int i = 0; i < 100; i++) Fly(world, craft, default, 0);
@@ -30,7 +30,7 @@ public static partial class SelfCheck
     {
         var world = new World(core);
         Craft craft = world.Spawn(
-            "iskra", IndexOf(world.System, "Jowisz"));
+            "iskra", IndexOf(world.System, "Jupiter"));
         Body body = craft.Body;
         void PutAt(double altitude)
         {

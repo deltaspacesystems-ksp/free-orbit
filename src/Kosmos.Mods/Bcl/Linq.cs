@@ -47,7 +47,7 @@ sealed class Group<K, T>(K key) : IGrouping<K, T>
 
 public static class Enumerable
 {
-    static InvalidOperationException Empty => new("Pusta kolekcja");
+    static InvalidOperationException Empty => new("Empty collection");
 
     public static IEnumerable<int> Range(int start, int count)
     {

@@ -1,0 +1,7 @@
+{
+  "name": "Wing Pylon",
+  "about": "Holds an engine, a tank or cargo under a wing.",
+  "kind": "Structure",
+  "model": "pylon",
+  "mass": 70
+}

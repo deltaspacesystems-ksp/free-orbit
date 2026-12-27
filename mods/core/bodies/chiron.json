@@ -22,7 +22,7 @@
   "color": "#5C5C5B",
   "launchSites": [
     {
-      "name": "Orbita: Chiron",
+      "name": "Chiron orbit",
       "latitude": 0, "longitude": 0, "orbit": 85000
     }
   ]

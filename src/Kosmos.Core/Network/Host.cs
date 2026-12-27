@@ -286,7 +286,7 @@ sealed class Host : Session
                 seat.WantsCraft = true;
                 break;
             default:
-                throw new InvalidDataException("nieznana wiadomość");
+                throw new InvalidDataException("unknown message");
         }
     }
 

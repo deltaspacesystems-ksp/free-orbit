@@ -14,7 +14,60 @@ public static partial class SelfCheck
         CheckBuildings(core);
         CheckRocks(core);
         CheckShips(core);
+        foreach (string plane in (string[])["sikorka", "krogulec", "bielik"])
+            CheckTakeOff(core, plane);
     }
+
+    // Samolot rozpędza się po pasie na kołach, odrywa się i wznosi.
+    static void CheckTakeOff(Content core, string plane)
+    {
+        const double runway = 4500;     // m
+        var world = new World(core);
+        int earth = IndexOf(world.System, "Earth");
+        int site = Array.FindIndex(
+            world.System.Bodies[earth].LaunchSites, at => at.Runway != null);
+        Craft craft = world.Spawn(plane, earth, site);
+        for (int i = 0; i < 100; i++) Fly(world, craft, default, 0);
+        bool stands = craft is { Crashed: false }
+            && craft.SurfaceVelocity.Length < 0.1;
+        Vector3D course = craft.Nose, start = Spot();
+        Vector3D Spot() => craft.Body.AxesAt(world.Time)
+            .ToLocal(craft.Position);
+        double rolled = 0, lift = 0, height = craft.Height;
+        double level = craft.Height;
+        for (int i = 0; i < 90 / World.Tick && !craft.Crashed
+            && craft.Height < level + 300; i++)
+        {
+            Vector3D up = craft.Position.Unit;
+            Vector3D ahead = (course - up * Dot(course, up)).Unit;
+            double speed = craft.SurfaceVelocity.Length;
+            double climb = lift > 0 ? 0.17 : 0.12;
+            Vector3 steer = craft.SteerTo(ahead + up * climb);
+            // Przed prędkością oderwania tylko trzyma kierunek.
+            if (speed < RotateSpeed(craft)) steer.X = 0;
+            Vector3D wing = Turning.Rotate(
+                craft.Rotation, new(1, 0, 0));
+            steer.Y = (float)Math.Clamp(-2 * Dot(wing, up), -1, 1);
+            Fly(world, craft, steer, 1);
+            if (craft.Height < level + 2)
+                (rolled, lift) = ((Spot() - start).Length, 0);
+            else lift = Math.Max(lift, speed);
+        }
+        Check(
+            $"{craft.Rocket.Name} startuje z pasa",
+            stands && !craft.Crashed && craft.Height >= level + 300
+                && rolled is > 200 and < runway,
+            $"rozbieg {rolled:F0} m, wysokość {craft.Height:F0} m, "
+                + $"{craft.SurfaceVelocity.Length:F0} m/s, "
+                + $"stoi: {stands}");
+    }
+
+    // Przy niej skrzydła uniosą ciężar pod małym kątem natarcia, m/s.
+    static double RotateSpeed(Craft craft) => 1.05 * Math.Sqrt(
+        2 * craft.Mass * craft.Body.SurfaceGravity
+            / (1.2 * 0.9 * craft.Rocket.Surfaces.Sum(
+                surface => surface.Part.Type.WingArea
+                    * Math.Abs(surface.Normal.Z))));
 
     // Żadna rakieta nie może startować z wnętrza wieży.
     static void CheckPads(Content core)
@@ -26,15 +79,21 @@ public static partial class SelfCheck
             for (int site = 0;
                 site < world.System.Bodies[body].LaunchSites.Length; site++)
             {
-                if (world.System.Bodies[body].LaunchSites[site].Orbit > 0)
-                    continue;
+                LaunchSite start =
+                    world.System.Bodies[body].LaunchSites[site];
+                if (start.Orbit > 0) continue;
                 foreach (string rocket in core.Rockets.Keys)
                 {
                     Craft craft = world.Spawn(rocket, body, site);
                     count++;
+                    // Samolot należy na pas, na stole może się nie mieścić.
+                    if (start.Runway == null && craft.Hull.Wheels.Length > 1)
+                    {
+                        world.Remove(craft.Id);
+                        continue;
+                    }
                     stuck.AddRange(craft.TouchedSolids().Select(solid =>
-                        $"{rocket} na {world.System.Bodies[body]
-                            .LaunchSites[site].Name}: {solid}"));
+                        $"{rocket} na {start.Name}: {solid}"));
                     world.Remove(craft.Id);
                 }
             }
@@ -49,7 +108,7 @@ public static partial class SelfCheck
         out World world)
     {
         world = new World(core);
-        Craft craft = world.Spawn(rocket, IndexOf(world.System, "Księżyc"));
+        Craft craft = world.Spawn(rocket, IndexOf(world.System, "Moon"));
         Vector3D up = craft.Position.Unit, east = East(craft);
         craft.Place(
             craft.Reference, craft.Position + up * height,
@@ -96,7 +155,7 @@ public static partial class SelfCheck
     static void CheckBuildings(Content core)
     {
         var world = new World(core);
-        int earth = IndexOf(world.System, "Ziemia");
+        int earth = IndexOf(world.System, "Earth");
         Craft craft = world.Spawn("iskra", earth);
         Body body = craft.Body;
         StandingBuilding hall = new SiteGround(core)
@@ -141,7 +200,7 @@ public static partial class SelfCheck
     {
         var world = new World(core);
         Craft craft =
-            world.Spawn("iskra", IndexOf(world.System, "Księżyc"));
+            world.Spawn("iskra", IndexOf(world.System, "Moon"));
         Body body = craft.Body;
         // Kilometr od platformy, gdzie nikt nie sprzątał.
         Vector3D wild = (body.LaunchSites[0].Direction * body.Radius
@@ -184,7 +243,7 @@ public static partial class SelfCheck
             out double apart)
         {
             var world = new World(core);
-            int body = IndexOf(world.System, "Księżyc");
+            int body = IndexOf(world.System, "Moon");
             first = world.Spawn("iskra", body);
             second = world.Spawn("pionier", body);
             Vector3D place = first.Position.Unit * (first.Body.Radius + 1e6);
@@ -192,6 +251,8 @@ public static partial class SelfCheck
             first.Place(body, place, default);
             second.Place(body, place + side * 6, side * -speed);
             second.Rotation = first.Rotation;
+            // Silniczki tłumiłyby obrót i zmieniały pęd.
+            (first.Powered, second.Powered) = (false, false);
             Vector3D Momentum(Craft a, Craft b) =>
                 a.Velocity * a.Mass + b.Velocity * b.Mass;
             double before = Dot(Momentum(first, second), side);
@@ -219,7 +280,7 @@ public static partial class SelfCheck
     {
         var world = new World(core);
         Craft ship = world.Spawn(
-            "husarz-ciezki", IndexOf(world.System, "Ziemia"));
+            "husarz-ciezki", IndexOf(world.System, "Earth"));
         Vector3D up = ship.Position.Unit;
         ship.Place(
             ship.Reference, up * (ship.Body.Radius + 400_000),

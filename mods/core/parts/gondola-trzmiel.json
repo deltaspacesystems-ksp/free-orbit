@@ -1,0 +1,20 @@
+{
+  "name": "Bumblebee Turbofan",
+  "about": "Quiet and thrifty, in a nacelle. For small jets.",
+  "kind": "Engine",
+  "model": "gondola-trzmiel",
+  "exit": 0.275,
+  "gimbal": 0,
+  "flame": "Hydrogen",
+  "nozzles": [
+    [
+      0,
+      -1.38,
+      0.74
+    ]
+  ],
+  "mass": 590,
+  "thrust": 34000,
+  "isp": 5300,
+  "topMach": 0.95
+}

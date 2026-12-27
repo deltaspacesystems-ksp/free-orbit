@@ -10,8 +10,8 @@ static class Readout
         < 1e4  => $"{meters:F0} m",
         < 1e6  => $"{meters / 1e3:F1} km",
         < 1e9  => $"{Grouped(meters / 1e3)} km",
-        < 1e10 => $"{meters / 1e9:F2} mln km",
-        _      => $"{meters / 1e9:F1} mln km",
+        < 1e10 => $"{meters / 1e9:F2}M km",
+        _      => $"{meters / 1e9:F1}M km",
     };
 
     /// <summary>Prędkość podana w m/s.</summary>

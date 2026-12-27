@@ -11,9 +11,16 @@ public sealed partial class Craft
     /// </summary>
     public const double SafeTouchdown = 12;
 
-    // Szybciej kadłub rozpruwa się o ziemię, m/s.
-    // shortcut: koła też; dać im własną granicę, gdy dojdzie podwozie.
-    const double SafeSlide = 40;
+    // Szybciej kadłub rozpruwa się o ziemię, m/s; przy lekkim dotknięciu,
+    // na przykład ogonem o pas, znosi więcej.
+    const double SafeSlide = 40, SafeScrape = 110, LightTouch = 2;
+
+    // Opór toczenia i pełny hamulec, część nacisku na koło.
+    const double Rolling = 0.02, Braking = 0.4;
+
+    // Skręt przedniego koła na postoju, rad, i prędkość, przy której
+    // maleje o połowę, m/s.
+    const double WheelTurn = 0.5, WheelTurnSpeed = 12;
 
     // Statek zasypia, gdy tyle taktów prawie się nie rusza.
     const int CalmTicks = 25;
@@ -142,7 +149,8 @@ public sealed partial class Craft
         Mover ship = MoverIn(axes, SurfaceVelocity), ground = default;
         var (into, along) =
             Contacts.Speed(touches, ship, ground, default);
-        if (into > SafeTouchdown || along > SafeSlide)
+        if (into > SafeTouchdown
+            || along > (into < LightTouch ? SafeScrape : SafeSlide))
         {
             Hit(Damage.Impact);
             if (Height <= Hull.Reach) LieDown();
@@ -226,6 +234,58 @@ public sealed partial class Craft
             Vector3D normal = deck ? up : SlopeAt(spot, up, terrain);
             touches.Add(new(off - center, normal, depth * Dot(normal, up)));
         }
+        foreach (Hull.Wheel wheel in Hull.Wheels)
+        {
+            Vector3D off =
+                axes.ToLocal(Turning.Rotate(Rotation, wheel.Axle));
+            Vector3D spot = place + off, up = spot.Unit;
+            double terrain = Body.GroundAt(spot);
+            double depth =
+                terrain - (spot.Length - Body.Radius) + wheel.Radius;
+            if (depth > 0)
+                touches.Add(Rolled(
+                    wheel, off - up * wheel.Radius - center, up, depth,
+                    axes));
+        }
+    }
+
+    // Czy któreś koło stoi na ziemi, na pasie albo na stole.
+    bool IsOnWheels()
+    {
+        const double slack = 0.3;       // m, na płytę pasa
+        if (Hull.Wheels.Length == 0 || Height > 2 * Hull.Reach) return false;
+        BodyAxes axes = Axes;
+        Vector3D place = axes.ToLocal(Position);
+        foreach (Hull.Wheel wheel in Hull.Wheels)
+        {
+            Vector3D spot =
+                place + axes.ToLocal(Turning.Rotate(Rotation, wheel.Axle));
+            if (spot.Length - Body.Radius - Body.GroundAt(spot)
+                < wheel.Radius + slack) return true;
+        }
+        return false;
+    }
+
+    // Dotyk koła: toczy się tam, gdzie patrzy nos, a przednie skręca za
+    // drążkiem. Hamulce puszczają pod ciągiem.
+    Contact Rolled(
+        in Hull.Wheel wheel, Vector3D spot, Vector3D normal, double depth,
+        in BodyAxes axes)
+    {
+        double turn = wheel.Steers
+            ? Input.Steer.Z * WheelTurn * Math.Sign(
+                    wheel.Axle.Y - Balance.Center)
+                / (1 + SurfaceVelocity.Length / WheelTurnSpeed)
+            : 0;
+        Vector3D ahead = axes.ToLocal(Turning.Rotate(
+            Rotation, new Vector3D(-turn, 1, 0)));
+        ahead -= normal * Dot(ahead, normal);
+        // Statek stojący na ogonie nie toczy się nigdzie.
+        return ahead.Length < 0.3
+            ? new(spot, normal, depth)
+            : new(
+                spot, normal, depth, ahead.Unit,
+                Input.Throttle > 0 ? Rolling : Braking);
     }
 
     // Kierunek prostopadły do gruntu w tym miejscu.
@@ -260,6 +320,32 @@ public sealed partial class Craft
                     spot - place - center, away / gap, ball.Radius - gap));
             }
         }
+        foreach (Hull.Wheel wheel in Hull.Wheels)
+        {
+            Vector3D middle =
+                place + axes.ToLocal(Turning.Rotate(Rotation, wheel.Axle));
+            foreach (Obstacles.Solid solid in solids)
+            {
+                if (!solid.IsNear(middle, wheel.Radius)
+                    || solid.Nearest(middle, wheel.Radius) is not { } spot)
+                    continue;
+                Vector3D away = middle - spot;
+                double gap = away.Length;
+                if (gap > 1e-9 && !Obstacles.HasArmsAt(Body, spot))
+                    touches.Add(Rolled(
+                        wheel, spot - place - center,
+                        OverStep(away / gap, middle.Unit),
+                        wheel.Radius - gap, axes));
+            }
+        }
+    }
+
+    // Opona przetacza się przez próg, na przykład łączenie płyt pasa,
+    // zamiast uderzać w jego krawędź.
+    static Vector3D OverStep(Vector3D away, Vector3D up)
+    {
+        const double low = 0.85;        // próg do 15% promienia koła
+        return Dot(away, up) > low ? up : away;
     }
 
     /// <summary>

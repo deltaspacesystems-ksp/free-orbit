@@ -82,7 +82,7 @@ sealed class MapPanels(Ui ui, MapScreen map)
                 inside.X, y + row * RowHeight, inside.Width - 6,
                 RowHeight - 1);
             if (ui.Button(
-                At(0), "Statek", Tone.List, focus == MapScreen.Ship, "",
+                At(0), "Vessel", Tone.List, focus == MapScreen.Ship, "",
                 TextSize)) chosen = MapScreen.Ship;
             for (int i = 0; i < rows.Length; i++)
                 if (DrawRow(system, rows[i], At(i + 1), focus, target,
@@ -129,8 +129,8 @@ sealed class MapPanels(Ui ui, MapScreen map)
         if (row.Group)
         {
             if (ui.Button(
-                area, "Małe ciała", Tone.List, false,
-                showSmall ? "ukryj" : "pokaż", TextSize))
+                area, "Small bodies", Tone.List, false,
+                showSmall ? "hide" : "show", TextSize))
                 showSmall = !showSmall;
             return false;
         }
@@ -141,7 +141,7 @@ sealed class MapPanels(Ui ui, MapScreen map)
         ui.Dot(new(x, y), row.Depth == 0 ? 3 : 2.2f, TintOf(body));
         ui.Text(body.Name, x + 10, y - TextSize / 2, TextSize, ink);
         ui.Text(
-            row.Body == target ? "cel" : Readout.Distance(away),
+            row.Body == target ? "target" : Readout.Distance(away),
             area.Right - 8, y - 3.5f, 7, ink with { W = 0.45f },
             Align.Right);
         return clicked;
@@ -170,7 +170,7 @@ sealed class MapPanels(Ui ui, MapScreen map)
         Back(panel);
         float x = panel.X + 16, right = panel.Right - 16;
         (string title, string kind) = ship
-            ? (flight.Craft.Rocket.Name, "Statek")
+            ? (flight.Craft.Rocket.Name, "Vessel")
             : (flight.World.System.Bodies[focus].Name,
                 KindOf(flight.World.System, focus));
         ui.Text(title, x, panel.Y + 16, 12, Palette.Light);
@@ -188,13 +188,13 @@ sealed class MapPanels(Ui ui, MapScreen map)
             bool chosen = flight.Path.Target == focus;
             if (ui.Button(
                 new(x, y, right - x, button),
-                chosen ? "To jest cel" : "Ustaw jako cel", Tone.Toggle,
+                chosen ? "This is the target" : "Set as target", Tone.Toggle,
                 chosen, size: TextSize))
                 flight.Path.Target = chosen ? null : focus;
             y += button + 8;
         }
         if (ui.Button(
-            new(x, y, right - x, button), "Siatka odległości", Tone.Toggle,
+            new(x, y, right - x, button), "Distance grid", Tone.Toggle,
             map.Grid, size: TextSize)) map.Grid = !map.Grid;
     }
 
@@ -202,45 +202,45 @@ sealed class MapPanels(Ui ui, MapScreen map)
     {
         Body body = system.Bodies[number];
         int parent = system.Parent[number];
-        if (parent < 0) return "Gwiazda";
+        if (parent < 0) return "Star";
         if (system.Parent[parent] >= 0)
-            return $"Księżyc: {system.Bodies[parent].Name}";
-        if (body.Gas != null) return "Planeta gazowa";
-        if (body.Radius > 2000e3) return "Planeta";
-        if (body.Radius > 400e3) return "Planeta karłowata";
-        return body.Orbit!.Eccentricity > 0.5 ? "Kometa" : "Planetoida";
+            return $"Moon of {system.Bodies[parent].Name}";
+        if (body.Gas != null) return "Gas giant";
+        if (body.Radius > 2000e3) return "Planet";
+        if (body.Radius > 400e3) return "Dwarf planet";
+        return body.Orbit!.Eccentricity > 0.5 ? "Comet" : "Asteroid";
     }
 
     static IEnumerable<(string, string)> DescribeBody(
         StarSystem system, int number)
     {
         Body body = system.Bodies[number];
-        yield return ("Promień", Readout.Distance(body.Radius));
-        yield return ("Masa", Scientific(body.Mu / Gravitation, "kg"));
+        yield return ("Radius", Readout.Distance(body.Radius));
+        yield return ("Mass", Scientific(body.Mu / Gravitation, "kg"));
         yield return (
-            "Grawitacja",
+            "Gravity",
             body.SurfaceGravity < 0.1
                 ? $"{body.SurfaceGravity * 1000:G3} mm/s²"
                 : $"{body.SurfaceGravity:G3} m/s², "
                     + $"{body.SurfaceGravity / EarthGravity:G2} g");
         yield return (
-            "Prędkość ucieczki",
+            "Escape speed",
             Readout.Speed(Math.Sqrt(2 * body.Mu / body.Radius)));
         if (body.AirAt(0).Pressure is > 0 and var pressure)
-            yield return ("Ciśnienie", $"{pressure / 1000:G3} kPa");
+            yield return ("Pressure", $"{pressure / 1000:G3} kPa");
         if (body.Spin is { } spin)
         {
-            yield return ("Obrót", LongTime(Math.Abs(spin.Day))
-                + (spin.Day < 0 ? ", wsteczny" : ""));
-            yield return ("Nachylenie osi", $"{AxisTilt(system, number):F1}°");
+            yield return ("Rotation", LongTime(Math.Abs(spin.Day))
+                + (spin.Day < 0 ? ", retrograde" : ""));
+            yield return ("Axial tilt", $"{AxisTilt(system, number):F1}°");
         }
         if (OrbitOf(system, number) is not { Closed: true } orbit)
             yield break;
-        yield return ("Obieg", LongTime(orbit.Period));
-        yield return ("Półoś orbity", Readout.Distance(orbit.SemiMajor));
-        yield return ("Mimośród", $"{orbit.Eccentricity:F3}");
+        yield return ("Period", LongTime(orbit.Period));
+        yield return ("Semi-major axis", Readout.Distance(orbit.SemiMajor));
+        yield return ("Eccentricity", $"{orbit.Eccentricity:F3}");
         yield return (
-            "Nachylenie orbity",
+            "Orbit inclination",
             $"{TiltOf(orbit, -BodyAxes.Fixed.South):F1}°");
     }
 
@@ -248,21 +248,21 @@ sealed class MapPanels(Ui ui, MapScreen map)
     {
         Orbit orbit = craft.Orbit;
         double radius = craft.Body.Radius;
-        yield return ("Przy", craft.Body.Name);
-        yield return ("Wysokość", Readout.Distance(craft.Altitude));
+        yield return ("Near", craft.Body.Name);
+        yield return ("Altitude", Readout.Distance(craft.Altitude));
         if (!craft.Flying) yield break;
         if (orbit.Closed)
         {
             yield return (
-                "Apocentrum", Readout.Distance(orbit.Apoapsis - radius));
-            yield return ("Obieg", LongTime(orbit.Period));
+                "Apoapsis", Readout.Distance(orbit.Apoapsis - radius));
+            yield return ("Period", LongTime(orbit.Period));
         }
         yield return (
-            "Perycentrum", Readout.Distance(orbit.Periapsis - radius));
-        yield return ("Mimośród", $"{orbit.Eccentricity:F3}");
+            "Periapsis", Readout.Distance(orbit.Periapsis - radius));
+        yield return ("Eccentricity", $"{orbit.Eccentricity:F3}");
         yield return (
-            "Nachylenie", $"{TiltOf(orbit, craft.Body.NorthPole):F1}°");
-        yield return ("Zostało", Readout.Speed(craft.DeltaV));
+            "Inclination", $"{TiltOf(orbit, craft.Body.NorthPole):F1}°");
+        yield return ("Δv left", Readout.Speed(craft.DeltaV));
     }
 
     // Jak w tabelach NASA: od osi orbity do osi obrotu, a obrót wsteczny
@@ -293,6 +293,6 @@ sealed class MapPanels(Ui ui, MapScreen map)
     {
         < 2 * 86400d        => $"{seconds / 3600:F2} h",
         < 1000 * 86400d     => $"{seconds / 86400:F1} d",
-        _                   => $"{seconds / (365.25 * 86400):F1} lat",
+        _                   => $"{seconds / (365.25 * 86400):F1} years",
     };
 }

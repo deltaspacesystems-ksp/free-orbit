@@ -86,7 +86,7 @@ public sealed class Track
     }
 
     static InvalidDataException Broken(string path) =>
-        new($"music/{Path.GetFileName(path)}: zepsuty utwór");
+        new($"music/{Path.GetFileName(path)}: broken track");
 
     string ReadText(string path, ref int at)
     {

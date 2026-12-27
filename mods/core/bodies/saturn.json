@@ -55,7 +55,7 @@
     "thickness": 1000
   },
   "launchSites": [
-    { "name": "Pierścienie Saturna", "latitude": 0, "longitude": 0, "orbit": 47484000 },
-    { "name": "Nad chmurami Saturna", "latitude": 35, "longitude": 0, "orbit": 1100000 }
+    { "name": "Rings of Saturn", "latitude": 0, "longitude": 0, "orbit": 47484000 },
+    { "name": "Above the clouds of Saturn", "latitude": 35, "longitude": 0, "orbit": 1100000 }
   ]
 }

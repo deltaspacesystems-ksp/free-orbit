@@ -1,5 +1,5 @@
 {
-  "name": "Higieja",
+  "name": "Hygiea",
   "radius": 217000.0,
   "surfaceGravity": 0.11945778516,
   "orbit": {
@@ -22,7 +22,7 @@
   "color": "#4B4A48",
   "launchSites": [
     {
-      "name": "Orbita: Higieja",
+      "name": "Hygiea orbit",
       "latitude": 0, "longitude": 0, "orbit": 110000
     }
   ]

@@ -1,0 +1,14 @@
+{
+  "name": "All-Moving Fin",
+  "about": "The whole fin turns on its axle. Strong control for a rocket.",
+  "kind": "Wing",
+  "model": "statecznik-obrotowy",
+  "mass": 70,
+  "wingArea": 1.05,
+  "finSpan": 1.2,
+  "liftAt": [
+    0.12,
+    0.62
+  ],
+  "flap": 1
+}

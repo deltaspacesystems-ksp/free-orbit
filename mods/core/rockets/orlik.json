@@ -1,6 +1,6 @@
 {
-  "name": "Orlik",
-  "about": "Dwa człony i kapsuła dla trojga. Droga na orbitę i z powrotem.",
+  "name": "Eaglet",
+  "about": "Two stages and a capsule for three. To orbit and back.",
   "parts": [
     { "part": "wiazka-orlik", "stage": 1 },
     { "part": "zbiornik-orlik-dlugi" },

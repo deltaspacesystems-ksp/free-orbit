@@ -1,0 +1,50 @@
+{
+  "name": "Sevenfold Peregrine",
+  "about": "The first stage of a heavy methane rocket.",
+  "kind": "Engine",
+  "model": "wiazka-sokol-7",
+  "length": 3.4,
+  "radius": 3.5,
+  "exit": 0.65,
+  "mass": 12600,
+  "thrust": 16100000,
+  "isp": 338,
+  "gimbal": 10,
+  "nozzles": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0.0,
+      0,
+      2.2
+    ],
+    [
+      1.905,
+      0,
+      1.1
+    ],
+    [
+      1.905,
+      0,
+      -1.1
+    ],
+    [
+      0.0,
+      0,
+      -2.2
+    ],
+    [
+      -1.905,
+      0,
+      -1.1
+    ],
+    [
+      -1.905,
+      0,
+      1.1
+    ]
+  ]
+}

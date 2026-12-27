@@ -9,16 +9,16 @@ wymiary w metrach. Bryły dodaje się znakiem +.
   zapisz("zbiornik", zbiornik)
 
 Układ pliku .model: KMDL, wersja u32, wierzchołki u32, indeksy u32, potem
-wierzchołki po 32 bajty jak ModelVertex w models.glsl i indeksy u32. Zmieniać
-razem z ModelFile.cs.
+spakowane kolumny liczb, patrz spakuj(). Zmieniać razem z Model.cs.
 """
 import struct
+import zlib
 from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
 
-VERSION = 1
+VERSION = 2
 FOLDER = Path(__file__).parents[2] / "mods" / "core" / "models"
 
 # Numery jak w materials.glsl.
@@ -133,6 +133,27 @@ def ile_scian(boki):
     return max(min(boki, 6), round(boki * DETAL[-1]))
 
 
+def _sfazuj(profil, smooth):
+    """Ścina ostre narożniki profilu. Zwraca profil i numery ścian fazy.
+
+    Ostra krawędź bez fazy nie łapie światła, więc wygląda jak z papieru.
+    """
+    steps = np.diff(profil, axis=0)
+    lengths = np.hypot(*steps.T)
+    ways = steps / lengths[:, None]
+    result, bevels = [profil[0]], set()
+    for i in range(1, len(profil) - 1):
+        size = min(0.012, 0.22 * min(lengths[i - 1], lengths[i]))
+        sharp = ways[i - 1] @ ways[i] < smooth
+        if sharp and size > 0.0012 and profil[i][0] > 4 * size:
+            bevels.add(len(result))
+            result += [profil[i] - ways[i - 1] * size,
+                       profil[i] + ways[i] * size]
+        else:
+            result.append(profil[i])
+    return np.array([*result, profil[-1]]), bevels
+
+
 def tocz(profil, material, color, boki=64, zalamanie=32, panels=(0, 0),
          zakres=360):
     """Bryła obrotowa: profil to punkty (promień, wysokość) od dołu.
@@ -145,12 +166,15 @@ def tocz(profil, material, color, boki=64, zalamanie=32, panels=(0, 0),
     lengths = np.hypot(*steps.T)
     kept = np.concatenate([[True], lengths > 1e-6])
     profil = profil[kept]
+    smooth = np.cos(np.radians(zalamanie))
+    boki = ile_scian(boki)
+    bevels = set()
+    if boki >= 20:
+        profil, bevels = _sfazuj(profil, smooth)
     steps = np.diff(profil, axis=0)
     lengths = np.hypot(*steps.T)
     outward = np.stack([steps[:, 1], -steps[:, 0]], 1) / lengths[:, None]
     along = np.concatenate([[0], np.cumsum(lengths)])
-    smooth = np.cos(np.radians(zalamanie))
-    boki = ile_scian(boki)
     turns = np.radians(np.linspace(0, zakres, boki + 1))
     circle = np.stack([np.sin(turns), np.cos(turns)], 1)
     points, normals, places, faces = [], [], [], []
@@ -159,7 +183,11 @@ def tocz(profil, material, color, boki=64, zalamanie=32, panels=(0, 0),
         for end in (0, 1):
             near = i - 1 if end == 0 else i + 1
             normal = outward[i]
-            if 0 <= near < len(steps) and outward[near] @ normal > smooth:
+            if i in bevels:
+                # Faza przechodzi gładko między sąsiednimi ścianami, a one
+                # same zostają płaskie.
+                normal = outward[near]
+            elif near not in bevels and 0 <= near < len(steps) and outward[near] @ normal > smooth:
                 normal = normal * lengths[i] + outward[near] * lengths[near]
                 normal = normal / np.linalg.norm(normal)
             ends.append(normal)
@@ -238,6 +266,8 @@ def skrzynka(size, material, color, faza=0.0, panels=(0, 0)):
     """Prostopadłościan wokół środka, ze ściętymi krawędziami."""
     x, y, z = (s / 2 for s in size)
     f = min(faza, 0.49 * min(size))
+    if f <= 0 and min(size) >= 0.02 and DETAL[-1] >= 1:
+        f = min(0.12 * min(size), 0.01)
     if f <= 0:
         points = [
             (sx * x, sy * y, sz * z)
@@ -246,7 +276,7 @@ def skrzynka(size, material, color, faza=0.0, panels=(0, 0)):
             (0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6),
             (0, 2, 6, 4), (1, 5, 7, 3)]
         return wielokat(points, faces, material, color, panels)
-    points, index = [], {}
+    points, normals, places, index = [], [], [], {}
     for corner in np.ndindex(2, 2, 2):
         sign = np.array(corner) * 2 - 1
         for axis in range(3):
@@ -254,6 +284,10 @@ def skrzynka(size, material, color, faza=0.0, panels=(0, 0)):
             inner[axis] += f
             index[(*corner, axis)] = len(points)
             points.append(sign * inner)
+            # Normalna ściany głównej: faza staje się gładkim przejściem.
+            normals.append(np.eye(3)[axis] * sign)
+            flat = [a for a in (0, 2, 1) if a != axis]
+            places.append(points[-1][flat])
     faces = []
     half = np.array([x, y, z])
 
@@ -282,12 +316,16 @@ def skrzynka(size, material, color, faza=0.0, panels=(0, 0)):
                      index[(*high, b)], index[(*low, b)]])
     for corner in np.ndindex(2, 2, 2):
         add([index[(*corner, axis)] for axis in range(3)])
-    return wielokat(points, faces, material, color, panels)
+    triangles = [(face[0], face[i], face[i + 1])
+                 for face in faces for i in range(1, len(face) - 1)]
+    return Bryla(points, normals, places, triangles, material, color, panels)
 
 
 def wytlocz(obrys, grubosc, material, color, faza=0.0, panels=(0, 0)):
     """Wypukły obrys (x, y) przeciw wskazówkom, gruby wzdłuż z."""
     obrys = np.asarray(obrys, float)
+    if faza <= 0 and grubosc >= 0.02 and DETAL[-1] >= 1:
+        faza = min(0.12 * grubosc, 0.008)
     middle = obrys.mean(0)
     reach = np.linalg.norm(obrys - middle, axis=1, keepdims=True)
     inner = middle + (obrys - middle) * (1 - faza / reach)
@@ -426,6 +464,25 @@ def zacienienie(mesh, kierunki=96, siatka=192):
     return open_sum / np.maximum(total, 1e-6)
 
 
+def spakuj(vertices, faces):
+    """Osiem kolumn wierzchołka jak ModelVertex w models.glsl i trójkąty.
+
+    Zapisuje różnice sąsiednich liczb, i to bajtami: najpierw wszystkie
+    najmłodsze. Punkty zaokrągla do 1/8192 m, miejsca do 1/4096 m.
+    """
+    def column(values):
+        change = np.diff(np.asarray(values).astype("<u4"), prepend=np.uint32(0))
+        return change.astype("<u4").view("u1").reshape(-1, 4).T.tobytes()
+
+    words = np.frombuffer(vertices.tobytes(), "<u4").reshape(-1, 8)
+    steps = {0: 8192, 1: 8192, 2: 8192, 4: 4096, 5: 4096}
+    columns = [
+        column(np.rint(words[:, i].copy().view("<f4").astype(float)
+                       * steps[i]).astype("<i4") if i in steps
+               else words[:, i]) for i in range(8)]
+    return zlib.compress(b"".join(columns) + column(faces.ravel()), 9)
+
+
 def zapisz(nazwa, mesh, ao=True):
     """Zapisuje model gry; zwraca go, żeby można było z niego budować."""
     light = zacienienie(mesh) if ao else np.ones(len(mesh.points))
@@ -449,8 +506,7 @@ def zapisz(nazwa, mesh, ao=True):
     with open(FOLDER / f"{nazwa}.model", "wb") as file:
         file.write(struct.pack(
             "<4sIII", b"KMDL", VERSION, len(data), mesh.faces.size))
-        file.write(data.tobytes())
-        file.write(mesh.faces.astype("<u4").tobytes())
+        file.write(spakuj(data, mesh.faces))
     low, high = mesh.points.min(0), mesh.points.max(0)
     print(f"{nazwa:24} {len(mesh.faces):7} trójkątów  "
           f"{np.round(high - low, 2)}")

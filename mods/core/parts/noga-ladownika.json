@@ -1,6 +1,6 @@
 {
-  "name": "Noga lądownika",
-  "about": "Zgniatany plaster miodu w goleni łagodzi lądowanie.",
+  "name": "Lander Leg",
+  "about": "Crushable honeycomb in the strut softens the landing.",
   "kind": "Leg",
   "model": "noga-ladownika",
   "mass": 110

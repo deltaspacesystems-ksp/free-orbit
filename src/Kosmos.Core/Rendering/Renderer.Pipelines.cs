@@ -180,7 +180,7 @@ public sealed unsafe partial class Renderer
             ? File.OpenRead(Path.Combine(ShaderFolder, file))
             : typeof(Renderer).Assembly.GetManifestResourceStream(file)
             ?? throw new FileNotFoundException(
-                $"Brak shadera {file}. Uruchom shadery.ps1.");
+                $"Missing shader {file}. Run shadery.ps1.");
         var code = new byte[stream.Length];
         stream.ReadExactly(code);
         fixed (byte* first = code)

@@ -1,6 +1,6 @@
 {
-  "name": "Silnik Jastrząb",
-  "about": "Silnik z turbopompą na naftę i ciekły tlen.",
+  "name": "Goshawk Engine",
+  "about": "Turbopump-fed, burns kerosene and liquid oxygen.",
   "kind": "Engine",
   "model": "silnik-jastrzab",
   "length": 1.9,

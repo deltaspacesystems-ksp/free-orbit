@@ -1,0 +1,10 @@
+{
+  "name": "Fuel Fuselage 1.7 m, long",
+  "about": "Kerosene in the fuselage. Wings go on the sides.",
+  "kind": "Tank",
+  "model": "kadlub-17-dlugi",
+  "length": 5.0,
+  "radius": 0.85,
+  "mass": 855,
+  "fuel": 6360
+}

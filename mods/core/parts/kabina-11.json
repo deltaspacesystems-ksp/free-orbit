@@ -1,0 +1,11 @@
+{
+  "name": "Trainer Cockpit 1.1 m",
+  "about": "One seat and a good view. For your first plane.",
+  "kind": "Capsule",
+  "model": "kabina-11",
+  "length": 2.9,
+  "radius": 0.55,
+  "mass": 340,
+  "charge": 3600,
+  "power": -60
+}

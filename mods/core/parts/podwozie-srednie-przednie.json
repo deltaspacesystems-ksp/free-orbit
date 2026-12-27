@@ -1,0 +1,14 @@
+{
+  "name": "Medium Nose Gear",
+  "about": "Steers with the rudder. Toggle to retract.",
+  "kind": "Leg",
+  "model": "podwozie-srednie-przednie",
+  "mass": 95,
+  "openModel": "podwozie-srednie-przednie-schowane",
+  "wheel": [
+    0,
+    1.25,
+    0.28
+  ],
+  "steers": true
+}

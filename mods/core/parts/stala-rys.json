@@ -1,0 +1,15 @@
+{
+  "name": "Lynx Solid Booster",
+  "about": "Two carbon-fibre segments.",
+  "kind": "Booster",
+  "model": "stala-rys",
+  "length": 17.0,
+  "radius": 1.0,
+  "mass": 9040,
+  "fuel": 60300,
+  "thrust": 1700000,
+  "isp": 258,
+  "exit": 0.62,
+  "gimbal": 4,
+  "flame": "Solid"
+}

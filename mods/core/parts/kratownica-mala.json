@@ -1,0 +1,9 @@
+{
+  "name": "Small Truss",
+  "about": "Aluminium tubes. Keeps things apart and weighs almost nothing.",
+  "kind": "Structure",
+  "model": "kratownica-mala",
+  "length": 1.2,
+  "radius": 0.35,
+  "mass": 22
+}

@@ -96,8 +96,9 @@ public sealed class SurfaceMap
         file = File.OpenHandle(path);
         byte[] header = ReadAt(0, HeaderBytes);
         if (!header.AsSpan(0, 4).SequenceEqual("KMAP"u8))
-            throw Broken("to nie jest mapa tej gry");
-        if (header[4] != Version) throw Broken("mapa z innej wersji gry");
+            throw Broken("this is not a map of this game");
+        if (header[4] != Version)
+            throw Broken("the map is from another version of the game");
         Kind = (MapKind)header[5];
         Size = BinaryPrimitives.ReadUInt16LittleEndian(header.AsSpan(6));
         low  = BinaryPrimitives.ReadSingleLittleEndian(header.AsSpan(8));
@@ -112,7 +113,7 @@ public sealed class SurfaceMap
             && int.IsPow2(Size) && Size is >= 8 and <= MaxSize
             && Math.Abs(low) < 1e6 && step is > 0 and < 1000
             && least <= most && count == ExpectedChunks;
-        if (!sensible) throw Broken("nagłówek mapy ma złe wartości");
+        if (!sensible) throw Broken("the map header has bad values");
 
         (Lowest, Highest) = (low + least * step, low + most * step);
         byte[] list = ReadAt(HeaderBytes, (int)count * ListedBytes);
@@ -209,7 +210,7 @@ public sealed class SurfaceMap
         {
             int read = RandomAccess.Read(
                 file, bytes.AsSpan(done), start + done);
-            if (read == 0) throw Broken("plik jest ucięty");
+            if (read == 0) throw Broken("the file is truncated");
             done += read;
         }
         return bytes;
@@ -226,14 +227,14 @@ public sealed class SurfaceMap
             uint length = BinaryPrimitives.ReadUInt32LittleEndian(entry);
             // Spakowane nie bywa dużo większe od największego kawałka.
             if (length > 2 * FaceBytes(Size))
-                throw Broken("spis treści ma złe wartości");
+                throw Broken("the table of contents has bad values");
             result[i] = new(
                 start, (int)length, entry[sizeof(uint)..].ToArray());
             start += length;
         }
         return start == RandomAccess.GetLength(file)
             ? result
-            : throw Broken("plik ma złą długość");
+            : throw Broken("the file has a wrong length");
     }
 
     void Unpack(int number, Span<byte> target)
@@ -244,7 +245,7 @@ public sealed class SurfaceMap
             SHA256.HashData(packed).AsSpan().SequenceEqual(chunk.Hash)
             && BrotliDecoder.TryDecompress(packed, target, out int written)
             && written == target.Length;
-        if (!intact) throw Broken($"kawałek {number} jest uszkodzony");
+        if (!intact) throw Broken($"chunk {number} is damaged");
     }
 
     // Średnia końców bloków z ostatniego poziomu, na którym każda ściana

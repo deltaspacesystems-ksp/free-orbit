@@ -1,0 +1,11 @@
+{
+  "name": "Drogue Parachute",
+  "about": "Small and strong. Slows you down before the main chute.",
+  "kind": "Parachute",
+  "model": "spadochron-hamujacy",
+  "length": 0.45,
+  "radius": 0.35,
+  "mass": 60,
+  "openDrag": 22,
+  "canopies": 1
+}

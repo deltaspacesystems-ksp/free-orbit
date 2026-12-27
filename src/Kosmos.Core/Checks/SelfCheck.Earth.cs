@@ -86,7 +86,7 @@ public static partial class SelfCheck
     // Gra zaczyna się rano, niezależnie od długości doby.
     static void CheckMorning(Content core)
     {
-        foreach (string name in (string[])["Ziemia", "Księżyc"])
+        foreach (string name in (string[])["Earth", "Moon"])
         {
             var world = new World(core);
             int body = IndexOf(world.System, name);
@@ -110,7 +110,7 @@ public static partial class SelfCheck
     static void CheckParking(Content core)
     {
         var world = new World(core) { Warp = 1000 };
-        int earth = IndexOf(world.System, "Ziemia");
+        int earth = IndexOf(world.System, "Earth");
         Craft craft = world.Spawn("husarz", earth);
         Vector3D start = craft.Position, spot = LocalSpot(world, craft);
         while (world.Time < DayLength) world.Advance();
@@ -131,7 +131,7 @@ public static partial class SelfCheck
     {
         var world = new World(core);
         Craft craft =
-            world.Spawn("husarz", IndexOf(world.System, "Ziemia"));
+            world.Spawn("husarz", IndexOf(world.System, "Earth"));
         double radius = craft.Body.Radius, air = craft.Body.AtmosphereTop;
         double strongest = 0, hottest = 0, loudest = 0;
         void Burn(Vector3D direction)
@@ -152,11 +152,11 @@ public static partial class SelfCheck
                 Math.Clamp((craft.Altitude - 1500) / 118_000, 0, 1);
             double pitch =
                 Math.PI / 2 * (1 - Portable.Pow(progress, 0.45));
-            Burn(craft.Position.Unit * Portable.Sin(pitch)
-                + East(craft) * Portable.Cos(pitch));
+            Burn(Gentle(craft, craft.Position.Unit * Portable.Sin(pitch)
+                + East(craft) * Portable.Cos(pitch)));
         }
         while (!craft.Crashed && craft.Orbit.TimeToApoapsis is > 15 and < 5000)
-            Fly(world, craft, default, 0, Attitude.Prograde);
+            Fly(world, craft, default, Steady(craft), Attitude.Prograde);
         while (!craft.Crashed && craft.Fuel > 0
             && craft.Orbit.Periapsis - radius < air + 30_000) Burn(East(craft));
 
@@ -224,7 +224,7 @@ public static partial class SelfCheck
         Content core, Attitude hold)
     {
         var world = new World(core);
-        int earth = IndexOf(world.System, "Ziemia");
+        int earth = IndexOf(world.System, "Earth");
         Craft craft = world.Spawn("husarz", earth);
         craft.Fuel = 0;
         const double slope = 0.025;         // rad, pod horyzont

@@ -19,7 +19,7 @@ sealed class ModModule : ISignatureTypeProvider<ModType, Generics>
         Program = program;
         file = new(ImmutableArray.Create(image));
         if (!file.HasMetadata)
-            throw new InvalidDataException("to nie jest DLL z C#");
+            throw new InvalidDataException("this is not a C# DLL");
         Reader = file.GetMetadataReader();
     }
 
@@ -174,7 +174,7 @@ sealed class ModModule : ISignatureTypeProvider<ModType, Generics>
             int length = value.ReadInt32();
             return length is > 0 and <= largest
                 ? length
-                : throw new UnsupportedException("tak duży InlineArray");
+                : throw new UnsupportedException("such a large InlineArray");
         }
         return 1;
     }
@@ -233,7 +233,7 @@ sealed class ModModule : ISignatureTypeProvider<ModType, Generics>
         ModType element) => Program.AddressOf(element);
 
     ModType IConstructedTypeProvider<ModType>.GetPointerType(
-        ModType element) => throw new UnsupportedException("wskaźniki");
+        ModType element) => throw new UnsupportedException("pointers");
 
     ModType IConstructedTypeProvider<ModType>.GetGenericInstantiation(
         ModType type, ImmutableArray<ModType> arguments) =>
@@ -251,7 +251,7 @@ sealed class ModModule : ISignatureTypeProvider<ModType, Generics>
 
     ModType ISignatureTypeProvider<ModType, Generics>.
         GetFunctionPointerType(MethodSignature<ModType> signature) =>
-        throw new UnsupportedException("wskaźniki do funkcji");
+        throw new UnsupportedException("function pointers");
 
     ModType ISignatureTypeProvider<ModType, Generics>.GetModifiedType(
         ModType modifier, ModType type, bool isRequired) => type;

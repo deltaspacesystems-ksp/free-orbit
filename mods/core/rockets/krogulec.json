@@ -1,0 +1,15 @@
+{
+  "name": "Sparrowhawk",
+  "about": "A supersonic jet: afterburner, thrust vectoring and twin tails.",
+  "parts": [
+    { "part": "silnik-szerszen" },
+    { "part": "kadlub-17-dlugi" },
+    { "part": "skrzydlo-delta", "mirror": true, "ring": 0.8, "up": -0.3, "turn": 90 },
+    { "part": "ster-wysokosci", "mirror": true, "ring": 0.8, "up": -2.9, "turn": 90 },
+    { "part": "ster-kierunku", "mirror": true, "ring": 0.8, "up": -3.2, "turn": 155 },
+    { "part": "wlot-boczny", "mirror": true, "ring": 0.84, "up": 2.6, "turn": 75 },
+    { "part": "podwozie-srednie", "mirror": true, "ring": 0.78, "up": 0.6, "turn": 45, "spin": -30 },
+    { "part": "podwozie-srednie-przednie", "ring": 0.8, "up": 5.6 },
+    { "part": "kabina-17" }
+  ]
+}

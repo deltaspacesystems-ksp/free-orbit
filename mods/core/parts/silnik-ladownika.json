@@ -1,6 +1,6 @@
 {
-  "name": "Silnik Kos",
-  "about": "Zapala się sam po zetknięciu paliw i dławi do dziesiątej części.",
+  "name": "Blackbird Engine",
+  "about": "Lights on contact and throttles down to a tenth.",
   "kind": "Engine",
   "model": "silnik-ladownika",
   "length": 1.1,

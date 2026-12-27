@@ -88,7 +88,7 @@ namespace Bcl.Runtime.CompilerServices
     }
 
     public class SwitchExpressionException(object? value)
-        : InvalidOperationException($"switch nie obsługuje: {value}")
+        : InvalidOperationException($"switch does not handle: {value}")
     {
         public SwitchExpressionException() : this(null) { }
     }

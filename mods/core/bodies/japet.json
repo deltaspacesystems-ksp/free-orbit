@@ -1,5 +1,5 @@
 {
-  "name": "Japet",
+  "name": "Iapetus",
   "radius": 734300.0,
   "surfaceGravity": 0.223508699053,
   "orbit": {
@@ -22,7 +22,7 @@
   "color": "#868582",
   "launchSites": [
     {
-      "name": "Orbita Japeta",
+      "name": "Iapetus orbit",
       "latitude": 0, "longitude": 0, "orbit": 290000
     }
   ]

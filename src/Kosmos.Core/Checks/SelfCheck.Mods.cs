@@ -81,7 +81,7 @@ public static partial class SelfCheck
         int moonOfMoon = IndexOf(system, "Mini");
         Check(
             "mod dodaje księżyc księżyca",
-            system.Parent[moonOfMoon] == IndexOf(system, "Skała"),
+            system.Parent[moonOfMoon] == IndexOf(system, "Rock"),
             $"{system.Bodies.Length} ciała");
 
         foreach (string error in content.Errors)

@@ -1,6 +1,6 @@
 {
-  "name": "Wiązka dziewięciu Orlików",
-  "about": "Osiem silników w kręgu i jeden na środku, w stalowej ramie.",
+  "name": "Eaglet Nine-Engine Cluster",
+  "about": "Eight engines in a ring and one in the middle, in a steel frame.",
   "kind": "Engine",
   "model": "wiazka-orlik",
   "length": 2.6,
@@ -10,14 +10,50 @@
   "isp": 300,
   "exit": 0.46,
   "nozzles": [
-    [0, 0, 0],
-    [0.0, 0, 1.28],
-    [0.905, 0, 0.905],
-    [1.28, 0, 0.0],
-    [0.905, 0, -0.905],
-    [0.0, 0, -1.28],
-    [-0.905, 0, -0.905],
-    [-1.28, 0, -0.0],
-    [-0.905, 0, 0.905]
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0.0,
+      0,
+      1.28
+    ],
+    [
+      0.905,
+      0,
+      0.905
+    ],
+    [
+      1.28,
+      0,
+      0.0
+    ],
+    [
+      0.905,
+      0,
+      -0.905
+    ],
+    [
+      0.0,
+      0,
+      -1.28
+    ],
+    [
+      -0.905,
+      0,
+      -0.905
+    ],
+    [
+      -1.28,
+      0,
+      -0.0
+    ],
+    [
+      -0.905,
+      0,
+      0.905
+    ]
   ]
 }

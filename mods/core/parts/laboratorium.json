@@ -1,0 +1,11 @@
+{
+  "name": "Laboratory",
+  "about": "Research racks from floor to ceiling.",
+  "kind": "Structure",
+  "model": "laboratorium",
+  "length": 8.4,
+  "radius": 2.1,
+  "mass": 14500,
+  "charge": 30000,
+  "power": -2400
+}

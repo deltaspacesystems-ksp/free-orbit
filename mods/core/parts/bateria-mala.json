@@ -1,0 +1,8 @@
+{
+  "name": "Pocket Battery",
+  "about": "Four cells in a box.",
+  "kind": "Battery",
+  "model": "bateria-mala",
+  "mass": 9,
+  "charge": 5400
+}

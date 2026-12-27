@@ -1,0 +1,10 @@
+{
+  "name": "Hydrazine Tank 3.7 m",
+  "about": "A supply for the thrusters, under silver foil.",
+  "kind": "Tank",
+  "model": "hydrazyna-37",
+  "length": 0.8,
+  "radius": 1.85,
+  "mass": 3944,
+  "monopropellant": 3400
+}

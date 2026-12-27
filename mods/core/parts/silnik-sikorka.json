@@ -1,0 +1,14 @@
+{
+  "name": "Chickadee Engine",
+  "about": "A vacuum engine for small rockets, with battery-driven pumps.",
+  "kind": "Engine",
+  "model": "silnik-sikorka",
+  "length": 1.35,
+  "radius": 0.55,
+  "exit": 0.42,
+  "mass": 45,
+  "thrust": 26000,
+  "isp": 343,
+  "gimbal": 6,
+  "power": -9000
+}

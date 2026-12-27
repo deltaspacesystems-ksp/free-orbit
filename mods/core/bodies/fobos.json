@@ -1,5 +1,5 @@
 {
-  "name": "Fobos",
+  "name": "Phobos",
   "radius": 11100.0,
   "surfaceGravity": 0.00575241138454,
   "orbit": {
@@ -21,7 +21,7 @@
   "color": "#4B4A46",
   "launchSites": [
     {
-      "name": "Orbita Fobosa",
+      "name": "Phobos orbit",
       "latitude": 0, "longitude": 0, "orbit": 2500
     }
   ]

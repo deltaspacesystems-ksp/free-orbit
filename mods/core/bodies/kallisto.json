@@ -1,5 +1,5 @@
 {
-  "name": "Kallisto",
+  "name": "Callisto",
   "radius": 2410300.0,
   "surfaceGravity": 1.23577355121,
   "orbit": {
@@ -22,7 +22,7 @@
   "color": "#78756D",
   "launchSites": [
     {
-      "name": "Orbita Kallisto",
+      "name": "Callisto orbit",
       "latitude": 0, "longitude": 0, "orbit": 960000
     }
   ]

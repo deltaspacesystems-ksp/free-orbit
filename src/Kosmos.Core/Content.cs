@@ -268,9 +268,9 @@ public sealed class Content
         if (files.Length == 0) return;
         if (Code.Count == MaxCode)
             throw new InvalidDataException(
-                $"za dużo modów z kodem, limit to {MaxCode}");
+                $"too many mods with code, the limit is {MaxCode}");
         if (files.Sum(file => new FileInfo(file).Length) > LargestCode)
-            throw new InvalidDataException("za duży DLL, limit to 4 MB");
+            throw new InvalidDataException("DLL too large, the limit is 4 MB");
         byte[][] images = [.. files.Select(File.ReadAllBytes)];
         Code.Add(new(name, images));
         codeHashes.AddRange(images.Select(image =>
@@ -320,7 +320,7 @@ public sealed class Content
             && !models.ContainsKey(name.ToLowerInvariant()));
         if (missing != null)
             throw new InvalidDataException(
-                $"{file}.json: nie ma modelu models/{missing}.model");
+                $"{file}.json: there is no model models/{missing}.model");
     }
 
     Dictionary<string, SurfaceMap> AddMaps(string folder)
@@ -347,12 +347,12 @@ public sealed class Content
                     .ToLowerInvariant()] = new(path);
         if (result.Count > SitePlan.Most)
             throw new InvalidDataException(
-                $"za dużo planów sites/*.plan, limit to {SitePlan.Most}");
+                $"too many plans sites/*.plan, the limit is {SitePlan.Most}");
         foreach (var (id, site) in sites)
             if (site.Plan is { } name
                 && !result.ContainsKey(name.ToLowerInvariant()))
                 throw new InvalidDataException(
-                    $"sites/{id}.json: nie ma planu sites/{name}.plan");
+                    $"sites/{id}.json: there is no plan sites/{name}.plan");
         return result;
     }
 
@@ -374,7 +374,7 @@ public sealed class Content
             }
             SurfaceMap color = Find($"{name}.color", MapKind.Color)
                 ?? throw new InvalidDataException(
-                    $"bodies/{id}.json: nie ma mapy maps/{name}.color");
+                    $"bodies/{id}.json: there is no map maps/{name}.color");
             result[id] = body with
             {
                 Surface = new(
@@ -394,8 +394,8 @@ public sealed class Content
         return info.Format <= Format
             ? info
             : throw new InvalidDataException(
-                "wymaga nowszej wersji gry "
-                + $"(format {info.Format}, gra zna {Format})");
+                "needs a newer version of the game "
+                + $"(format {info.Format}, the game knows {Format})");
     }
 
     // Kopia elementów jednego rodzaju z dołożonymi plikami tego moda.
@@ -455,7 +455,7 @@ public sealed class Content
             string text = File.ReadAllText(path);
             return JsonNode.Parse(text, null, Lenient) as JsonObject
                 ?? throw new JsonException(
-                    "plik musi zawierać obiekt { ... }");
+                    "the file must contain an object { ... }");
         }
         catch (JsonException e)
         {

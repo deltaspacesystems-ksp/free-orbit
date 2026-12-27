@@ -1,0 +1,9 @@
+{
+  "name": "Cargo Bay 3.7 m",
+  "about": "Eight metres of empty space behind double doors.",
+  "kind": "Structure",
+  "model": "kadlub-37-ladownia",
+  "length": 8.0,
+  "radius": 1.85,
+  "mass": 3100
+}

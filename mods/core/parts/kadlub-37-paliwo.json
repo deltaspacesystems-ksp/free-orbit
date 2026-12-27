@@ -1,0 +1,10 @@
+{
+  "name": "Fuel Fuselage 3.7 m",
+  "about": "Kerosene in the fuselage. Wings go on the sides.",
+  "kind": "Tank",
+  "model": "kadlub-37-paliwo",
+  "length": 6.0,
+  "radius": 1.85,
+  "mass": 2230,
+  "fuel": 36100
+}

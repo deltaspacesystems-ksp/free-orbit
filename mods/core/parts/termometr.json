@@ -1,0 +1,8 @@
+{
+  "name": "Thermometer",
+  "about": "A platinum wire in a tube.",
+  "kind": "Science",
+  "model": "termometr",
+  "mass": 2,
+  "power": -1
+}

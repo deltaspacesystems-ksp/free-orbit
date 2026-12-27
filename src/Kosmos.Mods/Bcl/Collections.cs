@@ -152,7 +152,7 @@ namespace Bcl.Collections.Generic
         public void Insert(int index, T item) => throw Fixed;
         public void RemoveAt(int index) => throw Fixed;
 
-        static NotSupportedException Fixed => new("Tablica ma stały rozmiar");
+        static NotSupportedException Fixed => new("The array has a fixed size");
     }
 
     public class List<T> : IList<T>, IReadOnlyList<T>
@@ -347,7 +347,7 @@ namespace Bcl.Collections.Generic
             {
                 if (version != list.version)
                     throw new InvalidOperationException(
-                        "Lista zmieniła się w trakcie foreach");
+                        "The list changed during foreach");
                 return ++index < list.count;
             }
 
@@ -433,7 +433,7 @@ namespace Bcl.Collections.Generic
         {
             get => Find(key) is >= 0 and var index
                 ? pairs[index].Value
-                : throw new KeyNotFoundException($"Nie ma klucza {key}");
+                : throw new KeyNotFoundException($"There is no key {key}");
             set
             {
                 int index = Find(key);
@@ -485,7 +485,7 @@ namespace Bcl.Collections.Generic
         public void Add(K key, V value)
         {
             if (!TryAdd(key, value))
-                throw new ArgumentException($"Klucz {key} już jest");
+                throw new ArgumentException($"The key {key} is already there");
         }
 
         public bool TryAdd(K key, V value)
@@ -617,7 +617,7 @@ namespace Bcl.Collections.Generic
             {
                 if (version != dictionary.version)
                     throw new InvalidOperationException(
-                        "Słownik zmienił się w trakcie foreach");
+                        "The dictionary changed during foreach");
                 return ++index < dictionary.count;
             }
 
@@ -697,7 +697,7 @@ namespace Bcl.Collections.Generic
 
         public T Peek() => count > 0
             ? items[first]
-            : throw new InvalidOperationException("Kolejka jest pusta");
+            : throw new InvalidOperationException("The queue is empty");
 
         public T Dequeue()
         {
@@ -762,7 +762,7 @@ namespace Bcl.Collections.Generic
 
         public T Peek() => items.Count > 0
             ? items[items.Count - 1]
-            : throw new InvalidOperationException("Stos jest pusty");
+            : throw new InvalidOperationException("The stack is empty");
 
         public T Pop()
         {

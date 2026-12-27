@@ -38,13 +38,13 @@ public sealed class AsteroidBelt
             || bytes.Length != HeaderSize + count * Fields * sizeof(float))
             throw new InvalidDataException(
                 $"sky/{System.IO.Path.GetFileName(file)}: "
-                + "to nie jest pas planetoid");
+                + "this is not an asteroid belt");
         paths = [.. Enumerable.Range(0, count).Select(i => Read(
             bytes.AsSpan(HeaderSize + i * Fields * sizeof(float))))];
         if (Array.Exists(paths, path => !double.IsFinite(path.Motion)
             || path.Eccentricity is not (>= 0 and < 1)))
             throw new InvalidDataException(
-                $"sky/{System.IO.Path.GetFileName(file)}: zła orbita");
+                $"sky/{System.IO.Path.GetFileName(file)}: bad orbit");
     }
 
     static Path Read(ReadOnlySpan<byte> bytes)

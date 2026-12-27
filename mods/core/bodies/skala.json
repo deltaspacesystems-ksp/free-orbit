@@ -1,10 +1,10 @@
 {
-  "name": "Skała",
+  "name": "Rock",
   "radius": 220000,
   "surfaceGravity": 1.7,
   "launchSites": [
     {
-      "name": "Baza Skała", "latitude": 0, "longitude": 0,
+      "name": "Rock Base", "latitude": 0, "longitude": 0,
       "complex": "baza-skala", "clear": 140, "deck": 0.3, "deckRadius": 18
     }
   ],

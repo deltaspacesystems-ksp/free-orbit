@@ -1,0 +1,11 @@
+{
+  "name": "Inflatable Habitat",
+  "about": "Kevlar and foam. Three floors from a single launch.",
+  "kind": "Structure",
+  "model": "habitat",
+  "length": 9.0,
+  "radius": 3.3,
+  "mass": 13200,
+  "charge": 40000,
+  "power": -900
+}

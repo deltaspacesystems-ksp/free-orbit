@@ -99,7 +99,7 @@ public static partial class SelfCheck
     static World WorldWithMod(Content content)
     {
         var world = new World(content);
-        world.Spawn("iskra", IndexOf(world.System, "Ziemia"));
+        world.Spawn("iskra", IndexOf(world.System, "Earth"));
         return world;
     }
 

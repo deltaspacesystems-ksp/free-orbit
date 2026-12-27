@@ -64,7 +64,7 @@ static class Flames
                     Name = "", Kind = PartKind.Engine, Model = "", Mass = 0,
                     Thrust = rocket.Thrust,
                     Exit = rocket.Look.Radius * PlainNozzle,
-                }, default, 0, 1),
+                }, default, 0, 1, 1),
             ];
     }
 
@@ -118,7 +118,7 @@ static class Flames
         {
             if ((count + 1) * Size > into.Length) break;
             Describe(
-                engine, PlumeOf(engine.Type, craft), craft.SwivelOf(engine),
+                engine, PlumeOf(engine.Type, craft), craft.SwivelOf(engine).Lean,
                 into.Slice(count++ * Size, Size));
         }
         return count;

@@ -1,0 +1,11 @@
+{
+  "name": "Airliner Cockpit 3.7 m",
+  "about": "The blunt nose of an airliner. Room for a crew of four.",
+  "kind": "Capsule",
+  "model": "kabina-37",
+  "length": 4.6,
+  "radius": 1.85,
+  "mass": 3400,
+  "charge": 36000,
+  "power": -600
+}

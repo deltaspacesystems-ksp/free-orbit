@@ -1,6 +1,6 @@
 {
-  "name": "Zbiornik 2 m",
-  "about": "Zbiornik na naftę i ciekły tlen, spawany z pięciu pierścieni.",
+  "name": "Tank 2 m",
+  "about": "Kerosene and liquid oxygen in five welded rings.",
   "kind": "Tank",
   "model": "zbiornik-pionier",
   "length": 7.6,

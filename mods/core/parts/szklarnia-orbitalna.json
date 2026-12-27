@@ -1,0 +1,11 @@
+{
+  "name": "Greenhouse",
+  "about": "Lettuce, oxygen and something green to look at.",
+  "kind": "Structure",
+  "model": "szklarnia-orbitalna",
+  "length": 4.2,
+  "radius": 1.85,
+  "mass": 5200,
+  "charge": 9000,
+  "power": -1600
+}

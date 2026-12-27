@@ -1,0 +1,12 @@
+{
+  "name": "Fuel Cell Section 2 m",
+  "about": "Three shuttle-class cells. Power, heat and water.",
+  "kind": "Battery",
+  "model": "ogniwo-paliwowe-duze",
+  "length": 0.8,
+  "radius": 1.0,
+  "mass": 360,
+  "power": 21000,
+  "charge": 7200,
+  "fuelRate": 0.36
+}

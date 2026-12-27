@@ -106,7 +106,7 @@ sealed record Rehearsal(
         double[] start = [.. given, .. usual.Skip(given.Length)];
         var weather = (Forecast)start[3];
         if (weather is < Forecast.Clear or > Forecast.Storm)
-            throw new FormatException("Pogoda to liczba od 1 do 7.");
+            throw new FormatException("The weather is a number from 1 to 7.");
         string? After(string name) => arguments
             .SkipWhile(argument => argument != name).ElementAtOrDefault(1);
         return new(

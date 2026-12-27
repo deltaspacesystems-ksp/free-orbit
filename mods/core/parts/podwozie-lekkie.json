@@ -1,0 +1,14 @@
+{
+  "name": "Light Main Gear",
+  "about": "Brakes when you cut the throttle. Toggle to retract.",
+  "kind": "Leg",
+  "model": "podwozie-lekkie",
+  "mass": 30,
+  "openModel": "podwozie-lekkie-schowane",
+  "wheel": [
+    0,
+    0.85,
+    0.24
+  ],
+  "steers": false
+}

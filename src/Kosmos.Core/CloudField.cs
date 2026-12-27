@@ -38,7 +38,7 @@ public sealed class CloudField
             || BinaryPrimitives.ReadUInt16LittleEndian(header[5..]) != Side
             || BinaryPrimitives.ReadUInt16LittleEndian(header[7..]) != High)
             throw new InvalidDataException(
-                $"sky/{Path.GetFileName(path)}: to nie są chmury");
+                $"sky/{Path.GetFileName(path)}: these are not clouds");
     }
 
     /// <summary>Czyta pole, gotowe dla karty.</summary>
@@ -63,7 +63,7 @@ public sealed class CloudField
         catch (EndOfStreamException)
         {
             throw new InvalidDataException(
-                $"sky/{Path.GetFileName(path)}: ucięty plik");
+                $"sky/{Path.GetFileName(path)}: truncated file");
         }
         return texels;
     }

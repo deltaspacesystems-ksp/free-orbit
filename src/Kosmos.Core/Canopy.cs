@@ -30,6 +30,7 @@ sealed class Canopy
     const int Sweeps = 6;               // poprawki długości na krok
     const float Fabric = 0.06f;         // kg/m², nylon ze szwami
     const float Carried = 0.35f;        // powietrze jadące z czaszą, w R
+    const float Spilled = 0.02f;        // ile tego zostaje po zgaszeniu
     const float Mortar = 25;            // m/s, tak wylatuje z pojemnika
     const float Inside = 1.1f;          // ciśnienie w czaszy, w naporach
     const float Flutter = 0.05f;        // opór zwiniętej tkaniny
@@ -101,9 +102,11 @@ sealed class Canopy
     /// <param name="Height">Zaczep nad gruntem, m.</param>
     /// <param name="Filled">Napełnienie, 0 do 1; tak daleko puszcza linka
     /// na brzegu.</param>
+    /// <param name="Resting">Statek już stoi, więc czasza gaśnie i opada.
+    /// </param>
     public readonly record struct Surroundings(
         Vector3 Flow, Vector3 Down, float Density, float Height,
-        float Filled);
+        float Filled, bool Resting);
 
     /// <summary>Przesuwa tkaninę w czasie.</summary>
     /// <param name="around">Powietrze i statek.</param>
@@ -119,8 +122,10 @@ sealed class Canopy
     void Advance(in Surroundings around, ReadOnlySpan<Vector3> others)
     {
         PushFaces(around);
-        // Tkanina jest lekka, ale rozpędza ze sobą powietrze.
-        float heavy = Fabric + Carried * radius * around.Density;
+        // Tkanina jest lekka, ale rozpędza ze sobą powietrze. Zgaszona już
+        // go nie niesie.
+        float heavy = Fabric + Carried * radius * around.Density
+            * (around.Resting ? Spilled : 1);
         Vector3 pull = around.Down * (Fabric / heavy)
             + AwayFrom(others, around.Filled) * Crowding;
         for (int i = 0; i < Points; i++)
@@ -162,7 +167,7 @@ sealed class Canopy
         float mouth = -Vector3.Dot(places[0], speed)
             / MathF.Max(places[0].Length() * speed.Length(), 0.1f);
         float inside = 0.5f * around.Density * speed.LengthSquared()
-            * Inside * Math.Clamp(mouth, 0, 1);
+            * (around.Resting ? 0 : Inside * Math.Clamp(mouth, 0, 1));
         Vector3 core = Middle * CoreShare;
         for (int ring = 0; ring < Rings; ring++)
             for (int gore = 0; gore < Gores; gore++)

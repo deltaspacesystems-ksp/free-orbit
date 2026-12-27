@@ -1,0 +1,12 @@
+{
+  "name": "Fighter Cockpit 1.7 m",
+  "about": "A bubble canopy and a sharp nose for supersonic flight.",
+  "kind": "Capsule",
+  "model": "kabina-17",
+  "length": 4.6,
+  "radius": 0.85,
+  "mass": 950,
+  "charge": 7200,
+  "power": -150,
+  "heatLimit": 1700
+}

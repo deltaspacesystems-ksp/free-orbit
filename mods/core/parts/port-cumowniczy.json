@@ -1,6 +1,6 @@
 {
-  "name": "Port cumowniczy",
-  "about": "Trzy płatki prowadzą drugi statek, a zatrzaski go trzymają.",
+  "name": "Docking Port",
+  "about": "Three petals guide the other ship in and latches hold it.",
   "kind": "Coupler",
   "model": "port-cumowniczy",
   "length": 0.5,

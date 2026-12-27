@@ -1,5 +1,5 @@
 {
-  "name": "Rea",
+  "name": "Rhea",
   "radius": 763500.0,
   "surfaceGravity": 0.264081721186,
   "orbit": {
@@ -22,7 +22,7 @@
   "color": "#86847F",
   "launchSites": [
     {
-      "name": "Orbita Rei",
+      "name": "Rhea orbit",
       "latitude": 0, "longitude": 0, "orbit": 310000
     }
   ]

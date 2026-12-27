@@ -14,7 +14,14 @@ struct Material {
     float rough;        // 0,05 lustro, 1 mat
     vec3 bend;          // przechylenie normalnej, w układzie modelu
     vec3 glow;
+    vec2 slope;         // nachylenie rzeźby w kierunkach place
+    float coat;         // ile lakieru na wierzchu, 0..1
 };
+
+Material basic(vec3 color, float metal, float rough) {
+    return Material(
+        color, metal, rough, vec3(0.0), vec3(0.0), vec2(0.0), 0.0);
+}
 
 // Ile z piksela (m) zajmuje linia o połowie szerokości halfWidth, odległa
 // o gap. Cieńsza niż piksel blednie, zamiast migotać.
@@ -28,11 +35,41 @@ float gridGap(float x, float step) {
     return abs(fract(x / step + 0.5) - 0.5) * step;
 }
 
-// Szczeliny między płytami i nity wzdłuż nich.
+// To samo ze znakiem: po której stronie linii jest punkt.
+float sideOfLine(float x, float step) {
+    return (fract(x / step + 0.5) - 0.5) * step;
+}
+
+// Nachylenie ścianek rowka o połowie szerokości wide, m od jego środka.
+float grooveSlope(float off, float wide) {
+    float x = off / wide;
+    return 1.6 * x * exp(-x * x);
+}
+
+// Nachylenie łebka nitu; off to miejsce względem jego środka.
+vec2 domeSlope(vec2 off, float radius) {
+    float share = dot(off, off) / (radius * radius);
+    return share < 1.0 ? -0.9 * off / radius : vec2(0.0);
+}
+
+// Cienka blacha nigdy nie jest równa: między żebrami lekko się wybrzusza,
+// co widać dopiero w odbiciach.
+vec2 sheetWaves(vec2 place, float seed, float strength) {
+    const float STEP = 0.07;
+    vec3 q = vec3(place * vec2(1.9, 1.3), seed);
+    float here = noise(q);
+    return strength * vec2(
+        noise(q + vec3(STEP, 0.0, 0.0)) - here,
+        noise(q + vec3(0.0, STEP, 0.0)) - here) / STEP;
+}
+
+// Szczeliny między płytami, nity wzdłuż nich i zacieki pod nimi.
 void addPanels(vec2 place, vec2 panels, float pixel, inout Material m) {
     if (panels.x <= 0.0 && panels.y <= 0.0) return;
-    float across = panels.x > 0.0 ? gridGap(place.x, panels.x) : 1e3;
-    float along = panels.y > 0.0 ? gridGap(place.y, panels.y) : 1e3;
+    vec2 off = vec2(
+        panels.x > 0.0 ? sideOfLine(place.x, panels.x) : 1e3,
+        panels.y > 0.0 ? sideOfLine(place.y, panels.y) : 1e3);
+    float across = abs(off.x), along = abs(off.y);
     float seam = max(
         strokeAt(across, 0.004, pixel), strokeAt(along, 0.004, pixel));
     vec2 rivet = vec2(gridGap(place.x, 0.07), gridGap(place.y, 0.07));
@@ -44,7 +81,30 @@ void addPanels(vec2 place, vec2 panels, float pixel, inout Material m) {
     // Sąsiednie płyty nigdy nie mają identycznego odcienia.
     vec2 number = floor(place / max(panels, vec2(1e-3)) + 0.5)
         * step(vec2(1e-3), panels);
-    m.color *= 0.965 + 0.07 * hash(ivec3(number, 7));
+    float tone = hash(ivec3(number, 7));
+    m.color *= 0.95 + 0.08 * tone;
+    m.rough *= 0.88 + 0.24 * tone;
+
+    // Woda i sadza spływają od poziomych łączeń w dół.
+    if (panels.y > 0.0) {
+        float below = fract(-place.y / panels.y) * panels.y;
+        float drop = noise(vec3(place.x * 26.0, number.y * 3.0, 4.0));
+        m.color *= 1.0 - 0.22 * smoothstep(0.55, 0.9, drop)
+            * exp(-below / 0.35);
+    }
+
+    // Rzeźba znika, zanim zmieści się w jednym pikselu.
+    float seen = clamp(0.012 / pixel - 0.3, 0.0, 1.0);
+    if (seen <= 0.0) return;
+    m.slope += seen * vec2(
+        grooveSlope(off.x, 0.006), grooveSlope(off.y, 0.006));
+    vec2 near = vec2(
+        sideOfLine(place.x, 0.07), sideOfLine(place.y, 0.07));
+    m.slope += seen * (
+        domeSlope(vec2(across - 0.03, near.y), 0.008)
+            * vec2(sign(off.x), 1.0)
+        + domeSlope(vec2(near.x, along - 0.03), 0.008)
+            * vec2(1.0, sign(off.y)));
 }
 
 // Pognieciona folia: każda zmarszczka odbija inny kawałek nieba.
@@ -79,8 +139,12 @@ Material solarCells(vec2 place, float pixel, vec3 frame) {
     vec3 silicon = mix(
         vec3(0.004, 0.008, 0.030), vec3(0.007, 0.013, 0.046), tone);
     silicon = mix(silicon, vec3(0.42), max(0.5 * wires, bars));
-    return Material(
-        mix(frame, silicon, inside), 0.0, 0.16, vec3(0.0), vec3(0.0));
+    // Każde ogniwo leży odrobinę inaczej pod wspólną szybą.
+    Material m = basic(mix(frame, silicon, inside), 0.0, 0.3);
+    m.slope = 0.012 * inside * (vec2(
+        tone, hash(ivec3(floor(place / cell), 8))) - 0.5);
+    m.coat = 1.0;
+    return m;
 }
 
 // Rzędy okien na ścianie budynku; nocą część świeci.
@@ -99,9 +163,9 @@ Material windowWall(
     vec3 lit = who > 0.62
         ? mix(vec3(1.0, 0.72, 0.42), vec3(0.85, 0.95, 1.0), fract(who * 9.0))
         : vec3(0.0);
-    return Material(
-        color, 0.0, mix(0.75, 0.08, inside), vec3(0.0),
-        lit * inside * night * 0.55);
+    Material m = basic(color, 0.0, mix(0.75, 0.08, inside));
+    m.glow = lit * inside * night * 0.55;
+    return m;
 }
 
 // Czasza spadochronu. W place.x jest numer klina z ułamkiem, w place.y metry
@@ -112,7 +176,7 @@ Material canopyCloth(
 ) {
     const float GORES = 20.0, PANEL = 1.1;      // klinów, m
     if (place.y < 0.0)
-        return Material(white, 0.0, 1.0, vec3(0.0), vec3(0.0));
+        return basic(white, 0.0, 1.0);
     float gore = floor(place.x);
     float width = 2.0 * PI * place.y / GORES;
     float side = (0.5 - abs(place.x - gore - 0.5)) * width;
@@ -143,7 +207,9 @@ Material canopyCloth(
         + cross(facing, alongX) * dFdy(height)) / max(area, 1e-12);
     slope *= min(1.0, 0.8 / max(length(slope), 1e-4))
         * clamp(0.12 / pixel, 0.0, 1.0);
-    return Material(color, 0.0, 0.75, -slope, vec3(0.0));
+    Material m = basic(color, 0.0, 0.75);
+    m.bend = -slope;
+    return m;
 }
 
 // kind to numer materiału, p miejsce w modelu, a night 0..1.
@@ -154,21 +220,37 @@ Material materialAt(
     if (kind == CANOPY)
         return canopyCloth(color, p, place, panels.x, pixel);
     float grime = grimeAt(p, place, seed);
-    Material m = Material(color, 0.0, 0.5, vec3(0.0), vec3(0.0));
+    Material m = basic(color, 0.0, 0.5);
     if (kind == PAINT) {
-        m.color *= 0.90 + 0.14 * grime;
-        m.rough = 0.34 + 0.22 * grime;
+        m.color *= 0.88 + 0.17 * grime;
+        m.rough = 0.42 + 0.2 * grime;
+        // Czysty lakier błyszczy, zakurzony matowieje.
+        m.coat = 1.0 - 0.55 * smoothstep(0.45, 0.75, grime);
+        m.slope = sheetWaves(place, seed, 0.010);
     } else if (kind == ALUMINIUM) {
+        // Drobne rysy po walcowaniu.
+        float grain = noise(vec3(place.x * 260.0, place.y * 4.0, seed));
         m.metal = 1.0;
-        m.color *= 0.86 + 0.2 * grime;
-        m.rough = 0.36 + 0.18 * grime;
+        m.color *= 0.84 + 0.22 * grime;
+        m.rough = 0.27 + 0.2 * grime
+            + 0.12 * (grain - 0.5) * clamp(0.005 / pixel, 0.0, 1.0);
+        m.slope = sheetWaves(place, seed, 0.012);
     } else if (kind == STEEL) {
         // Szczotkowana wzdłuż obwodu.
         float brush = noise(vec3(place.x * 3.0, place.y * 420.0, seed));
         float seen = clamp(0.004 / pixel, 0.0, 1.0);
         m.metal = 1.0;
-        m.color *= 0.92 + 0.1 * grime;
-        m.rough = 0.22 + 0.14 * grime + 0.1 * (brush - 0.5) * seen;
+        m.color *= 0.90 + 0.12 * grime;
+        m.rough = 0.15 + 0.16 * grime + 0.1 * (brush - 0.5) * seen;
+        m.slope = sheetWaves(place, seed, 0.022);
+        // Spaw ma po bokach słomkowy i niebieski ślad żaru.
+        if (panels.y > 0.0) {
+            float weld = gridGap(place.y, panels.y);
+            m.color *= mix(vec3(1.0), vec3(1.04, 0.86, 0.62),
+                0.55 * exp(-pow((weld - 0.022) / 0.012, 2.0)));
+            m.color *= mix(vec3(1.0), vec3(0.72, 0.82, 1.08),
+                0.5 * exp(-pow((weld - 0.045) / 0.012, 2.0)));
+        }
     } else if (kind == NOZZLE_METAL) {
         // Przegrzany metal: błękit i słoma w pasach, a przy wylocie sadza.
         float band = noise(vec3(place.y * 5.0, 0.3, seed)) + 0.25 * grime;
@@ -178,9 +260,10 @@ Material materialAt(
             smoothstep(0.35, 0.8, band));
         m.rough = 0.3 + 0.2 * grime;
         // Rurki chłodzące ściankę.
-        float tubes = clamp(0.012 / pixel - 0.5, 0.0, 1.0);
+        float tubes = clamp(0.005 / pixel - 0.6, 0.0, 1.0);
         m.color *= 1.0 - 0.3 * tubes
             * pow(abs(sin(place.x * PI / 0.016)), 8.0);
+        m.slope.x = 0.45 * tubes * sin(place.x * 2.0 * PI / 0.016);
     } else if (kind == GOLD_FOIL || kind == SILVER_FOIL) {
         m.metal = 1.0;
         m.rough = 0.24;
@@ -227,7 +310,9 @@ Material materialAt(
             (floor(place.x / 0.006) + floor(place.y / 0.006)) * 0.5));
         float seen = clamp(0.004 / pixel - 0.5, 0.0, 1.0);
         m.color *= 1.0 + 0.6 * (weave - 0.5) * seen;
-        m.rough = 0.28;
+        m.rough = 0.38;
+        m.coat = 1.0;
+        m.slope = sheetWaves(place, seed, 0.006);
     } else if (kind == WINDOWS) {
         return windowWall(place, panels, color, pixel, night, seed);
     } else if (kind == FABRIC) {

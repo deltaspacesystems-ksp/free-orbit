@@ -144,12 +144,14 @@ sealed class Chutes
         Vector3D up = craft.Position.Unit;
         double far = craft.Position.Length;
         Vector3D hook = Turning.Rotate(craft.Rotation, HookOf(part));
+        // Tuż przy ziemi wiatr jest dużo słabszy.
+        const float calm = 0.15f;
         var around = new Canopy.Surroundings(
-            FlowAt(craft, part),
+            FlowAt(craft, part) * (craft.Landed ? calm : 1),
             (up * (-craft.Body.Mu / (far * far))).ToSingle(),
             (float)craft.AirDensity,
             (float)(craft.Height + Vector3D.Dot(hook, up)),
-            (float)craft.Filled);
+            (float)craft.Filled, craft.Landed);
         Vector3[] middles =
             [.. pack.Canopies.Select(canopy => canopy.Middle)];
         for (int i = 0; i < middles.Length; i++)

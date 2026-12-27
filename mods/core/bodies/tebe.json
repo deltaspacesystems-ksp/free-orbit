@@ -1,5 +1,5 @@
 {
-  "name": "Tebe",
+  "name": "Thebe",
   "radius": 49300.0,
   "surfaceGravity": 0.0124040831273,
   "orbit": {
@@ -22,7 +22,7 @@
   "color": "#5A4438",
   "launchSites": [
     {
-      "name": "Orbita: Tebe",
+      "name": "Thebe orbit",
       "latitude": 0, "longitude": 0, "orbit": 35000
     }
   ]

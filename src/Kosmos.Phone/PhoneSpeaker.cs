@@ -67,7 +67,7 @@ sealed unsafe class PhoneSpeaker : ISpeaker
     static void Check(int result)
     {
         if (result != 0)
-            throw new IOException($"Nie ma głośnika, błąd {result}.");
+            throw new IOException($"No speaker, error {result}.");
     }
 
     // Kolejka oddaje bufory w tej samej kolejności, w jakiej je dostała.

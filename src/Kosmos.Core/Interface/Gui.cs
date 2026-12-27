@@ -154,7 +154,7 @@ static unsafe class Gui
         foreach (byte[] font in fonts)
             fixed (byte* first = font)
                 if (gui_add_font(first, font.Length, AtlasSide) == 0)
-                    throw new InvalidDataException("Zepsuty plik pisma.");
+                    throw new InvalidDataException("Broken font file.");
     }
 
     /// <summary>Zwalnia ImGui.</summary>
@@ -193,7 +193,8 @@ static unsafe class Gui
         Span<GuiCommand> commands, Span<byte> atlas)
     {
         if (atlas.Length < AtlasSide * AtlasSide)
-            throw new ArgumentException("Za mały atlas.", nameof(atlas));
+            throw new ArgumentException("The atlas is too small.",
+                nameof(atlas));
         fixed (byte* corners = vertices, letters = atlas)
         fixed (ushort* numbers = indices)
         fixed (GuiCommand* list = commands)

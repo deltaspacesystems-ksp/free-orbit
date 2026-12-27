@@ -22,7 +22,7 @@
   "color": "#6A6A68",
   "launchSites": [
     {
-      "name": "Orbita: Pallas",
+      "name": "Pallas orbit",
       "latitude": 0, "longitude": 0, "orbit": 160000
     }
   ]

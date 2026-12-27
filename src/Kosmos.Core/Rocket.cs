@@ -5,9 +5,6 @@ namespace Kosmos;
 /// <summary>Rakieta z pliku w <c>rockets/</c>.</summary>
 public sealed record Rocket
 {
-    // Rakieta z samym wyglądem ma dyszę wychylaną o 5 stopni.
-    const double PlainGimbal = 0.087;
-
     const double StandardGravity = 9.80665;     // m/s², z definicji Isp
 
     /// <summary>Nazwa na ekranie.</summary>
@@ -75,6 +72,35 @@ public sealed record Rocket
     [JsonIgnore]
     public PlacedPart[] Engines { get; init; } = [];
 
+    /// <summary>Dysze tych silników, każda osobno.</summary>
+    [JsonIgnore]
+    internal Nozzle[] Nozzles { get; init; } = [];
+
+    /// <summary>Płaty; puste = liczy się wygląd.</summary>
+    [JsonIgnore]
+    internal AirSurface[] Surfaces { get; init; } = [];
+
+    /// <summary>Bloki dysz sterujących.</summary>
+    [JsonIgnore]
+    internal JetBlock[] Jets { get; init; } = [];
+
+    /// <summary>Hydrazyna do nich, kg, wliczona w <see cref="DryMass"/>.
+    /// </summary>
+    [JsonIgnore]
+    internal double Monopropellant { get; init; }
+
+    /// <summary>Moment wszystkich kół reakcyjnych, N·m, i ile obrotu
+    /// przyjmą, N·m·s.</summary>
+    [JsonIgnore]
+    internal (double Torque, double Momentum) Wheels { get; init; }
+
+    /// <summary>
+    /// Ile paliwa, ciekłego i stałego, zostaje w tych pracujących
+    /// zbiornikach, które lecą z następnym członem, kg.
+    /// </summary>
+    [JsonIgnore]
+    internal (double Liquid, double Solid) Kept { get; init; }
+
     /// <summary>Części, które dają prąd, biorą go albo trzymają.</summary>
     [JsonIgnore]
     internal PlacedPart[] PoweredParts { get; init; } = [];
@@ -98,21 +124,28 @@ public sealed record Rocket
     [JsonIgnore]
     internal Motor Solid { get; init; }
 
+    /// <summary>
+    /// Silniki odrzutowe razem, z ciągiem na postoju przy gruncie; paliwo
+    /// mają wspólne z rakietowymi.
+    /// </summary>
+    [JsonIgnore]
+    internal Motor Air { get; init; }
+
     /// <summary>Reszta silników i paliwa: to, czym steruje ciąg.</summary>
     [JsonIgnore]
     internal Motor Liquid
     {
         get
         {
-            double side = GimbalShare * Thrust;
-            if (Solid.Fuel == 0)
-                return new(FuelMass, Thrust, ExhaustVelocity, side);
-            double thrust = Thrust - Solid.Thrust;
+            if (Solid.Fuel == 0 && Air.Thrust == 0)
+                return new(FuelMass, Thrust, ExhaustVelocity);
+            double thrust = Thrust - Solid.Thrust - Air.Thrust;
             return new(
-                FuelMass - Solid.Fuel, thrust,
+                FuelMass - Solid.Fuel, Math.Max(thrust, 0),
                 thrust > 0
-                    ? thrust / (Thrust / ExhaustVelocity - Solid.Flow) : 1,
-                side - Solid.Side);
+                    ? thrust / (Thrust / ExhaustVelocity
+                        - Solid.Flow - Air.Flow)
+                    : 1);
         }
     }
 
@@ -126,6 +159,9 @@ public sealed record Rocket
     internal double SpeedFrom(double liquid, double solid)
     {
         Motor one = Liquid, two = Solid;
+        // Odrzutowiec bez rakiety liczy się tak, jakby leciał przy ziemi.
+        if (one.Thrust == 0) one = Air with { Fuel = one.Fuel };
+        if (one.Thrust == 0) liquid = 0;
         double mass = DryMass + liquid + solid;
         double Gain(double exhaust, double burned)
         {
@@ -160,16 +196,6 @@ public sealed record Rocket
     [JsonIgnore]
     internal Vector3D Aside { get; init; }
 
-    /// <summary>
-    /// Jaka część ciągu idzie w bok przy największym wychyleniu dysz.
-    /// </summary>
-    [JsonIgnore]
-    internal double GimbalShare { get; init; } = PlainGimbal;
-
-    /// <summary>Wysokość wychylanych dysz nad podstawą, m.</summary>
-    [JsonIgnore]
-    internal double GimbalHeight { get; init; }
-
     /// <summary>O ile wyżej niż cała rakieta zaczyna się ten człon, m.
     /// </summary>
     [JsonIgnore]
@@ -201,9 +227,8 @@ public sealed record Rocket
 /// <param name="Fuel">Pełny zapas ich paliwa, kg.</param>
 /// <param name="Thrust">Pełny ciąg, N.</param>
 /// <param name="Exhaust">Prędkość wylotowa gazów, m/s.</param>
-/// <param name="Side">Siła w bok przy pełnym wychyleniu dysz, N.</param>
 readonly record struct Motor(
-    double Fuel, double Thrust, double Exhaust, double Side)
+    double Fuel, double Thrust, double Exhaust)
 {
     /// <summary>Zużycie przy pełnym ciągu, kg/s.</summary>
     public double Flow => Thrust > 0 ? Thrust / Exhaust : 0;

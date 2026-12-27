@@ -187,7 +187,7 @@ struct SceneData
     /// <param name="SmokeAnchor">
     /// Kamera względem początku smugi, m.
     /// </param>
-    /// <param name="WakePhase">Patrz <see cref="WakeFlow.Phase"/>.</param>
+    /// <param name="WakePhase">Patrz <see cref="WakeFlow.Shift"/>.</param>
     public readonly record struct Effects(
         float CrashAge,
         float Clock,
@@ -435,7 +435,7 @@ struct SceneData
         double shortest = double.MaxValue;
         foreach (LaunchSite site in body.LaunchSites)
         {
-            if (site.Orbit > 0) continue;
+            if (site.Orbit > 0 || site.Runway != null) continue;
             Vector3D spot = site.Direction;
             double level = body.LevelOf(site);
             Vector3D pad = axes.ToWorld(spot) * (body.Radius + level)

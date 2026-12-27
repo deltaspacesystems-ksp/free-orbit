@@ -10,6 +10,7 @@ sealed class ResolutionControl
     const float Acceptable = 28;        // ms, mieści się w 30 Hz
     const float Sharp = 0.5f;           // poniżej lepiej zwolnić do 30 Hz
     const float Lowest = 0.3f;
+    const float LeastEffort = 0.35f;
 
     // Ponad pełną skalę wolno wejść, dopóki karta ma spory zapas.
     const float Spare = 8;              // ms na klatkę
@@ -32,7 +33,13 @@ sealed class ResolutionControl
     /// Skala szerokości i wysokości, 0.3 do 2. Od 1 w górę rośnie już tylko
     /// dokładność chmur.
     /// </summary>
-    public float Scale { get; private set; } = 0.6f;
+    public float Scale { get; private set; } = 0.4f;
+
+    /// <summary>
+    /// Udział próbek w chmurach, 0.35 do 1. Spada dopiero, gdy najniższa
+    /// skala nie wystarcza.
+    /// </summary>
+    public float Effort { get; private set; } = 1;
 
     /// <summary>Uśredniony czas pracy karty nad klatką, ms.</summary>
     public float Milliseconds { get; private set; }
@@ -46,6 +53,14 @@ sealed class ResolutionControl
             : float.Lerp(Milliseconds, milliseconds, 0.2f);
         if (kept || --framesLeft > 0) return;
         framesLeft = FramesBetweenChanges;
+        if (Scale <= Lowest * (1 + Tolerance) && Milliseconds > Acceptable)
+            Effort = MathF.Max(0.8f * Effort, LeastEffort);
+        else if (Effort < 1 && Milliseconds < 0.7f * Acceptable)
+        {
+            // Najpierw wracają chmury, dopiero potem ostrość.
+            Effort = MathF.Min(1.2f * Effort, 1);
+            return;
+        }
 
         float fast = ScaleFor(Smooth);
         float wanted = Relaxed
@@ -65,6 +80,7 @@ sealed class ResolutionControl
     public void Keep(float scale)
     {
         Scale = Math.Clamp(scale, Lowest, Finest);
+        Effort = 1;
         kept = true;
     }
 

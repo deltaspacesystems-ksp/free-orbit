@@ -1,0 +1,20 @@
+{
+  "name": "Saker Aerospike",
+  "about": "A spike instead of a bell: the air itself shapes the exhaust.",
+  "kind": "Engine",
+  "model": "silnik-rarog",
+  "length": 1.7,
+  "radius": 1.0,
+  "mass": 900,
+  "thrust": 520000,
+  "isp": 330,
+  "exit": 0.8,
+  "gimbal": 3,
+  "nozzles": [
+    [
+      0,
+      0.45,
+      0
+    ]
+  ]
+}

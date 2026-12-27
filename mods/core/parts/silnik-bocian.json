@@ -1,0 +1,14 @@
+{
+  "name": "Stork Engine",
+  "about": "A hydrogen engine that knows how to restart.",
+  "kind": "Engine",
+  "model": "silnik-bocian",
+  "length": 3.4,
+  "radius": 1.85,
+  "exit": 1.0,
+  "mass": 1790,
+  "thrust": 1030000,
+  "isp": 421,
+  "gimbal": 7,
+  "flame": "Hydrogen"
+}

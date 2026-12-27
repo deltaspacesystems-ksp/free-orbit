@@ -71,7 +71,7 @@ public sealed class Game
 
     Session session;
     Guest? joining;         // gra, z którą dopiero się łączymy
-    string playerName = "Gracz", address = "";
+    string playerName = "Player", address = "";
     string? invitation;     // adres dla innych, gdy to nasza gra w sieci
 
     World world;
@@ -205,13 +205,13 @@ public sealed class Game
         site.Name,
         body.Name,
         site.Orbit > 0
-            ? $"orbita na {Readout.Distance(site.Orbit)}, "
-                + $"ciążenie {body.SurfaceGravity:F1} m/s²"
+            ? $"orbit at {Readout.Distance(site.Orbit)}, "
+                + $"gravity {body.SurfaceGravity:F1} m/s²"
             : $"{Math.Abs(site.Latitude):F1}° "
             + (site.Latitude < 0 ? "S" : "N")
             + $", {Math.Abs(site.Longitude):F1}° "
             + (site.Longitude < 0 ? "W" : "E")
-            + $", ciążenie {body.SurfaceGravity:F1} m/s²");
+            + $", gravity {body.SurfaceGravity:F1} m/s²");
 
     static MenuScreen.Choice Describe(Rocket rocket)
     {
@@ -221,7 +221,7 @@ public sealed class Game
         return new(
             rocket.Name,
             $"{full / 1000:F0} t",
-            $"{rocket.Thrust / 1000:F0} kN, zapas "
+            $"{rocket.Thrust / 1000:F0} kN, "
                 + Readout.Speed(speed));
     }
 
@@ -296,12 +296,12 @@ public sealed class Game
         }
         catch (SocketException)
         {
-            Notify($"Port {Protocol.DefaultPort} jest zajęty");
+            Notify($"Port {Protocol.DefaultPort} is in use");
             return;
         }
         invitation = host.Invitation;
         screen = Screen.Flight;
-        Notify($"Inni dołączają pod adres {invitation}");
+        Notify($"Others join at {invitation}");
     }
 
     void Join()
@@ -309,7 +309,7 @@ public sealed class Game
         if (joining != null) return;
         if (string.IsNullOrWhiteSpace(address))
         {
-            Notify("Wpisz adres gry");
+            Notify("Enter a game address");
             return;
         }
         joining = new(content, address, playerName, Chosen);
@@ -415,7 +415,7 @@ public sealed class Game
         if (track == announced) return;
         announced = track;
         if (track != null && music.Volume > 0)
-            Notify($"Gra {track.Title}, {track.Author}");
+            Notify($"Playing {track.Title}, {track.Author}");
     }
 
     void OpenSettings() =>
@@ -429,7 +429,7 @@ public sealed class Game
         UseSettings();
         if (!PlayerFile.Save(
             settingsFile, settings, PlayerJson.Default.Settings))
-            Notify("Nie udało się zapisać ustawień");
+            Notify("Could not save the settings");
     }
 
     void SetVolume() => music.Volume = OthersPlay ? 0 : settings.Loudness;
@@ -452,9 +452,9 @@ public sealed class Game
     {
         if (settings[Option.Statistics] == 0) return;
         ui.Text(
-            $"{1 / frameTime:F0} klatek/s, karta "
+            $"{1 / frameTime:F0} fps, GPU "
                 + $"{renderer.GpuMilliseconds:F1} ms, "
-                + $"obraz {renderer.Scale * 100:F0}%",
+                + $"render scale {renderer.Scale * 100:F0}%",
             ui.Width / 2, 52, 7.5f, Palette.Light, Align.Center,
             shadow: 0.7f);
         ui.Text(
@@ -465,7 +465,7 @@ public sealed class Game
     void FinishArranging()
     {
         (screen, arranger.Open) = (Screen.Flight, false);
-        if (!layout.Save()) Notify("Nie udało się zapisać układu");
+        if (!layout.Save()) Notify("Could not save the layout");
     }
 
     void DoInFlight(Command command)
@@ -507,10 +507,10 @@ public sealed class Game
                 break;
             case Command.QuickSave:
                 saved = (world.Save(), liftoff);
-                Notify("Zapisano");
+                Notify("Saved");
                 break;
             case Command.QuickLoad when session.Shared:
-                Notify("W sieci nie da się cofnąć czasu");
+                Notify("Time cannot be turned back in multiplayer");
                 break;
             case Command.QuickLoad:
                 Load();
@@ -548,7 +548,7 @@ public sealed class Game
     {
         if (saved is not { } copy)
         {
-            Notify("Nie ma zapisu");
+            Notify("There is no save");
             return;
         }
         Begin(
@@ -556,7 +556,7 @@ public sealed class Game
                 World.Load(content, copy.World), session.Forecast,
                 session.WeatherSince, playerName, Chosen),
             copy.Liftoff);
-        Notify("Wczytano");
+        Notify("Loaded");
     }
 
     void ToggleMap()
@@ -997,6 +997,10 @@ public sealed class Game
         if (before != (rocket, launchSite, forecast)) StartAlone();
     }
 
+    // Im mocniej hamuje powietrze, tym szybciej rwie się za statkiem,
+    // plastry na sekundę.
+    static double WakeSpeed(double load) => Math.Min(70 + 14 * load, 280);
+
     // Symulacja śladu liczy się tylko wtedy, gdy jest co rysować.
     void FlowWake(Reentry reentry)
     {
@@ -1005,7 +1009,9 @@ public sealed class Game
         RocketLook look = ship.Rocket.Look;
         double straight = Math.Max(look.Length / (2 * look.Radius) - 1, 0);
         wakeChanged = reentry.Plasma > 0
-            && wake.Advance(clock - wakeClock, 1 + straight * lean);
+            && wake.Advance(
+                clock - wakeClock, WakeSpeed(ship.Load),
+                1 + straight * lean);
         wakeClock = clock;
     }
 
@@ -1043,7 +1049,7 @@ public sealed class Game
                 session.Forecast, world.Time - session.WeatherSince),
             smoke.Count,
             smoke.FromAnchor(view.Position - center, shipAxes),
-            wake.Phase);
+            wake.Shift);
         (pastRight, pastUp) =
             (axes.ToLocal(view.Right), axes.ToLocal(view.Up));
         (pastCamera, pastBody) = (axes.ToLocal(camera), body);

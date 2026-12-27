@@ -1,0 +1,8 @@
+{
+  "name": "Large Body-Mounted Solar Panel",
+  "about": "Bolts flat onto wide hulls.",
+  "kind": "Solar",
+  "model": "panel-kadlubowy-duzy",
+  "mass": 42,
+  "power": 950
+}

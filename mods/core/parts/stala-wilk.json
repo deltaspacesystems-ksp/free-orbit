@@ -1,0 +1,15 @@
+{
+  "name": "Wolf Solid Booster",
+  "about": "Three segments. The Boar's calmer sibling.",
+  "kind": "Booster",
+  "model": "stala-wilk",
+  "length": 21.0,
+  "radius": 1.85,
+  "mass": 38200,
+  "fuel": 255000,
+  "thrust": 6380000,
+  "isp": 268,
+  "exit": 1.147,
+  "gimbal": 4,
+  "flame": "Solid"
+}

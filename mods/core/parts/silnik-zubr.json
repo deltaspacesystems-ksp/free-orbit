@@ -1,0 +1,13 @@
+{
+  "name": "Bison Engine",
+  "about": "The biggest single chamber. Nearly three tonnes of propellant a second.",
+  "kind": "Engine",
+  "model": "silnik-zubr",
+  "length": 5.7,
+  "radius": 2.6,
+  "exit": 1.8,
+  "mass": 8400,
+  "thrust": 6770000,
+  "isp": 263,
+  "gimbal": 6
+}

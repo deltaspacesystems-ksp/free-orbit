@@ -1,5 +1,5 @@
 {
-  "name": "Wanth",
+  "name": "Vanth",
   "radius": 221000.0,
   "surfaceGravity": 0.0710543799881,
   "orbit": {
@@ -22,7 +22,7 @@
   "color": "#6B625A",
   "launchSites": [
     {
-      "name": "Orbita: Wanth",
+      "name": "Vanth orbit",
       "latitude": 0, "longitude": 0, "orbit": 99000
     }
   ]

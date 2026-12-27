@@ -1,6 +1,6 @@
 {
-  "name": "Kos",
-  "about": "Lądownik: siada na wszystkim, co nie ma powietrza.",
+  "name": "Blackbird",
+  "about": "A lander: sets down on anything without air.",
   "parts": [
     { "part": "silnik-ladownika", "up": 0, "stage": 1 },
     { "part": "kabina-ladownika", "up": 1.1 },

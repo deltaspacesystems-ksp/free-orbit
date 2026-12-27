@@ -88,11 +88,13 @@ float flowHeat(vec3 p, Stream stream, float wake) {
         dot(off, cross(scene.airFlow, across))
             / ((1.0 + WAKE_MARGIN) * stream.width));
     // Dwa kolejne kroki przenikają się, a oba płyną z powietrzem.
-    float slice = stream.behind / wake * (WAKE_SLICES - 2.0);
-    float depth = (slice + 1.5 - scene.wakePhase) / WAKE_SLICES;
+    float stride = floor(scene.wakePhase);
+    float phase = scene.wakePhase - stride;
+    float slice = stream.behind / wake * (WAKE_SLICES - 1.0 - stride);
+    float depth = (slice + 0.5 + stride * (1.0 - phase)) / WAKE_SLICES;
     vec2 seen = textureLod(
         wakeFlow, vec3(place * 0.5 + 0.5, depth), 0.0).rg;
-    return mix(seen.x, seen.y, scene.wakePhase) * WAKE_HOTTEST;
+    return mix(seen.x, seen.y, phase) * WAKE_HOTTEST;
 }
 
 // Światło (rgb) i zasłanianie (a) na metr drogi.

@@ -64,7 +64,7 @@ public class Exception(string? message, Exception? inner) : System.Exception
     public Exception() : this(null, null) { }
     public Exception(string? message) : this(message, null) { }
 
-    public override string Message => message ?? "Błąd moda";
+    public override string Message => message ?? "Mod error";
     public new Exception? InnerException { get; } = inner;
     public override string ToString() => Message;
 }
@@ -86,7 +86,7 @@ public class ArgumentException(string? m, Exception? inner)
 }
 
 public class ArgumentNullException(string? name)
-    : ArgumentException("Brak wartości", name)
+    : ArgumentException("Missing value", name)
 {
     public ArgumentNullException() : this(null) { }
 
@@ -99,9 +99,9 @@ public class ArgumentNullException(string? name)
 public class ArgumentOutOfRangeException(string? name, string? m)
     : ArgumentException(m, name)
 {
-    public ArgumentOutOfRangeException() : this(null, "Poza zakresem") { }
+    public ArgumentOutOfRangeException() : this(null, "Out of range") { }
     public ArgumentOutOfRangeException(string? name)
-        : this(name, "Poza zakresem") { }
+        : this(name, "Out of range") { }
 }
 
 public class InvalidOperationException(string? m, Exception? inner)
@@ -166,7 +166,7 @@ public struct Nullable<T>(T value) where T : struct
 
     public readonly T Value => present
         ? value
-        : throw new InvalidOperationException("Nullable bez wartości");
+        : throw new InvalidOperationException("Nullable without a value");
 
     public readonly T GetValueOrDefault() => value;
 

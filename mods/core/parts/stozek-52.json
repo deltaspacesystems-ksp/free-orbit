@@ -1,0 +1,10 @@
+{
+  "name": "Blunt Cone 5.2 m",
+  "about": "Short and blunt. Takes heat better than a sharp nose.",
+  "kind": "Nose",
+  "model": "stozek-52",
+  "length": 3.51,
+  "radius": 2.6,
+  "mass": 811,
+  "heatLimit": 2100
+}

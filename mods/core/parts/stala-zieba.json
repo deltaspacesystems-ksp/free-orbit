@@ -1,0 +1,15 @@
+{
+  "name": "Finch Solid Booster",
+  "about": "A small one-piece sounding rocket.",
+  "kind": "Booster",
+  "model": "stala-zieba",
+  "length": 2.6,
+  "radius": 0.25,
+  "mass": 97.9,
+  "fuel": 576,
+  "thrust": 114000,
+  "isp": 243,
+  "exit": 0.155,
+  "gimbal": 0,
+  "flame": "Solid"
+}

@@ -1,20 +1,28 @@
 {
-  "name": "Moduł serwisowy",
-  "about": "Paliwo, tlen i chłodnice dla kapsuły, razem z silnikiem.",
+  "name": "Service Module",
+  "about": "Fuel, oxygen and radiators for a capsule, engine included.",
   "kind": "Tank",
   "model": "modul-serwisowy",
   "length": 4.0,
   "radius": 1.85,
   "mass": 6200,
+  "jet": 445,
+  "jetIsp": 290,
+  "monopropellant": 600,
   "fuel": 18400,
   "thrust": 91000,
   "isp": 314,
   "exit": 0.75,
   "charge": 80000,
   "power": 2800,
-  "fuelRate": 0.39,
   "flame": "Hypergolic",
   "nozzles": [
-    [0, -0.32, 0]
-  ]
+    [
+      0,
+      -0.32,
+      0
+    ]
+  ],
+  "fuelRate": 0.39,
+  "gimbal": 6
 }

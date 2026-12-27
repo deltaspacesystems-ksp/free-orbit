@@ -64,9 +64,11 @@ public sealed unsafe partial class Renderer
     public float Scale => MathF.Min(MathF.Sqrt(resolution.Scale), 1);
 
     /// <summary>
-    /// Ile razy dokładniej niż na przeciętnej karcie liczyć chmury, 1 do 2.
+    /// Ile razy dokładniej niż na przeciętnej karcie liczyć chmury, 0.35
+    /// do 2.
     /// </summary>
-    public float Detail => MathF.Max(resolution.Scale, 1);
+    public float Detail =>
+        MathF.Max(resolution.Scale, 1) * resolution.Effort;
 
     /// <summary>Czas pracy karty nad klatką, ms.</summary>
     public float GpuMilliseconds => resolution.Milliseconds;

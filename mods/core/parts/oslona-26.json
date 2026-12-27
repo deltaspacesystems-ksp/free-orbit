@@ -1,0 +1,10 @@
+{
+  "name": "Payload Fairing 2.6 m",
+  "about": "Two halves that part above the atmosphere.",
+  "kind": "Nose",
+  "model": "oslona-26",
+  "length": 6.15,
+  "radius": 1.3,
+  "mass": 364,
+  "heatLimit": 1200
+}

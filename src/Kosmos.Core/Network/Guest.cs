@@ -147,7 +147,7 @@ sealed class Guest : Session
         // Najpierw to, co przyszło przed rozłączeniem, bo może być powód.
         Guarded(HandleUntilTurn);
         if (link.Closed && inbox.Count == 0)
-            Ended ??= "Utracono połączenie z grą";
+            Ended ??= "Connection to the game was lost";
     }
 
     void FinishConnecting()
@@ -160,7 +160,7 @@ sealed class Guest : Session
         else if (connecting.IsCompleted
             || Environment.TickCount64 - started > LongestConnecting)
         {
-            Ended = "Pod tym adresem nikt nie odpowiada";
+            Ended = "Nobody answers at this address";
         }
     }
 
@@ -186,7 +186,7 @@ sealed class Guest : Session
         }
         catch (Exception e) when (Protocol.IsBadData(e))
         {
-            Ended = "Gospodarz przysłał uszkodzone dane";
+            Ended = "The host sent damaged data";
         }
     }
 
@@ -198,7 +198,8 @@ sealed class Guest : Session
             if (kind == MessageKind.Turn)
             {
                 if (World == null)
-                    throw new InvalidDataException("takt przed światem");
+                    throw new InvalidDataException(
+                        "a tick came before the world");
                 return;
             }
             inbox.Dequeue();
@@ -214,7 +215,7 @@ sealed class Guest : Session
                     Ended = Explain((Refusal)reader.ReadByte());
                     break;
                 default:
-                    throw new InvalidDataException("nieznana wiadomość");
+                    throw new InvalidDataException("unknown message");
             }
         }
     }
@@ -240,7 +241,7 @@ sealed class Guest : Session
         if (forecast is < Forecast.Clear or > Forecast.Storm
             || count is < 1 or > Host.MaxPlayers
             || World?.Find(ship) == null)
-            throw new InvalidDataException("zła lista graczy");
+            throw new InvalidDataException("bad player list");
         var players = new List<Player>(count);
         for (int i = 0; i < count; i++)
             players.Add(new(
@@ -255,16 +256,16 @@ sealed class Guest : Session
 
     static string Explain(Refusal reason) => reason switch
     {
-        Refusal.Version => "Gospodarz ma inną wersję gry",
-        Refusal.Mods    => "Gospodarz ma inne mody",
-        Refusal.Full    => "W tej grze nie ma już miejsca",
-        _               => "Gospodarz nie zna tej rakiety",
+        Refusal.Version => "The host runs another version of the game",
+        Refusal.Mods    => "The host has other mods",
+        Refusal.Full    => "This game is full",
+        _               => "The host does not know this vessel",
     };
 
     /// <inheritdoc/>
     public override void Dispose()
     {
-        Ended ??= "Koniec gry";
+        Ended ??= "The game has ended";
         link?.Dispose();
         // Gniazdo, które połączy się dopiero po wyjściu, też trzeba zamknąć.
         if (link == null)

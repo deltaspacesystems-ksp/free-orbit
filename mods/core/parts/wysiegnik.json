@@ -1,0 +1,7 @@
+{
+  "name": "Side Boom",
+  "about": "An arm that keeps an engine or a sensor away from the hull.",
+  "kind": "Structure",
+  "model": "wysiegnik",
+  "mass": 85
+}

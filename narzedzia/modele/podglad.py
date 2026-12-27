@@ -1,6 +1,8 @@
 """Arkusz z podglądem modeli bez uruchamiania gry, do sprawdzania kształtu.
 
-  python narzedzia/modele/podglad.py arkusz.png nazwa1 nazwa2...
+  python narzedzia/modele/podglad.py arkusz.png nazwa1 nazwa2:tyl...
+
+Z dopiskiem ":tyl" widać stronę -Z.
 """
 import sys
 
@@ -25,6 +27,7 @@ def wczytaj(nazwa):
 
 def obraz(nazwa):
     """Punkty rozsypane po ścianach, najbliższy wygrywa."""
+    nazwa, _, strona = nazwa.partition(":")
     vertices, faces = wczytaj(nazwa)
     corners = vertices["point"][faces].astype(float)
     cross = np.cross(corners[:, 1] - corners[:, 0],
@@ -40,6 +43,8 @@ def obraz(nazwa):
              * weight[..., None]).sum(1)
     normal = cross[chosen] / area[chosen][:, None]
     view = np.array([0.55, 0.42, 0.72])
+    if strona:
+        view[2] *= -1
     view /= np.linalg.norm(view)
     side = np.cross([0, 1, 0], view)
     side /= np.linalg.norm(side)

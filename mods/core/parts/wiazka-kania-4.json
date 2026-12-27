@@ -1,0 +1,36 @@
+{
+  "name": "Quad Kite",
+  "about": "An upper stage with four hydrogen engines.",
+  "kind": "Engine",
+  "model": "wiazka-kania-4",
+  "length": 2.8,
+  "radius": 1.85,
+  "exit": 0.7,
+  "mass": 980,
+  "thrust": 440000,
+  "isp": 460,
+  "gimbal": 4,
+  "flame": "Hydrogen",
+  "nozzles": [
+    [
+      0.672,
+      0,
+      0.672
+    ],
+    [
+      0.672,
+      0,
+      -0.672
+    ],
+    [
+      -0.672,
+      0,
+      -0.672
+    ],
+    [
+      -0.672,
+      0,
+      0.672
+    ]
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "Large Parachute",
+  "about": "Four huge canopies for heavy capsules and boosters.",
+  "kind": "Parachute",
+  "model": "spadochron-duzy",
+  "length": 0.9,
+  "radius": 0.9,
+  "mass": 820,
+  "openDrag": 5200,
+  "canopies": 4
+}

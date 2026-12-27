@@ -31,7 +31,7 @@ public static partial class SelfCheck
         out World world)
     {
         world = new World(core);
-        int earth = IndexOf(world.System, "Ziemia");
+        int earth = IndexOf(world.System, "Earth");
         Craft craft = world.Spawn(rocket, earth);
         double radius = craft.Body.Radius + height;
         Vector3D up = craft.Position.Unit;

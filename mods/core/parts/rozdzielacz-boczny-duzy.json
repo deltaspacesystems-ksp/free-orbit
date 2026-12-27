@@ -1,0 +1,8 @@
+{
+  "name": "Large Radial Decoupler",
+  "about": "For heavy side boosters, with diagonal struts.",
+  "kind": "Coupler",
+  "model": "rozdzielacz-boczny-duzy",
+  "mass": 310,
+  "decouples": true
+}

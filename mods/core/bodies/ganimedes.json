@@ -1,5 +1,5 @@
 {
-  "name": "Ganimedes",
+  "name": "Ganymede",
   "radius": 2631200.0,
   "surfaceGravity": 1.42821434561,
   "orbit": {
@@ -22,7 +22,7 @@
   "color": "#86837D",
   "launchSites": [
     {
-      "name": "Orbita Ganimedesa",
+      "name": "Ganymede orbit",
       "latitude": 0, "longitude": 0, "orbit": 1100000
     }
   ]

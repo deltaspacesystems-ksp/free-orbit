@@ -22,7 +22,7 @@
   "color": "#3A3733",
   "launchSites": [
     {
-      "name": "Orbita: Hale-Bopp",
+      "name": "Hale-Bopp orbit",
       "latitude": 0, "longitude": 0, "orbit": 19000
     }
   ]

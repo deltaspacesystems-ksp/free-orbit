@@ -1,6 +1,6 @@
 {
-  "name": "Silnik Jerzyk",
-  "about": "Silnik samolotu rakietowego, z regulacją ciągu.",
+  "name": "Swift Engine",
+  "about": "A throttleable rocketplane engine.",
   "kind": "Engine",
   "model": "silnik-jaskolka",
   "length": 1.4,

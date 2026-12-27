@@ -1,0 +1,35 @@
+{
+  "name": "Aurochs Engine",
+  "about": "Four chambers and the strongest pump ever built.",
+  "kind": "Engine",
+  "model": "silnik-tur",
+  "length": 3.8,
+  "radius": 1.85,
+  "exit": 0.72,
+  "mass": 9750,
+  "thrust": 7260000,
+  "isp": 309,
+  "gimbal": 8,
+  "nozzles": [
+    [
+      0.693,
+      0,
+      0.693
+    ],
+    [
+      0.693,
+      0,
+      -0.693
+    ],
+    [
+      -0.693,
+      0,
+      -0.693
+    ],
+    [
+      -0.693,
+      0,
+      0.693
+    ]
+  ]
+}

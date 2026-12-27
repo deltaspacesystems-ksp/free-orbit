@@ -1,6 +1,6 @@
 {
-  "name": "Reflektor",
-  "about": "Szperacz do lądowania po ciemku.",
+  "name": "Spotlight",
+  "about": "A searchlight for landing in the dark.",
   "kind": "Structure",
   "model": "reflektor",
   "mass": 6,

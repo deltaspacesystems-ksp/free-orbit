@@ -26,7 +26,7 @@ sealed unsafe class X11Window : IWindow
         display = XOpenDisplay(null);
         if (display == 0)
             throw new InvalidOperationException(
-                "Nie ma połączenia z ekranem (X11 albo XWayland).");
+                "No connection to the display (X11 or XWayland).");
         window = XCreateSimpleWindow(
             display, XDefaultRootWindow(display),
             0, 0, StartWidth, StartHeight, 0, 0, 0);
@@ -72,7 +72,7 @@ sealed unsafe class X11Window : IWindow
         return result == 0
             ? surface
             : throw new InvalidOperationException(
-                $"Vulkan: błąd {result} przy tworzeniu powierzchni okna");
+                $"Vulkan: error {result} while creating the window surface");
     }
 
     public bool ProcessEvents()

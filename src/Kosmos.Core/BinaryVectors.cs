@@ -47,11 +47,11 @@ static class BinaryVectors
             reader.ReadVector3(), Finite(reader.ReadSingle()));
         return Math.Abs(turn.LengthSquared() - 1) < 0.01
             ? turn
-            : throw new InvalidDataException("to nie jest obrót");
+            : throw new InvalidDataException("this is not a rotation");
     }
 
     static T Finite<T>(T value) where T : IFloatingPoint<T> =>
         T.IsFinite(value)
             ? value
-            : throw new InvalidDataException("to nie jest liczba");
+            : throw new InvalidDataException("this is not a number");
 }

@@ -1,6 +1,6 @@
 {
-  "name": "Zwiadowca",
-  "about": "Sonda z silnikiem jonowym pod osłoną. Doleci wszędzie, tylko powoli.",
+  "name": "Scout",
+  "about": "An ion probe under a fairing. It gets anywhere, only slowly.",
   "parts": [
     { "part": "wiazka-orlik", "stage": 1 },
     { "part": "zbiornik-orlik-dlugi" },

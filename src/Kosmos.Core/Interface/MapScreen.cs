@@ -306,16 +306,16 @@ sealed class MapScreen(Renderer renderer, Ui ui, AsteroidBelt? belt)
             ? "" : $" ({body})";
         string label = mark.Kind switch
         {
-            MarkKind.Apoapsis  => $"Apocentrum{where}",
-            MarkKind.Periapsis => $"Perycentrum{where}",
-            MarkKind.Encounter => $"Okolica: {body}",
-            _                  => $"Uderzenie{where}",
+            MarkKind.Apoapsis  => $"Apoapsis{where}",
+            MarkKind.Periapsis => $"Periapsis{where}",
+            MarkKind.Encounter => $"Encounter: {body}",
+            _                  => $"Impact{where}",
         };
         string numbers = mark.Kind is MarkKind.Apoapsis
             or MarkKind.Periapsis
                 ? $"{Readout.Distance(mark.Altitude)}, " : "";
         MarkPoint(
-            label, $"{numbers}za {Readout.Duration(mark.SecondsAhead)}",
+            label, $"{numbers}in {Readout.Duration(mark.SecondsAhead)}",
             point + center,
             mark.Kind == MarkKind.Impact ? Palette.Signal : Palette.Light,
             view);
@@ -330,8 +330,8 @@ sealed class MapScreen(Renderer renderer, Ui ui, AsteroidBelt? belt)
         line[1] = new((meeting.Ship + center).ToSingle(), 0.8f);
         Stroke(2, TargetColor, 1);
         MarkPoint(
-            $"Cel w odległości {Readout.Distance(meeting.Distance)}",
-            $"za {Readout.Duration(meeting.SecondsAhead)}", target,
+            $"Target at {Readout.Distance(meeting.Distance)}",
+            $"in {Readout.Duration(meeting.SecondsAhead)}", target,
             TargetColor, view);
     }
 

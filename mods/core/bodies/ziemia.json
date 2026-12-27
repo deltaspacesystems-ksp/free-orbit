@@ -1,5 +1,5 @@
 {
-  "name": "Ziemia",
+  "name": "Earth",
   "radius": 6371000.0,
   "surfaceGravity": 9.82025033202,   // średnia dla kuli, bez siły odśrodkowej
   "oblateness": 0.001085027,
@@ -27,18 +27,22 @@
       "complex": "canaveral", "clear": 20000, "deck": 18, "deckRadius": 9
     },
     {
+      "name": "Canaveral runway",         // na wyrównanym terenie Canaveral
+      "latitude": 28.597643, "longitude": -80.683193, "runway": 330
+    },
+    {
       "name": "Kourou", "latitude": 5.236, "longitude": -52.769,
       "complex": "kourou", "clear": 1100, "deck": 18, "deckRadius": 9
     },
     {
-      "name": "Bajkonur", "latitude": 45.92, "longitude": 63.342,
+      "name": "Baikonur", "latitude": 45.92, "longitude": 63.342,
       "complex": "bajkonur", "clear": 1400, "deck": 9, "deckRadius": 8
     },
     {
-      "name": "Łeba", "latitude": 54.755, "longitude": 17.593,
+      "name": "Leba", "latitude": 54.755, "longitude": 17.593,
       "complex": "leba", "clear": 700, "deck": 3, "deckRadius": 4
     },
-    { "name": "Orbita Ziemi", "latitude": 20, "longitude": -80, "orbit": 400000 }
+    { "name": "Earth orbit", "latitude": 20, "longitude": -80, "orbit": 400000 }
   ],
   "atmosphere": {
     "height": 120000,         // wyżej opór jest pomijalny

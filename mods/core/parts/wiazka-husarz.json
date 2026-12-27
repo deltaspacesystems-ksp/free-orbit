@@ -1,6 +1,6 @@
 {
-  "name": "Rama pięciu Bielików",
-  "about": "Pięć silników wodorowych pod ciężką rakietą.",
+  "name": "Sea Eagle Five-Engine Frame",
+  "about": "Five hydrogen engines for a heavy rocket.",
   "kind": "Engine",
   "model": "wiazka-husarz",
   "length": 4.6,
@@ -11,10 +11,30 @@
   "exit": 1.0,
   "flame": "Hydrogen",
   "nozzles": [
-    [0, 0, 0],
-    [1.556, 0, 1.556],
-    [1.556, 0, -1.556],
-    [-1.556, 0, -1.556],
-    [-1.556, 0, 1.556]
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      1.556,
+      0,
+      1.556
+    ],
+    [
+      1.556,
+      0,
+      -1.556
+    ],
+    [
+      -1.556,
+      0,
+      -1.556
+    ],
+    [
+      -1.556,
+      0,
+      1.556
+    ]
   ]
 }

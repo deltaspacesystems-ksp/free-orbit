@@ -6,7 +6,13 @@ namespace Kosmos;
 /// <param name="Spot">Miejsce względem środka masy, m.</param>
 /// <param name="Normal">Kierunek, w którym odpycha, długości 1.</param>
 /// <param name="Depth">Jak głęboko już wszedł, m.</param>
-readonly record struct Contact(Vector3D Spot, Vector3D Normal, double Depth);
+/// <param name="Roll">
+/// Dokąd toczy się koło, długości 1; zero = to nie koło.
+/// </param>
+/// <param name="Brake">Jak mocno hamuje to koło, część nacisku.</param>
+readonly record struct Contact(
+    Vector3D Spot, Vector3D Normal, double Depth, Vector3D Roll = default,
+    double Brake = 0);
 
 /// <summary>
 /// Bryła w czasie zderzenia. Wszystkie wektory są w jednym układzie, na
@@ -57,6 +63,9 @@ static class Contacts
     // Metal na betonie i skale.
     const double Friction = 0.6;
 
+    // Opona trzyma na boki mocniej, niż metal szoruje.
+    const double Grip = 0.8;
+
     const int Rounds = 24;
 
     // Tyle zostaje zagłębione, żeby dotyk nie znikał co drugi takt, m.
@@ -81,6 +90,7 @@ static class Contacts
                 - second.At(touch.Spot - between);
             double closing = -Dot(speed, touch.Normal);
             into = Math.Max(into, closing);
+            if (touch.Roll != default) continue;
             along = Math.Max(along, (speed + touch.Normal * closing).Length);
         }
         return (into, along);
@@ -98,7 +108,9 @@ static class Contacts
         for (int round = 0; round < Rounds; round++)
             for (int i = 0; i < touches.Count; i++)
             {
-                (Vector3D spot, Vector3D normal, _) = touches[i];
+                Contact touch = touches[i];
+                (Vector3D spot, Vector3D normal) =
+                    (touch.Spot, touch.Normal);
                 Vector3D other = spot - between;
                 Vector3D speed = first.At(spot) - second.At(other);
                 double press = Math.Max(
@@ -108,6 +120,14 @@ static class Contacts
                     0);
                 Vector3D impulse = normal * (press - pressed[i]);
                 pressed[i] = press;
+                if (touch.Roll != default)
+                {
+                    first.Push(spot, impulse);
+                    second.Push(other, -impulse);
+                    Hold(touch, press, ref rubbed[i], ref first, ref second,
+                        between);
+                    continue;
+                }
 
                 Vector3D sliding = speed - normal * Dot(speed, normal);
                 double fast = sliding.Length;
@@ -125,6 +145,35 @@ static class Contacts
                 first.Push(spot, impulse);
                 second.Push(other, -impulse);
             }
+    }
+
+    // Koło toczy się prawie bez oporu, a na boki trzyma. Rubbed to już dane
+    // popchnięcia: X wzdłuż, Y w poprzek.
+    static void Hold(
+        in Contact touch, double press, ref Vector3D rubbed,
+        ref Mover first, ref Mover second, Vector3D between)
+    {
+        Vector3D spot = touch.Spot, other = spot - between;
+        double Rub(
+            Vector3D way, double before, double most, ref Mover one,
+            ref Mover two)
+        {
+            double speed = Dot(one.At(spot) - two.At(other), way);
+            double after = Math.Clamp(
+                before - speed / (one.Yields(spot, way)
+                    + two.Yields(other, way)),
+                -most, most);
+            Vector3D impulse = way * (after - before);
+            one.Push(spot, impulse);
+            two.Push(other, -impulse);
+            return after;
+        }
+        double along = Rub(
+            touch.Roll, rubbed.X, touch.Brake * press, ref first, ref second);
+        double across = Rub(
+            Cross(touch.Normal, touch.Roll), rubbed.Y, Grip * press,
+            ref first, ref second);
+        rubbed = new(along, across, 0);
     }
 
     /// <summary>O ile przesunąć bryłę, żeby wyszła z przeszkód, m.</summary>

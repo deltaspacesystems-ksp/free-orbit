@@ -1,8 +1,9 @@
 {
-  "name": "Silniczki sterujące",
-  "about": "Cztery dysze na hydrazynę: obracają statek w próżni.",
+  "name": "RCS Block",
+  "about": "Four hydrazine thrusters that turn the ship in vacuum.",
   "kind": "Thruster",
   "model": "silniczki",
-  "mass": 38,
-  "thrust": 0
+  "mass": 52,
+  "jet": 440,
+  "monopropellant": 30
 }

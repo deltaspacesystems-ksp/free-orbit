@@ -71,7 +71,7 @@ public static class DesktopGame
             : ushort.TryParse(arguments[1], out ushort port)
                 ? port
                 : throw new ArgumentException(
-                    $"To nie jest numer portu: {arguments[1]}");
+                    $"Not a port number: {arguments[1]}");
 
     static void Play(
         Content content, Func<IWindow> openWindow, string[] arguments)

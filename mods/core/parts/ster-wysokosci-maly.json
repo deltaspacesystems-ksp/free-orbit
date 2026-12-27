@@ -1,0 +1,14 @@
+{
+  "name": "Small Elevator",
+  "about": "The whole surface turns. Put two on the tail.",
+  "kind": "Wing",
+  "model": "ster-wysokosci-maly",
+  "mass": 22,
+  "wingArea": 0.98,
+  "finSpan": 1.3,
+  "flap": 1,
+  "liftAt": [
+    0.01,
+    0.61
+  ]
+}

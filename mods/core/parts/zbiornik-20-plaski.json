@@ -1,0 +1,10 @@
+{
+  "name": "Tank 2 m, flat",
+  "about": "Kerosene and liquid oxygen with a common bulkhead.",
+  "kind": "Tank",
+  "model": "zbiornik-20-plaski",
+  "length": 1.2,
+  "radius": 1.0,
+  "mass": 254,
+  "fuel": 3620
+}

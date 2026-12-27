@@ -1,6 +1,6 @@
 {
-  "name": "Osłona silnika 3,7 m",
-  "about": "Cienki kołnierz wokół dyszy następnego członu.",
+  "name": "Engine Shroud 3.7 m",
+  "about": "A thin collar around the next stage's nozzle.",
   "kind": "Coupler",
   "model": "oslona-silnika",
   "length": 0.95,

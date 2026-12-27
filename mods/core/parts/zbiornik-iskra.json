@@ -1,6 +1,6 @@
 {
-  "name": "Zbiornik 1,1 m",
-  "about": "Mały zbiornik na naftę i ciekły tlen.",
+  "name": "Tank 1.1 m",
+  "about": "A small tank of kerosene and liquid oxygen.",
   "kind": "Tank",
   "model": "zbiornik-iskra",
   "length": 4.4,

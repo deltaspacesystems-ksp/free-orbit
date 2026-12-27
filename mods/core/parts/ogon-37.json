@@ -1,0 +1,9 @@
+{
+  "name": "Tail Cone 3.7 m",
+  "about": "An upswept end. Holds the tail and leaves room to rotate on takeoff.",
+  "kind": "Nose",
+  "model": "ogon-37",
+  "length": 7.5,
+  "radius": 1.85,
+  "mass": 1360
+}

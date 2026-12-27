@@ -1,6 +1,6 @@
 {
-  "name": "Magnetometr",
-  "about": "Czujnik na długim wysięgniku, z dala od stali statku.",
+  "name": "Magnetometer",
+  "about": "A sensor on a long boom, far from the ship's steel.",
   "kind": "Science",
   "model": "magnetometr",
   "mass": 14,

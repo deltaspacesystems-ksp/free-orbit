@@ -1,0 +1,14 @@
+{
+  "name": "Hummingbird Engine",
+  "about": "Lights by itself, as many times as you need.",
+  "kind": "Engine",
+  "model": "silnik-kolibri",
+  "length": 0.7,
+  "radius": 0.55,
+  "exit": 0.2,
+  "mass": 28,
+  "thrust": 4000,
+  "isp": 318,
+  "gimbal": 6,
+  "flame": "Hypergolic"
+}

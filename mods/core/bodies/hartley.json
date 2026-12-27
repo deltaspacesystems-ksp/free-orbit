@@ -22,7 +22,7 @@
   "color": "#3B3733",
   "launchSites": [
     {
-      "name": "Orbita: Hartley 2",
+      "name": "Hartley 2 orbit",
       "latitude": 0, "longitude": 0, "orbit": 1100
     }
   ]

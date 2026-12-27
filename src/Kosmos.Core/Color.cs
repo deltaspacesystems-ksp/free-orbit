@@ -34,7 +34,7 @@ public readonly record struct Color(Vector3 Linear)
             if (text is not ['#', _, _, _, _, _, _] || !uint.TryParse(
                 text.AsSpan(1), NumberStyles.AllowHexSpecifier, null,
                 out uint rgb))
-                throw new JsonException("kolor musi mieć postać \"#RRGGBB\"");
+                throw new JsonException("a color must look like \"#RRGGBB\"");
             return FromRgb(rgb);
         }
 

@@ -31,7 +31,7 @@
       "name": "Olympus Mons", "latitude": 18.0, "longitude": -128.0,
       "complex": "olympus-mons", "clear": 150, "deck": 0.3, "deckRadius": 18
     },
-    { "name": "Orbita Marsa", "latitude": 0, "longitude": 0, "orbit": 300000 }
+    { "name": "Mars orbit", "latitude": 0, "longitude": 0, "orbit": 300000 }
   ],
   "atmosphere": {
     "height": 125000,

@@ -1,6 +1,6 @@
 {
-  "name": "Zbiornik 2 m krótki",
-  "about": "Najprostszy zbiornik, do dowolnej rakiety.",
+  "name": "Tank 2 m, short",
+  "about": "The simplest tank there is. Fits any rocket.",
   "kind": "Tank",
   "model": "zbiornik-prosty",
   "length": 3,

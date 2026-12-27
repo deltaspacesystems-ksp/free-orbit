@@ -55,7 +55,7 @@ sealed partial class Machine
     // Stan zepsutego moda nikomu nie jest już potrzebny.
     void Stop(string reason)
     {
-        Failure = $"Mod {program.Name} wyłączony: {reason}";
+        Failure = $"Mod {program.Name} switched off: {reason}";
         entries.Clear();
         statics.Clear();
     }
@@ -84,7 +84,7 @@ sealed partial class Machine
             ModMethod constructor = type.Methods(".ctor")
                 .FirstOrDefault(method => method.Parameters.Length == 0)
                 ?? throw new InvalidDataException(
-                    $"{type} potrzebuje konstruktora bez parametrów");
+                    $"{type} needs a constructor without parameters");
             Call(constructor, Value.From(created));
             entries.Add(created);
         }
@@ -106,7 +106,7 @@ sealed partial class Machine
         bool isDue = world.Ticks % CheckPeriod == 0
             || allocated > ManyValues;
         if (isDue && Packed().Length > LargestState)
-            throw new ModStoppedException("mod pamięta za dużo");
+            throw new ModStoppedException("the mod remembers too much");
     }
 
     byte[] Packed()
@@ -152,7 +152,7 @@ sealed partial class Machine
         new Loader(this, reader).Load();
         if (started && !entries.Select(entry => entry.Type)
             .SequenceEqual(program.Entries))
-            throw new InvalidDataException("zapis ma zły stan moda");
+            throw new InvalidDataException("the save has a bad mod state");
     }
 
     sealed class Saver(ModProgram program, BinaryWriter writer)
@@ -249,7 +249,7 @@ sealed partial class Machine
                     break;
                 default:
                     throw new ModStoppedException(
-                        $"nie da się zapisać {value.GetType().Name}");
+                        $"cannot save {value.GetType().Name}");
             }
             waiting.Enqueue(value);
         }
@@ -282,7 +282,7 @@ sealed partial class Machine
         {
             if (method.Handle.IsNil)
                 throw new ModStoppedException(
-                    $"delegata do {method} nie da się zapisać; użyj lambdy");
+                    $"cannot save a delegate to {method}; use a lambda");
             WriteType(method.Owner);
             writer.Write7BitEncodedInt(
                 MetadataTokens.GetRowNumber(method.Handle));
@@ -343,7 +343,8 @@ sealed partial class Machine
         readonly List<ModType> types = [];
         readonly Queue<object> waiting = new();
 
-        static InvalidDataException Broken => new("zapis ma zły stan moda");
+        static InvalidDataException Broken =>
+        new("the save has a bad mod state");
 
         int ReadCount(int most = LargestState)
         {

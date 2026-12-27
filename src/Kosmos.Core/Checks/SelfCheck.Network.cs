@@ -10,7 +10,7 @@ public static partial class SelfCheck
 
     // Zmienia się tylko razem z fizyką albo układem zapisu. Gdy różni się
     // na jednym systemie, gracze nie zobaczą tego samego świata.
-    const string WorldFingerprint = "71DC32D7A7686AEB";
+    const string WorldFingerprint = "A0CDC2FD9A5789E5";
 
     static void CheckNetwork(Content core)
     {
@@ -42,7 +42,7 @@ public static partial class SelfCheck
         Check(
             "statki lecą niezależnie",
             first.Body.Name == "Nova" && first.Altitude > 1000
-                && second.Body.Name == "Skała" && second.Altitude > 1000,
+                && second.Body.Name == "Rock" && second.Altitude > 1000,
             $"{first.Altitude / 1000:F1} km nad Novą, "
             + $"{second.Altitude / 1000:F1} km nad Skałą");
 
@@ -56,7 +56,7 @@ public static partial class SelfCheck
     {
         var world = new World(core);
         world.Spawn("pionier", IndexOf(world.System, "Nova"));
-        world.Spawn("iskra", IndexOf(world.System, "Skała"));
+        world.Spawn("iskra", IndexOf(world.System, "Rock"));
         return world;
     }
 

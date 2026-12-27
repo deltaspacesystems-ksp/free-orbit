@@ -1,5 +1,5 @@
 {
-  "name": "Puk",
+  "name": "Puck",
   "radius": 81000.0,
   "surfaceGravity": 0.0294389763144,
   "orbit": {
@@ -22,7 +22,7 @@
   "color": "#55534F",
   "launchSites": [
     {
-      "name": "Orbita: Puk",
+      "name": "Puck orbit",
       "latitude": 0, "longitude": 0, "orbit": 36000
     }
   ]

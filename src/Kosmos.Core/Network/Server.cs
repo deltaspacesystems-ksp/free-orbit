@@ -17,7 +17,7 @@ static class Server
         world.WaitForMorning(world.System.Home, site: 0);
         using var host = new Host(world, Forecast.Cumulus, world.Time);
         host.Listen(port);
-        Console.WriteLine($"Serwer czeka na porcie {host.Port}.");
+        Console.WriteLine($"The server is waiting on port {host.Port}.");
 
         string shown = "";
         var clock = Stopwatch.StartNew();
@@ -34,7 +34,7 @@ static class Server
             }
             string players = string.Join(
                 ", ", host.Players.Select(player => player.Name));
-            if (players != shown) Console.WriteLine($"Gracze: {players}");
+            if (players != shown) Console.WriteLine($"Players: {players}");
             shown = players;
             Thread.Sleep(2);
         }

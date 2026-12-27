@@ -1,0 +1,8 @@
+{
+  "name": "Radial Decoupler",
+  "about": "Holds a side booster and pushes it away.",
+  "kind": "Coupler",
+  "model": "rozdzielacz-boczny",
+  "mass": 55,
+  "decouples": true
+}

@@ -97,7 +97,7 @@ sealed class Turn
                     world.Warp = reader.ReadInt32();
                     break;
                 default:
-                    throw new InvalidDataException("nieznane polecenie");
+                    throw new InvalidDataException("unknown command");
             }
         }
     }
@@ -106,7 +106,7 @@ sealed class Turn
     {
         if (craftId is <= 0 or > World.MostId || world.Find(craftId) != null
             || !loadout.ExistsIn(world))
-            throw new InvalidDataException("nie da się postawić statku");
+            throw new InvalidDataException("cannot place the craft");
         world.Spawn(
             craftId, loadout.RocketId, loadout.Body, loadout.Site);
     }

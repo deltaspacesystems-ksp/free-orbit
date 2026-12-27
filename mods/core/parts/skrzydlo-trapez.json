@@ -1,0 +1,18 @@
+{
+  "name": "Trapezoid Wing",
+  "about": "Thin and short, for Mach 2.",
+  "kind": "Wing",
+  "model": "skrzydlo-trapez",
+  "mass": 260,
+  "wingArea": 5.55,
+  "finSpan": 3.0,
+  "liftAt": [
+    1.21,
+    1.19
+  ],
+  "flap": 0.25,
+  "hinge": [
+    0.75,
+    -0.4917
+  ]
+}

@@ -1,6 +1,6 @@
 {
-  "name": "Antena paraboliczna",
-  "about": "Łączność z drugiego końca układu.",
+  "name": "Dish Antenna",
+  "about": "Reaches home from across the system.",
   "kind": "Antenna",
   "model": "antena-paraboliczna",
   "mass": 75,

@@ -1,5 +1,5 @@
 {
-  "name": "Tytania",
+  "name": "Titania",
   "radius": 788900.0,
   "surfaceGravity": 0.364648322278,
   "orbit": {
@@ -22,7 +22,7 @@
   "color": "#8C8580",
   "launchSites": [
     {
-      "name": "Orbita: Tytania",
+      "name": "Titania orbit",
       "latitude": 0, "longitude": 0, "orbit": 360000
     }
   ]

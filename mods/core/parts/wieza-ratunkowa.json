@@ -1,6 +1,6 @@
 {
-  "name": "Wieża ratunkowa",
-  "about": "W razie wybuchu porywa kapsułę w pół sekundy.",
+  "name": "Launch Escape Tower",
+  "about": "Snatches the capsule from an explosion in half a second.",
   "kind": "Booster",
   "model": "wieza-ratunkowa",
   "length": 7.4,

@@ -1,11 +1,14 @@
 {
-  "name": "Kabina lądownika",
-  "about": "Lekka kabina dwuosobowa. Tylko do próżni, bez osłony cieplnej.",
+  "name": "Lander Cabin",
+  "about": "Light cabin for two. Vacuum only, no heat shield.",
   "kind": "Capsule",
   "model": "kabina-ladownika",
   "length": 2.6,
   "radius": 1.6,
   "mass": 2200,
+  "jet": 445,
+  "jetIsp": 290,
+  "monopropellant": 290,
   "charge": 234000,
   "power": -1100,
   "heatLimit": 900

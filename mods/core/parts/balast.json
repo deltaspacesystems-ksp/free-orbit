@@ -1,0 +1,9 @@
+{
+  "name": "Ballast",
+  "about": "A tonne of tungsten. Moves the centre of mass where you want it.",
+  "kind": "Structure",
+  "model": "balast",
+  "length": 0.2,
+  "radius": 0.55,
+  "mass": 1000
+}

@@ -172,7 +172,7 @@ static class Arithmetic
         BinaryOp.GreaterUnsigned => Value.From(!(a <= b)),
         BinaryOp.Less            => Value.From(a < b),
         BinaryOp.LessUnsigned    => Value.From(!(a >= b)),
-        _ => throw new InvalidOperationException("złe działanie"),
+        _ => throw new InvalidOperationException("bad operation"),
     };
 
     static Value Doubles(BinaryOp op, double a, double b) => op switch
@@ -187,7 +187,7 @@ static class Arithmetic
         BinaryOp.GreaterUnsigned => Value.From(!(a <= b)),
         BinaryOp.Less            => Value.From(a < b),
         BinaryOp.LessUnsigned    => Value.From(!(a >= b)),
-        _ => throw new InvalidOperationException("złe działanie"),
+        _ => throw new InvalidOperationException("bad operation"),
     };
 
     /// <summary>Liczy a = op a.</summary>
@@ -200,7 +200,7 @@ static class Arithmetic
             Number.Long   => Value.From(negate ? -a.Bits : ~a.Bits),
             Number.Float  => Value.From(-a.Single),
             Number.Double => Value.From(-a.Double),
-            _ => throw new InvalidOperationException("złe działanie"),
+            _ => throw new InvalidOperationException("bad operation"),
         };
     }
 

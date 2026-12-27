@@ -22,7 +22,7 @@
   "color": "#363534",
   "launchSites": [
     {
-      "name": "Orbita: Ryugu",
+      "name": "Ryugu orbit",
       "latitude": 0, "longitude": 0, "orbit": 280
     }
   ]

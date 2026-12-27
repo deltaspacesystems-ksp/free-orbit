@@ -44,7 +44,7 @@ public sealed class World
     internal const int MostId = int.MaxValue
         / (Assembly.MostStages * Assembly.MostParts) - 2;
 
-    const byte SaveFormat = 6;
+    const byte SaveFormat = 7;
 
     // Niżej szuka się budynków i skał, o które można zahaczyć, m.
     internal const double TallestBuilding = 400;
@@ -119,6 +119,9 @@ public sealed class World
 
     internal void RaiseTouchdown(Craft craft) => Touchdown?.Invoke(craft);
 
+    // Płyta pasa leży na gruncie, trochę wyżej niż on, m.
+    const double RunwaySlab = 0.2;
+
     /// <summary>
     /// Stawia nowy statek na miejscu startu, brzuchem na południe, a gdy jest
     /// zajęte, obok niego.
@@ -151,7 +154,11 @@ public sealed class World
             Vector3D position = FreePlace(
                 ground, ref spot, taken,
                 orbit > 0 ? _ => orbit : ground.GroundAt);
-            Stand(fresh, body, position, onPad: orbit <= 0);
+            if (start?.Runway != null) position += position.Unit * RunwaySlab;
+            if (start?.Runway is { } course && fresh.Hull.Wheels.Length > 1)
+                Park(fresh, body, position, course);
+            else
+                Stand(fresh, body, position, onPad: orbit <= 0);
             if (orbit > 0 || taken.Length == 0 || tries >= MostTries
                 || !fresh.TouchedSolids().Any()) return fresh;
             spot = Beside(ground, spot);
@@ -173,6 +180,35 @@ public sealed class World
         craft.Rotation = onPad
             ? Turning.FromAxes(east, up, Vector3D.Cross(east, up))
             : Turning.FromAxes(-up, east, Vector3D.Cross(-up, east));
+    }
+
+    // Stawia samolot na kołach, nosem wzdłuż pasa.
+    void Park(Craft craft, int body, Vector3D position, double course)
+    {
+        Body ground = System.Bodies[body];
+        Vector3D up = position.Unit, east = ground.EastAt(up);
+        (double sin, double cos) =
+            Portable.SinCos(double.DegreesToRadians(course));
+        Vector3D ahead =
+            (east * sin + Vector3D.Cross(up, east) * cos).Unit;
+        // Koła mogą zwisać różnie nisko, więc kadłub stoi pochylony.
+        Hull.Wheel[] wheels =
+            [.. craft.Hull.Wheels.OrderBy(wheel => wheel.Axle.Y)];
+        static double Below(Hull.Wheel wheel) =>
+            wheel.Axle.Z + wheel.Radius;
+        Hull.Wheel rear = wheels[0], front = wheels[^1];
+        double apart = front.Axle.Y - rear.Axle.Y;
+        double lean = apart > 0.1
+            ? (Below(front) - Below(rear)) / apart : 0;
+        Vector3D nose = (ahead + up * lean).Unit;
+        Vector3D belly = (up * -1 + ahead * lean).Unit;
+        double height = (Below(rear) - lean * rear.Axle.Y)
+            / Math.Sqrt(1 + lean * lean);
+        position += up * height;
+        craft.Place(body, position, ground.GroundVelocityAt(position));
+        craft.Landed = true;
+        craft.Rotation = Turning.FromAxes(
+            Vector3D.Cross(nose, belly), nose, belly);
     }
 
     // Następne miejsce w rzędzie na południe.
@@ -292,7 +328,7 @@ public sealed class World
     {
         if (crafts.Count == MaxCrafts)
             throw new InvalidOperationException(
-                $"Limit statków to {MaxCrafts}.");
+                $"The craft limit is {MaxCrafts}.");
         var craft = new Craft(this, crafts.Count, id, rocketId);
         System.AddCraft();
         crafts.Add(craft);
@@ -429,17 +465,18 @@ public sealed class World
             or ArgumentException or OverflowException
             or UnsupportedException or ModStoppedException)
         {
-            throw new InvalidDataException("zapis jest uszkodzony", e);
+            throw new InvalidDataException("the save is damaged", e);
         }
     }
 
     static World Read(Content content, BinaryReader reader)
     {
         if (reader.ReadByte() != SaveFormat)
-            throw new InvalidDataException("zapis z innej wersji gry");
+            throw new InvalidDataException(
+                    "the save is from another version of the game");
         if (reader.ReadString() != content.Fingerprint)
             throw new InvalidDataException(
-                "zapis zrobiono z innym zestawem modów");
+                "the save was made with another set of mods");
 
         var world = new World(content)
         {
@@ -466,11 +503,11 @@ public sealed class World
         int id = reader.ReadInt32();
         string rocketId = reader.ReadString();
         if (!Content.Rockets.ContainsKey(rocketId))
-            throw new InvalidDataException("nieznana rakieta");
+            throw new InvalidDataException("unknown rocket");
         if (id is 0 or > MostId or < -(MostId + 1) * Assembly.MostStages
                 * Assembly.MostParts
             || Find(id) != null)
-            throw new InvalidDataException("zły numer statku");
+            throw new InvalidDataException("bad craft number");
         Add(id, rocketId).Read(reader);
     }
 }

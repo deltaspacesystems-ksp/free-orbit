@@ -1,0 +1,10 @@
+{
+  "name": "Tank 7 m, medium",
+  "about": "Kerosene and liquid oxygen with a common bulkhead.",
+  "kind": "Tank",
+  "model": "zbiornik-70-sredni",
+  "length": 16.0,
+  "radius": 3.5,
+  "mass": 28700,
+  "fuel": 591000
+}

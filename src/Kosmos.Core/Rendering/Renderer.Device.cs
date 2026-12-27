@@ -38,7 +38,7 @@ public sealed unsafe partial class Renderer
             integrated ??= (candidate, family);
         }
         return integrated ?? throw new NotSupportedException(
-            "Brak karty graficznej z Vulkan 1.3. Zaktualizuj sterownik.");
+            "No graphics card with Vulkan 1.3. Update the driver.");
     }
 
     nint[] ListGpus()
@@ -146,6 +146,7 @@ public sealed unsafe partial class Renderer
             if (srgb && candidate.colorSpace == ColorSpace.SrgbNonlinear)
                 return candidate;
         }
-        throw new NotSupportedException("Ekran nie obsługuje formatu sRGB.");
+        throw new NotSupportedException(
+            "The display does not support an sRGB format.");
     }
 }

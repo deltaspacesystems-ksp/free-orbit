@@ -1,6 +1,6 @@
 {
-  "name": "Zbiornik 7 m",
-  "about": "Ogromny zbiornik wodoru i tlenu pod pomarańczową pianką.",
+  "name": "Tank 7 m",
+  "about": "A huge hydrogen and oxygen tank under orange foam.",
   "kind": "Tank",
   "model": "zbiornik-husarz",
   "length": 35,

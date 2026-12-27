@@ -1,11 +1,14 @@
 {
-  "name": "Kapsuła Orzeł",
-  "about": "Trzyosobowa kapsuła. Sama wraca tępym dnem do przodu.",
+  "name": "Eagle Capsule",
+  "about": "Seats three. Flies home blunt end first, all by itself.",
   "kind": "Capsule",
   "model": "kapsula-orzel",
   "length": 3.3,
   "radius": 1.95,
   "mass": 5600,
+  "jet": 410,
+  "jetIsp": 290,
+  "monopropellant": 120,
   "charge": 36000,
   "power": -1500,
   "heatLimit": 2400

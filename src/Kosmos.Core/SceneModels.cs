@@ -61,15 +61,11 @@ sealed class SceneModels
             bool mine = craft == own;
             foreach (PlacedPart part in PartsOf(craft.Rocket))
             {
-                // Model stoi obrócony wokół osi rakiety, więc ukos też.
-                Vector2 swivel = craft.SwivelOf(part);
-                Vector3 local = Vector3.Transform(
-                    new(swivel.X, 0, swivel.Y),
-                    Quaternion.Conjugate(part.Rotation));
                 bool cloth = AddCloth(craft, part, place, state);
                 AddPart(
-                    part, craft.IsOn(part) && !cloth, place, state.RotationOf(craft),
-                    new()
+                    part, craft.IsOn(part) && !cloth, place,
+                    state.RotationOf(craft),
+                    Bent(craft, part) with
                     {
                         Scale  = 1,
                         Tint   = Vector3.One,
@@ -77,12 +73,45 @@ sealed class SceneModels
                         Marked = mine && part.Number == marked ? 1 : 0,
                         Seed   = part.Number * 0.37f + craft.Id,
                         Own    = mine ? 1 : 0,
-                        Pivot  = part.Type.Pivot,
-                        Swivel = new(local.X, local.Z),
                     },
                     mine ? ShadowMap.Craft : ShadowMap.Site);
             }
         }
+    }
+
+    // Wychylone dysze i lotki.
+    static ModelList.Instance Bent(Craft craft, PlacedPart part)
+    {
+        PartType type = part.Type;
+        if (type.WingArea > 0)
+        {
+            double bend = craft.BendOf(part);
+            return type.Flap >= 1
+                ? new()
+                {
+                    Rotation = new(
+                        0, 0, (float)Math.Sin(bend / 2),
+                        (float)Math.Cos(bend / 2)),
+                }
+                : new()
+                {
+                    Rotation = Quaternion.Identity,
+                    Pivot    = (float)type.Hinge[0],
+                    Slope    = (float)type.Hinge[1],
+                    Swivel   = new(-(float)Math.Tan(bend), 0),
+                };
+        }
+        // Model stoi obrócony wokół osi rakiety, więc ukos też.
+        (Vector2 lean, float twist) = craft.SwivelOf(part);
+        Vector3 local = Vector3.Transform(
+            new(lean.X, 0, lean.Y), Quaternion.Conjugate(part.Rotation));
+        return new()
+        {
+            Rotation = Quaternion.Identity,
+            Pivot    = type.Pivot,
+            Swivel   = new(local.X, local.Z),
+            Twist    = twist,
+        };
     }
 
     // Rozwinięta tkanina; pojemnik, z którego wyszła, rysuje się dalej.
@@ -254,13 +283,15 @@ sealed class SceneModels
     /// <param name="open">Czy pokazać model po włączeniu.</param>
     /// <param name="place">Podstawa rakiety względem kamery, m.</param>
     /// <param name="rotation">Obrót rakiety.</param>
-    /// <param name="instance">Reszta opisu modelu.</param>
+    /// <param name="instance">
+    /// Reszta opisu modelu; obrót to wychylenie w układzie części.
+    /// </param>
     /// <param name="shadow">Na którą mapę cieni trafia.</param>
     public void AddPart(
         PlacedPart part, bool open, Vector3D place, Quaternion rotation,
         ModelList.Instance instance, ShadowMap shadow)
     {
-        instance.Rotation = rotation * part.Rotation;
+        instance.Rotation = rotation * part.Rotation * instance.Rotation;
         AddModel(
             part.ModelNow(open),
             place + Turning.Rotate(rotation, Vector3D.From(part.Place)),
@@ -287,7 +318,7 @@ sealed class SceneModels
         {
             if (!content.Parts.TryGetValue(id, out PartType? type)) return;
             parts.Add(new(
-                parts.Count, id, type, new(0, (float)top, 0), 0, 1));
+                parts.Count, id, type, new(0, (float)top, 0), 0, 1, 1));
             top += type.Length;
         }
         Stack(PlainEngine);

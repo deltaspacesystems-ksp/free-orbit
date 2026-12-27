@@ -12,10 +12,16 @@ readonly record struct AirPush(
     /// <summary>Dokłada siłę przyłożoną w osi kadłuba.</summary>
     /// <param name="force">Siła, N.</param>
     /// <param name="arm">O ile metrów przed środkiem masy działa.</param>
-    public AirPush With(Vector3D force, double arm) => this with
+    public AirPush With(Vector3D force, double arm) =>
+        With(force, new Vector3D(0, arm, 0));
+
+    /// <summary>Dokłada siłę.</summary>
+    /// <param name="force">Siła, N.</param>
+    /// <param name="arm">Gdzie działa względem środka masy, m.</param>
+    public AirPush With(Vector3D force, Vector3D arm) => this with
     {
         Force  = Force + force,
-        Torque = Torque + Cross(new(0, arm, 0), force),
+        Torque = Torque + Cross(arm, force),
     };
 }
 
@@ -56,10 +62,6 @@ static class Aerodynamics
     const double FinRoot = 3.5, FinTaper = 0.9, FinPlace = 2.2;
     const double WingBack = 1.7, SlowWing = 0.54, FastWing = 0.36;
 
-    // Jaką część momentu, który daje cała płaszczyzna, dają jej ruchome
-    // klapy. Rakieta bez płaszczyzn ma małe klapy na kadłubie.
-    const double Flaps = 0.5, HullFlaps = 0.15;
-
     static readonly Vector3D Ahead = new(0, 1, 0);
     static readonly Vector3D Sideways = new(1, 0, 0);
     static readonly Vector3D Belly = new(0, 0, 1);
@@ -72,8 +74,13 @@ static class Aerodynamics
     /// <param name="spin">Obrót w układzie statku, rad/s.</param>
     /// <param name="air">Powietrze wokół statku.</param>
     /// <param name="center">Środek masy, m od podstawy.</param>
+    /// <param name="bent">
+    /// Wychylenia płatów z <see cref="Rocket.Surfaces"/>, -1 do 1, a NaN
+    /// znaczy złożony; puste = wszystkie prosto.
+    /// </param>
     public static AirPush On(
-        Rocket rocket, Vector3D flow, Vector3D spin, in Air air, double center)
+        Rocket rocket, Vector3D flow, Vector3D spin, in Air air,
+        double center, ReadOnlySpan<double> bent = default)
     {
         double speed = flow.Length;
         if (speed < 1e-6 || air.Density == 0) return default;
@@ -111,6 +118,15 @@ static class Aerodynamics
             tip - center);
         push = push with { Bending = Across(push.Force).Length };
 
+        if (rocket.Surfaces.Length > 0)
+        {
+            for (int i = 0; i < rocket.Surfaces.Length; i++)
+                if (bent.Length == 0 || !double.IsNaN(bent[i]))
+                    push = With(
+                        push, rocket.Surfaces[i], flow, spin, air, center,
+                        bent.Length == 0 ? 0 : bent[i]);
+            return push;
+        }
         double fins = FinArea(look), finPlace = FinPlace * radius;
         if (fins > 0)
         {
@@ -138,20 +154,29 @@ static class Aerodynamics
         return push;
     }
 
-    /// <summary>
-    /// Największy moment w N·m, jaki dają wychylone klapy, podzielony przez
-    /// napór powietrza.
-    /// </summary>
-    /// <param name="rocket">Rakieta.</param>
-    /// <param name="center">Środek masy, m od podstawy.</param>
-    public static double FlapVolume(Rocket rocket, double center)
+    static AirPush With(
+        AirPush push, in AirSurface surface, Vector3D flow, Vector3D spin,
+        in Air air, double center, double bent)
     {
-        RocketLook look = rocket.Look;
-        double radius = look.Radius;
-        return HullFlaps * Math.PI * radius * radius * look.Length
-            + Flaps * FinArea(look) * Math.Abs(center - FinPlace * radius)
-            + Flaps * rocket.WingArea
-                * Math.Abs(center - WingPlace(look, mach: 0));
+        Vector3D arm = surface.PlaceAt(flow.Length / air.SoundSpeed)
+            - Ahead * center;
+        return push.With(
+            surface.Force(flow + Cross(spin, arm), bent, air), arm);
+    }
+
+    /// <summary>
+    /// O ile zmieni moment w N·m pełne wychylenie płata; po to, żeby każdy
+    /// skręcił we właściwą stronę, także gdy statek leci tyłem.
+    /// </summary>
+    public static Vector3D Turned(
+        in AirSurface surface, Vector3D flow, Vector3D spin, in Air air,
+        double center)
+    {
+        // Mały kąt, bo przy dużym płat może się już przeciągnąć.
+        const double probe = 0.25;
+        return (With(default, surface, flow, spin, air, center, probe).Torque
+            - With(default, surface, flow, spin, air, center, -probe).Torque)
+            / (2 * probe);
     }
 
     static Vector3D Across(Vector3D flow) => new(flow.X, 0, flow.Z);

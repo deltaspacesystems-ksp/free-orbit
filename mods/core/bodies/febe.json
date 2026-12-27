@@ -1,5 +1,5 @@
 {
-  "name": "Febe",
+  "name": "Phoebe",
   "radius": 106500.0,
   "surfaceGravity": 0.0489132231505,
   "orbit": {
@@ -22,7 +22,7 @@
   "color": "#4A4846",
   "launchSites": [
     {
-      "name": "Orbita: Febe",
+      "name": "Phoebe orbit",
       "latitude": 0, "longitude": 0, "orbit": 52000
     }
   ]

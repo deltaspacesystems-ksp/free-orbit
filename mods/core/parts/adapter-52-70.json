@@ -1,0 +1,9 @@
+{
+  "name": "Adapter 5.2 m to 7 m",
+  "about": "A cone between two diameters.",
+  "kind": "Coupler",
+  "model": "adapter-52-70",
+  "length": 1.73,
+  "radius": 3.5,
+  "mass": 1350
+}

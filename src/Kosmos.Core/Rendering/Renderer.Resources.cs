@@ -45,6 +45,9 @@ public sealed unsafe partial class Renderer
 
         /// <summary>Czy karta zmierzyła już tę klatkę.</summary>
         public bool Timed { get; set; }
+
+        /// <summary>Bufory, z których ta klatka jeszcze kopiuje.</summary>
+        public List<(ulong Buffer, ulong Memory)> Finishing { get; } = [];
     }
 
     readonly record struct Texture(ulong Image, ulong Memory, ulong View);
@@ -162,8 +165,19 @@ public sealed unsafe partial class Renderer
         };
     }
 
+    void ReleaseCopied(Frame frame)
+    {
+        foreach (var (buffer, memory) in frame.Finishing)
+        {
+            vkDestroyBuffer(device, buffer, null);
+            vkFreeMemory(device, memory, null);
+        }
+        frame.Finishing.Clear();
+    }
+
     void Destroy(Frame frame)
     {
+        ReleaseCopied(frame);
         vkDestroySemaphore(device, frame.ImageReady, null);
         vkDestroyFence(device, frame.Finished, null);
         vkDestroyBuffer(device, frame.Buffer, null);
@@ -252,7 +266,7 @@ public sealed unsafe partial class Renderer
             if (allowed && available.HasFlag(wanted)) return (uint)type;
         }
         throw new NotSupportedException(
-            "Karta nie ma potrzebnego rodzaju pamięci.");
+            "The graphics card lacks the needed kind of memory.");
     }
 
     ulong CreateSetLayout()

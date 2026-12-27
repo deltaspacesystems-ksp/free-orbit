@@ -1,0 +1,15 @@
+{
+  "name": "Bear Solid Booster",
+  "about": "The heaviest booster in the catalogue.",
+  "kind": "Booster",
+  "model": "stala-niedzwiedz",
+  "length": 30.0,
+  "radius": 2.6,
+  "mass": 108000,
+  "fuel": 719000,
+  "thrust": 15700000,
+  "isp": 268,
+  "exit": 1.612,
+  "gimbal": 4,
+  "flame": "Solid"
+}

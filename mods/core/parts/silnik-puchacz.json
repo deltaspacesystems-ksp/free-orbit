@@ -1,0 +1,15 @@
+{
+  "name": "Eagle Owl Nuclear Engine",
+  "about": "A reactor heats pure hydrogen. Twice as efficient as burning it.",
+  "kind": "Engine",
+  "model": "silnik-puchacz",
+  "length": 6.2,
+  "radius": 1.0,
+  "mass": 3600,
+  "thrust": 111000,
+  "isp": 900,
+  "exit": 0.85,
+  "gimbal": 3,
+  "flame": "Hydrogen",
+  "power": 5000
+}

@@ -84,7 +84,7 @@ sealed partial class Machine(
     {
         allocated += size;
         if (allocated > MostAllocated)
-            throw new ModStoppedException("mod zużywa za dużo pamięci");
+            throw new ModStoppedException("the mod uses too much memory");
     }
 
     /// <summary>Wywołuje metodę z funkcji natywnej albo z gry.</summary>
@@ -127,7 +127,7 @@ sealed partial class Machine(
     static void Reserve(int end)
     {
         if (end >= StackSize)
-            throw new ModStoppedException("mod woła sam siebie bez końca");
+            throw new ModStoppedException("the mod calls itself without end");
     }
 
     // Parametry leżą od start; wynik trafia w to samo miejsce.
@@ -143,7 +143,7 @@ sealed partial class Machine(
         Code code = method.Code;
         Reserve(start + code.FrameSize);
         if (++depth > DeepestCall)
-            throw new ModStoppedException("mod woła sam siebie bez końca");
+            throw new ModStoppedException("the mod calls itself without end");
         Frame frame = frames[depth] ??= new();
         frame.Enter(method, code, start);
         int first = start + method.Slots;
@@ -194,7 +194,7 @@ sealed partial class Machine(
             UnsupportedException => throw new ModStoppedException(
                 error.Message),
             _ => throw new ModStoppedException(
-                $"błąd interpretera: {error.Message}"),
+                $"interpreter error: {error.Message}"),
         };
         ModType type = program.Named($"System.{name}");
         Value[] fields = Defaults(type.Fields, 0);
@@ -205,14 +205,14 @@ sealed partial class Machine(
     // Komunikaty .NET zależą od wersji, więc mod dostaje własne.
     static string ShortMessage(string name) => name switch
     {
-        "NullReferenceException"      => "Użycie null",
-        "IndexOutOfRangeException"    => "Numer poza tablicą",
+        "NullReferenceException"      => "Use of null",
+        "IndexOutOfRangeException"    => "Index outside the array",
         "DivideByZeroException"       => "Dzielenie przez zero",
-        "OverflowException"           => "Liczba nie mieści się w typie",
-        "InvalidCastException"        => "Zły typ przy rzutowaniu",
-        "FormatException"             => "Zły format",
-        "ArgumentOutOfRangeException" => "Argument poza zakresem",
-        "ArgumentException"           => "Zły argument",
+        "OverflowException"           => "The number does not fit in the type",
+        "InvalidCastException"        => "Wrong type in a cast",
+        "FormatException"             => "Bad format",
+        "ArgumentOutOfRangeException" => "Argument out of range",
+        "ArgumentException"           => "Bad argument",
         _                             => "Niedozwolona operacja",
     };
 
@@ -301,7 +301,8 @@ sealed partial class Machine(
     void Spend(int count)
     {
         steps -= count;
-        if (steps < 0) throw new ModStoppedException("mod liczy za długo");
+        if (steps < 0)
+            throw new ModStoppedException("the mod computes for too long");
     }
 
     // Serce interpretera. Kolejność rozkazów jak w Op.
@@ -729,7 +730,7 @@ sealed partial class Machine(
     Value[] Defaults(ModField[] fields, int nesting)
     {
         if (nesting > DeepestStruct)
-            throw new ModStoppedException("struktura zawiera samą siebie");
+            throw new ModStoppedException("a struct contains itself");
         if (fields.Length == 0) return [];
         var values = new Value[fields.Length];
         for (int i = 0; i < values.Length; i++)
@@ -791,7 +792,7 @@ sealed partial class Machine(
     {
         ModType type = constructor.Owner;
         if (type.IsAbstract)
-            throw new ModStoppedException($"{type} jest abstrakcyjny");
+            throw new ModStoppedException($"{type} is abstract");
         Charge(4 + type.Fields.Length);
         var created = Value.From(
             new Instance(type, Defaults(type.Fields, 0)));

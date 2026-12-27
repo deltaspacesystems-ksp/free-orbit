@@ -1,0 +1,8 @@
+{
+  "name": "Position Light",
+  "about": "So that others can see you.",
+  "kind": "Structure",
+  "model": "lampa-stroboskop",
+  "mass": 1,
+  "power": -12
+}

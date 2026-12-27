@@ -1,0 +1,11 @@
+{
+  "name": "CubeSat Core",
+  "about": "Small enough to carry in a backpack.",
+  "kind": "Probe",
+  "model": "sonda-kostka",
+  "length": 0.3,
+  "radius": 0.18,
+  "mass": 9,
+  "charge": 280,
+  "power": -4
+}

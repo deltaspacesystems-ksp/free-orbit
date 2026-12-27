@@ -74,7 +74,7 @@ static class Protocol
     public const int DefaultPort = 24680;
 
     /// <summary>Rośnie przy każdej zmianie wiadomości i fizyki.</summary>
-    public const int Version = 11;
+    public const int Version = 12;
 
     /// <summary>Najdłuższa wiadomość od gościa, bajty.</summary>
     public const int LongestFromGuest = 1024;
@@ -123,6 +123,6 @@ static class Protocol
         string kept = string.Concat(name
             .Where(c => char.IsLetterOrDigit(c) || c is ' ' or '-' or '_')
             .Take(LongestName)).Trim();
-        return kept == "" ? "Gracz" : kept;
+        return kept == "" ? "Player" : kept;
     }
 }

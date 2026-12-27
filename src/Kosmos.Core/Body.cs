@@ -142,7 +142,7 @@ public sealed record Body
             relief, q, Radius, ground, Ground == GroundKind.Living);
         foreach (LaunchSite site in LaunchSites)
         {
-            if (site.Orbit > 0) continue;
+            if (site.Orbit > 0 || site.Runway != null) continue;
             double wild = site.WildnessAt(q, Radius);
             if (wild == 1) continue;
             double level = LevelOf(site);
@@ -282,6 +282,13 @@ public sealed record LaunchSite
     /// 2,5 raza tyle, grunt przechodzi w dziki.
     /// </summary>
     public double Clear { get => field == 0 ? 150 : field; init; }
+
+    /// <summary>
+    /// Kurs pasa startowego, stopnie od północy na wschód; brak = to
+    /// platforma. Miejsce jest wtedy progiem pasa i musi leżeć na terenie
+    /// wyrównanym dla innej platformy.
+    /// </summary>
+    public double? Runway { get; init; }
 
     /// <summary>
     /// Nazwa pliku z <c>sites/</c> z budynkami; brak = goły grunt.

@@ -1,5 +1,5 @@
 {
-  "name": "Junona",
+  "name": "Juno",
   "radius": 123300.0,
   "surfaceGravity": 0.126329316347,
   "orbit": {
@@ -22,7 +22,7 @@
   "color": "#8D7C6A",
   "launchSites": [
     {
-      "name": "Orbita: Junona",
+      "name": "Juno orbit",
       "latitude": 0, "longitude": 0, "orbit": 85000
     }
   ]

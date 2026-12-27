@@ -1,6 +1,6 @@
 // Położenie i obrót na starcie, 1 lipca 2026 14:00, z JPL; robi je uklad.py. Mapa to obraz radarowy, bez warstwy chmur.
 {
-  "name": "Wenus",
+  "name": "Venus",
   "radius": 6051800.0,
   "surfaceGravity": 8.8700327559,
   "orbit": {
@@ -40,9 +40,9 @@
   },
   "launchSites": [
     {
-      "name": "Wenera 13", "latitude": -7.5, "longitude": -57.0,
+      "name": "Venera 13", "latitude": -7.5, "longitude": -57.0,
       "complex": "wenera-13", "clear": 140, "deck": 0.3, "deckRadius": 18
     },
-    { "name": "Orbita Wenus", "latitude": 0, "longitude": 0, "orbit": 350000 }
+    { "name": "Venus orbit", "latitude": 0, "longitude": 0, "orbit": 350000 }
   ]
 }

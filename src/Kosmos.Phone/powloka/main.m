@@ -225,6 +225,8 @@ static void AllowManyFiles(void) {
 
 int main(int count, char** arguments) {
     AllowManyFiles();
+    // Jedna klatka przerwana przez system ma przepaść, a nie zamykać grę.
+    setenv("MVK_CONFIG_RESUME_LOST_DEVICE", "1", 0);
     if (count > 1 && strcmp(arguments[1], "--test") == 0)
         return fo_test(count, arguments);
     argumentCount = count;

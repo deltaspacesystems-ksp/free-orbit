@@ -1,0 +1,11 @@
+{
+  "name": "Small Parachute",
+  "about": "One canopy for a probe or a small capsule.",
+  "kind": "Parachute",
+  "model": "spadochron-maly",
+  "length": 0.4,
+  "radius": 0.3,
+  "mass": 38,
+  "openDrag": 95,
+  "canopies": 1
+}

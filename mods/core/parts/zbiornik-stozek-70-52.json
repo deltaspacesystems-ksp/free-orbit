@@ -1,0 +1,10 @@
+{
+  "name": "Conical Tank 7 m to 5.2 m",
+  "about": "Narrows the rocket without wasting space.",
+  "kind": "Tank",
+  "model": "zbiornik-stozek-70-52",
+  "length": 3.14,
+  "radius": 3.5,
+  "mass": 4940,
+  "fuel": 81600
+}

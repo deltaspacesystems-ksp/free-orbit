@@ -23,7 +23,7 @@ sealed record Typeface(string Name, string File, float Line, float Above)
     {
         using Stream stream = typeof(Typeface).Assembly
             .GetManifestResourceStream(File)
-            ?? throw new FileNotFoundException($"Brak pisma {File}.");
+            ?? throw new FileNotFoundException($"Missing font {File}.");
         var bytes = new byte[stream.Length];
         stream.ReadExactly(bytes);
         return bytes;

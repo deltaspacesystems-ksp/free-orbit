@@ -1,6 +1,6 @@
 {
-  "name": "Osłona cieplna 3,9 m",
-  "about": "Żywica w plastrze miodu. Zwęgla się i unosi ciepło.",
+  "name": "Heat Shield 3.9 m",
+  "about": "Resin in honeycomb. It chars and carries the heat away.",
   "kind": "Shield",
   "model": "oslona-cieplna",
   "length": 0.35,

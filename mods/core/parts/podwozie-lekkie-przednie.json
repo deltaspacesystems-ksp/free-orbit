@@ -1,0 +1,14 @@
+{
+  "name": "Light Nose Gear",
+  "about": "Steers with the rudder. Toggle to retract.",
+  "kind": "Leg",
+  "model": "podwozie-lekkie-przednie",
+  "mass": 18,
+  "openModel": "podwozie-lekkie-przednie-schowane",
+  "wheel": [
+    0,
+    0.75,
+    0.19
+  ],
+  "steers": true
+}

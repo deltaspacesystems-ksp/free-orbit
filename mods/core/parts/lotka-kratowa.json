@@ -1,8 +1,16 @@
 {
-  "name": "Lotka kratowa",
-  "about": "Tytanowa krata steruje spadającym członem.",
+  "name": "Grid Fin",
+  "about": "A titanium grid that steers a falling stage. Deploy it first.",
   "kind": "Wing",
   "model": "lotka-kratowa",
   "mass": 180,
-  "finSpan": 0.3
+  "openModel": "lotka-kratowa-otwarta",
+  "wingArea": 3,
+  "finSpan": 1.4,
+  "liftAt": [
+    0,
+    0.98
+  ],
+  "flap": 1,
+  "grid": true
 }

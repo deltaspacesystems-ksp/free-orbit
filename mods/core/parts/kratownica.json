@@ -1,6 +1,6 @@
 {
-  "name": "Kratownica",
-  "about": "Aluminiowe rury. Odsuwa jedno od drugiego.",
+  "name": "Truss",
+  "about": "Aluminium tubes. Keeps things apart.",
   "kind": "Structure",
   "model": "kratownica",
   "length": 3.0,

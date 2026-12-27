@@ -1,0 +1,8 @@
+{
+  "name": "Helical Antenna",
+  "about": "A coil that focuses radio waves one way.",
+  "kind": "Antenna",
+  "model": "antena-srubowa",
+  "mass": 11,
+  "power": -35
+}

@@ -1,0 +1,18 @@
+{
+  "name": "Airliner Horizontal Tail",
+  "about": "With an elevator on the trailing edge.",
+  "kind": "Wing",
+  "model": "statecznik-poziomy-duzy",
+  "mass": 900,
+  "wingArea": 15.6,
+  "finSpan": 6.0,
+  "liftAt": [
+    1.07,
+    2.54
+  ],
+  "flap": 0.25,
+  "hinge": [
+    0.95,
+    -0.5
+  ]
+}

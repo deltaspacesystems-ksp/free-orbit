@@ -1,0 +1,20 @@
+{
+  "name": "Bittern Turbofan",
+  "about": "A big airliner fan. Hangs under the wing.",
+  "kind": "Engine",
+  "model": "gondola-bak",
+  "exit": 0.625,
+  "gimbal": 0,
+  "flame": "Hydrogen",
+  "nozzles": [
+    [
+      0,
+      -2.64,
+      1.69
+    ]
+  ],
+  "mass": 3900,
+  "thrust": 215000,
+  "isp": 6100,
+  "topMach": 0.95
+}

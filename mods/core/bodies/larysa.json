@@ -1,5 +1,5 @@
 {
-  "name": "Larysa",
+  "name": "Larissa",
   "radius": 97000.0,
   "surfaceGravity": 0.0270851036847,
   "orbit": {
@@ -22,7 +22,7 @@
   "color": "#56524D",
   "launchSites": [
     {
-      "name": "Orbita: Larysa",
+      "name": "Larissa orbit",
       "latitude": 0, "longitude": 0, "orbit": 60000
     }
   ]

@@ -96,6 +96,7 @@ enum ImageLayout : uint
 enum PipelineStages : uint
 {
     TopOfPipe = 0x1,
+    VertexInput = 0x4,
     VertexShader = 0x8,
     FragmentShader = 0x80,
     DepthTests = 0x300,         // wczesny i późny
@@ -108,6 +109,7 @@ enum PipelineStages : uint
 enum AccessFlags : uint
 {
     None = 0,
+    IndexRead = 0x2,
     ShaderRead = 0x20,
     ColorAttachmentWrite = 0x100,
     DepthAttachmentWrite = 0x400,

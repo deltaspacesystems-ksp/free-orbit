@@ -1,0 +1,17 @@
+{
+  "name": "Sea Eagle",
+  "about": "A twin-engine airliner. Heavy: use most of the runway.",
+  "parts": [
+    { "part": "ogon-37" },
+    { "part": "kadlub-37-pasazerski-dlugi" },
+    { "part": "kadlub-37-paliwo" },
+    { "part": "skrzydlo-liniowca", "mirror": true, "ring": 1.8, "up": 2.8, "turn": 74, "spin": 13 },
+    { "part": "gondola-bak", "mirror": true, "ring": 6.4, "up": 6.0, "turn": 87, "spin": -87 },
+    { "part": "statecznik-poziomy-duzy", "mirror": true, "ring": 1.2, "up": -17.6, "turn": 90 },
+    { "part": "statecznik-pionowy-duzy", "ring": 1.4, "up": -18.4, "turn": 180 },
+    { "part": "podwozie-ciezkie", "mirror": true, "ring": 1.75, "up": 1.7, "turn": 44, "spin": -42 },
+    { "part": "podwozie-ciezkie-przednie", "ring": 1.8, "up": 13.2 },
+    { "part": "kadlub-37-pasazerski-dlugi" },
+    { "part": "kabina-37" }
+  ]
+}

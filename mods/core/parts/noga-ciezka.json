@@ -1,0 +1,7 @@
+{
+  "name": "Heavy Lander Leg",
+  "about": "For a lander the size of a house.",
+  "kind": "Leg",
+  "model": "noga-ciezka",
+  "mass": 640
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Hydrazine Bottle",
+  "about": "A small supply for the thrusters. Mounts on the side.",
+  "kind": "Tank",
+  "model": "hydrazyna-butla",
+  "mass": 70,
+  "monopropellant": 60
+}

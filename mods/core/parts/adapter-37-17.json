@@ -1,0 +1,9 @@
+{
+  "name": "Adapter 3.7 to 1.7 m",
+  "about": "A smooth step between fuselages.",
+  "kind": "Coupler",
+  "model": "adapter-37-17",
+  "length": 3.2,
+  "radius": 1.85,
+  "mass": 406
+}

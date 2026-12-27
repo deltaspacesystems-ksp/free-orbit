@@ -1,6 +1,6 @@
 {
-  "name": "Panel składany Ważka",
-  "about": "Harmonijka z pięciu płyt. Rozłóż dopiero w próżni.",
+  "name": "Dragonfly Solar Array",
+  "about": "Five panels that unfold like an accordion. Open only in vacuum.",
   "kind": "Solar",
   "model": "panel-skladany",
   "mass": 58,

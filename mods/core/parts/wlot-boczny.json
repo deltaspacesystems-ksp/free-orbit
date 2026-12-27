@@ -1,0 +1,7 @@
+{
+  "name": "Air Intake",
+  "about": "A slanted lip slows the air before the compressor.",
+  "kind": "Structure",
+  "model": "wlot-boczny",
+  "mass": 120
+}

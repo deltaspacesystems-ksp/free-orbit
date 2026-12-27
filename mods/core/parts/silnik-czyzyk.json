@@ -1,0 +1,19 @@
+{
+  "name": "Siskin Radial Engine",
+  "about": "Mounts on the wall. Good for landers with no room underneath.",
+  "kind": "Engine",
+  "model": "silnik-czyzyk",
+  "mass": 48,
+  "thrust": 16000,
+  "isp": 312,
+  "exit": 0.2,
+  "gimbal": 8,
+  "flame": "Hypergolic",
+  "nozzles": [
+    [
+      0,
+      -0.62,
+      0.34
+    ]
+  ]
+}

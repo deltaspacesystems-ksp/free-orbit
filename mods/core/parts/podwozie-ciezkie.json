@@ -1,0 +1,14 @@
+{
+  "name": "Heavy Main Gear",
+  "about": "Brakes when you cut the throttle. Toggle to retract.",
+  "kind": "Leg",
+  "model": "podwozie-ciezkie",
+  "mass": 1700,
+  "openModel": "podwozie-ciezkie-schowane",
+  "wheel": [
+    0,
+    2.2,
+    0.58
+  ],
+  "steers": false
+}

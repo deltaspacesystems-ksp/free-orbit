@@ -1,5 +1,5 @@
 {
-  "name": "Matylda",
+  "name": "Mathilde",
   "radius": 26400.0,
   "surfaceGravity": 0.00988578971534,
   "orbit": {
@@ -22,7 +22,7 @@
   "color": "#3C3A38",
   "launchSites": [
     {
-      "name": "Orbita: Matylda",
+      "name": "Mathilde orbit",
       "latitude": 0, "longitude": 0, "orbit": 21000
     }
   ]

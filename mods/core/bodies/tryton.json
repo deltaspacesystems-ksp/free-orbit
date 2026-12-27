@@ -1,6 +1,6 @@
 // Krąży pod prąd, przeciwnie do obrotu Neptuna.
 {
-  "name": "Tryton",
+  "name": "Triton",
   "radius": 1352600.0,
   "surfaceGravity": 0.780800529483,
   "orbit": {
@@ -23,7 +23,7 @@
   "color": "#868583",
   "launchSites": [
     {
-      "name": "Orbita Trytona",
+      "name": "Triton orbit",
       "latitude": 0, "longitude": 0, "orbit": 540000
     }
   ]

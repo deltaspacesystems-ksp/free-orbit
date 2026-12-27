@@ -1,6 +1,6 @@
 // Położenie i obrót na starcie, 1 lipca 2026 14:00, z JPL; robi je uklad.py.
 {
-  "name": "Neptun",
+  "name": "Neptune",
   "radius": 24622000.0,
   "surfaceGravity": 11.2745292784,
   "oblateness": 0.00357739,
@@ -50,6 +50,6 @@
     "wind": 0
   },
   "launchSites": [
-    { "name": "Nad chmurami Neptuna", "latitude": -20, "longitude": 0, "orbit": 600000 }
+    { "name": "Above the clouds of Neptune", "latitude": -20, "longitude": 0, "orbit": 600000 }
   ]
 }

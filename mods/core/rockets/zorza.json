@@ -1,6 +1,6 @@
 {
-  "name": "Zorza",
-  "about": "Stacja orbitalna: dom, węzeł, skrzydła słoneczne i holownik.",
+  "name": "Aurora",
+  "about": "An orbital station: a home, a node, solar wings and a tug.",
   "parts": [
     { "part": "modul-serwisowy", "stage": 1 },
     { "part": "ogniwo-paliwowe", "copies": 2, "ring": 1.86, "up": 1.6, "turn": 20 },

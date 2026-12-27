@@ -1,6 +1,6 @@
 // Położenie i obrót na starcie, 1 lipca 2026 14:00, z JPL; robi je uklad.py.
 {
-  "name": "Westa",
+  "name": "Vesta",
   "radius": 261400.0,
   "surfaceGravity": 0.253011020044,
   "orbit": {
@@ -23,7 +23,7 @@
   "color": "#86847E",
   "launchSites": [
     {
-      "name": "Orbita Westy",
+      "name": "Vesta orbit",
       "latitude": 0, "longitude": 0, "orbit": 100000
     }
   ]

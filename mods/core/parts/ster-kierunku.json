@@ -1,8 +1,18 @@
 {
-  "name": "Ster kierunku",
-  "about": "Pionowy płat na grzbiecie samolotu.",
+  "name": "Rudder Fin",
+  "about": "A vertical fin for the back of a plane.",
   "kind": "Wing",
   "model": "ster-kierunku",
   "mass": 85,
-  "finSpan": 0.9
+  "wingArea": 3.52,
+  "finSpan": 1.9,
+  "liftAt": [
+    1.23,
+    0.82
+  ],
+  "flap": 0.3,
+  "hinge": [
+    0.78,
+    -0.5263
+  ]
 }

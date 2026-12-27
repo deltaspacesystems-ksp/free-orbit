@@ -1,11 +1,13 @@
 {
-  "name": "Kapsuła Iskierka",
-  "about": "Ciasna kapsuła dla jednej osoby, z karbowanej blachy.",
+  "name": "Ember Capsule",
+  "about": "A tight fit for one, built from corrugated sheet metal.",
   "kind": "Capsule",
   "model": "kapsula-iskierka",
   "length": 2.3,
   "radius": 1.0,
   "mass": 1350,
+  "jet": 100,
+  "monopropellant": 40,
   "charge": 7200,
   "power": -120,
   "heatLimit": 2300

@@ -1,6 +1,6 @@
 {
-  "name": "Iskierka",
-  "about": "Pierwszy lot człowieka: mała kapsuła na sprawdzonej rakiecie.",
+  "name": "Ember",
+  "about": "The first crewed flight: a small capsule on a proven rocket.",
   "parts": [
     { "part": "silnik-jastrzab", "stage": 1 },
     { "part": "zbiornik-pionier" },

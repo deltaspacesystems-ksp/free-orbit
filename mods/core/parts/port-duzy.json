@@ -1,0 +1,9 @@
+{
+  "name": "Large Docking Port",
+  "about": "A wide hatch for joining station modules.",
+  "kind": "Coupler",
+  "model": "port-duzy",
+  "length": 0.6,
+  "radius": 1.0,
+  "mass": 460
+}

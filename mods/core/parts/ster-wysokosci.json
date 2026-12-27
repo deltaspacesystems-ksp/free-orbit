@@ -1,0 +1,14 @@
+{
+  "name": "Swept Stabilator",
+  "about": "A fighter's all-moving tail: still works above Mach 1.",
+  "kind": "Wing",
+  "model": "ster-wysokosci",
+  "mass": 95,
+  "wingArea": 2.62,
+  "finSpan": 2.1,
+  "flap": 1,
+  "liftAt": [
+    -0.46,
+    0.9
+  ]
+}

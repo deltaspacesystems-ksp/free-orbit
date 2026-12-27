@@ -1,0 +1,10 @@
+{
+  "name": "Large RCS Block",
+  "about": "Turns even a heavy rocket.",
+  "kind": "Thruster",
+  "model": "silniczki-duze",
+  "mass": 190,
+  "jet": 3100,
+  "monopropellant": 110,
+  "jetIsp": 280
+}

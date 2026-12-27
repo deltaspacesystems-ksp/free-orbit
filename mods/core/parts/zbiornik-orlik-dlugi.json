@@ -1,6 +1,6 @@
 {
-  "name": "Zbiornik 3,7 m długi",
-  "about": "Pierwszy człon średniej rakiety: 270 ton nafty i tlenu.",
+  "name": "Tank 3.7 m, long",
+  "about": "First stage of a medium rocket: 270 tonnes of propellant.",
   "kind": "Tank",
   "model": "zbiornik-orlik-dlugi",
   "length": 24,

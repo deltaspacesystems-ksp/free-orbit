@@ -1,0 +1,10 @@
+{
+  "name": "Interstage 7 m",
+  "about": "A hollow cylinder that makes room for the next stage's nozzle.",
+  "kind": "Coupler",
+  "model": "miedzyczlon-70",
+  "length": 5.6,
+  "radius": 3.5,
+  "mass": 3330,
+  "decouples": true
+}
